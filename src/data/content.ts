@@ -10,7 +10,7 @@ export const NAME = 'Ryan S. Bohluli';
 export const DESCRIPTION =
   'Ryan S. Bohluli is a neuroscience senior at Johns Hopkins, co-founder of Neuro Safety Systems, and a volunteer EMT in Baltimore County.';
 
-export const EMAIL = 'ryan@neurosafetysystems.com';
+export const EMAIL = 'contact@ryanbohluli.com';
 
 export const PROFILES = {
   linkedin: 'https://www.linkedin.com/in/bohluli/',
