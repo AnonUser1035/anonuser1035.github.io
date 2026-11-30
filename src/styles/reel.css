@@ -17,6 +17,12 @@
   display: none;
 }
 
+/* While it prints, the scroll is the only control. */
+.reel-on .strip-beat,
+.reel-on .strip-tick {
+  pointer-events: none;
+}
+
 .reel-on .page--reel {
   padding-top: 0;
 }

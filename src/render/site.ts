@@ -33,7 +33,7 @@ export function renderSite({
       // Dev builds try the reel: scrolling prints the strip.
       body: home(now, { reel: dev }),
       css: styles([...BASE_STYLES, 'fidgets', ...(dev ? ['reel'] : [])]),
-      script: [dev ? scripts(['reel', 'fidgets']) : homeScript, reload]
+      script: [dev ? scripts(['reel', 'strip', 'fidgets']) : homeScript, reload]
         .join('\n')
         .trim(),
       gaId,

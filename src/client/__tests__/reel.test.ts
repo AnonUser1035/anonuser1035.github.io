@@ -64,7 +64,11 @@ function stubs() {
   });
   Element.prototype.getBoundingClientRect = function (this: Element) {
     const k = /--k:(\d+)/.exec(this.getAttribute('style') ?? '')?.[1];
-    const top = this.classList.contains('reel-stop') ? Number(k) * STEP : 0;
+    const reel = document.documentElement.classList.contains('reel-on');
+    let top = 0;
+    if (this.classList.contains('reel-stop')) top = Number(k) * STEP;
+    // The letter sits under the reel's stops until the reel folds away.
+    if (this.classList.contains('letter')) top = (reel ? LAST : 0) + 600;
     return { top: top - y, left: 0, width: 0, height: 0 } as DOMRect;
   };
 }
@@ -187,12 +191,11 @@ describe('the reel (dev)', () => {
     expect(glides.at(-1)).toBe(5 * STEP);
   });
 
-  it('lets the letter scroll freely past the last beat', () => {
+  it('never pulls back to the last beat once into the letter', () => {
     scroll(LAST + 200);
     rest();
-    expect(glides).toEqual([]);
-    expect(label()).toBe(`${MILESTONES.at(-1)?.label}.`);
-    expect($('.reel-head').style.display).toBe('none');
+    // Only the fold-away's same-frame shift, never a glide back to LAST.
+    expect(glides).toEqual([200]);
   });
 
   it('waits for the finger to lift before pulling', () => {
@@ -205,14 +208,55 @@ describe('the reel (dev)', () => {
     expect(glides).toEqual([2 * STEP]);
   });
 
-  it('scrolls to a beat when it’s clicked or a year steps to it', () => {
-    beats()[5].dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(glides.at(-1)).toBe(6 * STEP);
+  it('answers only the scroll while it prints: no hover or clicks', () => {
+    scroll(5 * STEP);
+    const beat = beats()[1];
+    beat.dispatchEvent(
+      new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
+    );
+    beat.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(label()).toBe(`${MILESTONES[4].label}.`);
+    expect(glides).toEqual([]);
+    expect($('.strip-hold')).toBeNull();
+  });
+
+  it('steps with the year labels and the arrow keys', () => {
+    scroll(3 * STEP);
     const strip = $('.strip');
-    strip.dispatchEvent(new CustomEvent('strip:hold', { detail: 2 }));
-    expect(glides.at(-1)).toBe(3 * STEP);
+    strip.dispatchEvent(new CustomEvent('strip:hold', { detail: 6 }));
+    expect(glides.at(-1)).toBe(7 * STEP);
     strip.dispatchEvent(new CustomEvent('strip:hold', { detail: -1 }));
-    expect(glides).toHaveLength(2);
+    expect(glides).toHaveLength(1);
+    beats()[6].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
+    );
+    expect(glides.at(-1)).toBe(6 * STEP);
+  });
+
+  it('folds away into the usual page once read through', () => {
+    scroll(LAST);
+    scroll(LAST + 300);
+    rest();
+    const root = document.documentElement;
+    expect(root.classList).not.toContain('reel-on');
+    // The page moves up by the reel's height, so nothing on screen moves.
+    expect(glides).toEqual([300]);
+    expect($('.reel-head')).toBeNull();
+    expect(label()).toBe('');
+    expect(beats()[0].tabIndex).toBe(0);
+    // strip.js has the strip now: hover shows a beat, a click holds it.
+    beats()[2].dispatchEvent(
+      new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
+    );
+    expect(label()).toBe(`${MILESTONES[2].label}.`);
+    beats()[2].dispatchEvent(
+      new MouseEvent('click', { bubbles: true, detail: 1 }),
+    );
+    expect(beats()[2].classList).toContain('strip-beat--held');
+    // Scrolling back up is ordinary scrolling now.
+    scroll(100);
+    rest();
+    expect(glides).toEqual([300]);
   });
 });
 

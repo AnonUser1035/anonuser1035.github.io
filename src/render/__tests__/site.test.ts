@@ -258,7 +258,7 @@ describe('build modes', () => {
       MILESTONES.map((m) => m.id),
     );
     expect(dev.querySelector('.reel-view .strip')).not.toBeNull();
-    expect(site['index.html']).not.toMatch(/reel/);
+    expect(site['index.html']).not.toMatch(/reel-(stop|view|head)/);
   });
 
   it('adds live reload to dev builds only', () => {

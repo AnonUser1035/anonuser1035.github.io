@@ -17,8 +17,12 @@
  * scrolling only moves the selection. A sudden jump (End, a link to a
  * moment) prints quickly up to where the page lands.
  *
- * Hover or focus previews a printed beat; a click or tap scrolls to it.
- * Arrow keys, Home and End move between beats.
+ * While it prints, the scroll is the only control: beats don't answer
+ * hover or clicks (arrow keys, Home and End still step between them). Once
+ * the reader has scrolled through it all and on into the letter, the reel
+ * folds away: the stops go, the page becomes the usual one with the letter
+ * right under the strip, and strip.js takes over (hover, click to hold).
+ * Reloading starts the reel again from the top.
  */
 (() => {
   const root = document.documentElement;
@@ -76,6 +80,8 @@
   );
 
   root.classList.add('reel-on');
+  // A reload starts the reel over rather than landing mid-way.
+  history.scrollRestoration = 'manual';
 
   // Where the pen rests at each stop: on the flat line before the first
   // beat, then between each beat and the next, then where it always ends.
@@ -140,6 +146,7 @@
   let focusNext = -1;
   let frame = 0;
   let last = 0;
+  let done = false; // folded away: strip.js has the strip
 
   /** The pen's place for a scroll position, between the stops. */
   const headAt = (/** @type {number} */ y) => {
@@ -161,9 +168,6 @@
   /** @param {EventTarget | null} target */
   const indexOf = (target) =>
     beats.indexOf(/** @type {HTMLElement} */ (target));
-  /** The strip and its caption act as one: @param {EventTarget | null} node */
-  const within = (node) =>
-    node instanceof Node && (strip.contains(node) || box.contains(node));
 
   /** @param {number} index Beat to show in the caption, or -1 for none. */
   const show = (index) => {
@@ -235,6 +239,7 @@
 
   const update = (/** @type {number} */ now) => {
     frame = 0;
+    if (done) return;
     const headX = headAt(scrollY);
     if (headX >= penX) complete = true;
     target = complete ? penX : headX;
@@ -288,6 +293,40 @@
   /** Scrolls to a beat. @param {number} index */
   const go = (index) => glide(index + 1);
 
+  /**
+   * The reader has scrolled through it all: the reel folds away. The stops
+   * and the pinned view go, and the page scrolls up by the same height in
+   * the same frame, so nothing on screen moves. The strip is left printed,
+   * with nothing selected, for strip.js.
+   */
+  const finish = () => {
+    done = true;
+    cancelAnimationFrame(frame);
+    printed = penX;
+    target = penX;
+    print();
+    head.remove();
+    select(-1);
+    beats.forEach((beat, i) => {
+      beat.tabIndex = i === 0 ? 0 : -1;
+    });
+    const at = (/** @type {Element | null} */ el) =>
+      (el?.getBoundingClientRect().top ?? 0) + scrollY;
+    const letter = document.querySelector('.letter');
+    const y = scrollY;
+    const before = at(letter);
+    root.classList.remove('reel-on');
+    scrollTo({ top: y - (before - at(letter)), behavior: 'auto' });
+    // A link that opened on a moment has been read through; strip.js
+    // shouldn't hold it.
+    history.replaceState(
+      history.state,
+      '',
+      location.pathname + location.search,
+    );
+    dispatchEvent(new Event('reel:done'));
+  };
+
   // The pull. Once a scroll comes to rest (fingers off the screen, any
   // fling spent) between two stops, the page glides on to the next stop
   // the way it was going; a nudge of a few pixels falls back. Past the last
@@ -304,13 +343,20 @@
     settling = window.setTimeout(settle, delay);
   };
   const settle = () => {
-    if (touching || !tops.length) return;
+    if (done || touching || !tops.length) return;
     // A wheel still spinning, or a key still held: wait for it to stop.
     const quiet = performance.now() - input;
     if (quiet < QUIET) return settleLater(QUIET - quiet + 10);
     const y = scrollY;
-    if (y > tops[tops.length - 1] + 1) {
+    const end = tops[tops.length - 1];
+    if (y > end + 1) {
       anchor = tops.length - 1;
+      // On into the letter, with the strip scrolled away (or the page at
+      // its bottom): fold the reel away.
+      const bottom = document.documentElement.scrollHeight - innerHeight;
+      if (complete && y >= Math.min(end + view.offsetHeight, bottom - 1)) {
+        finish();
+      }
       return;
     }
     const near = tops.findIndex((top) => Math.abs(top - y) < 2);
@@ -362,31 +408,6 @@
     );
   }
 
-  // Hover and focus preview a printed beat; the scroll's beat comes back
-  // after. Touch pointers show on tap (click), which scrolls to the beat.
-  strip.addEventListener('pointerover', (event) => {
-    const index = indexOf(event.target);
-    if (index >= 0 && event.pointerType !== 'touch') show(index);
-  });
-  for (const el of [strip, box]) {
-    el.addEventListener('pointerleave', (event) => {
-      if (event.pointerType !== 'touch' && !within(event.relatedTarget)) {
-        show(selected);
-      }
-    });
-    el.addEventListener('focusout', (event) => {
-      if (!within(event.relatedTarget)) show(selected);
-    });
-  }
-  strip.addEventListener('focusin', (event) => {
-    const index = indexOf(event.target);
-    if (index >= 0) show(index);
-  });
-  strip.addEventListener('click', (event) => {
-    const index = indexOf(event.target);
-    if (index >= 0) go(index);
-  });
-
   /** @type {Record<string, (from: number) => number>} */
   const KEYS = {
     ArrowRight: (from) => from + 1,
@@ -397,7 +418,7 @@
   strip.addEventListener('keydown', (event) => {
     const from = indexOf(event.target);
     const move = KEYS[event.key];
-    if (from < 0 || !move) return;
+    if (done || from < 0 || !move) return;
     event.preventDefault();
     const to = Math.max(0, Math.min(beats.length - 1, move(from)));
     focusNext = to;
@@ -408,7 +429,7 @@
   // means nothing here: the scroll keeps its beat.)
   strip.addEventListener('strip:hold', (event) => {
     const index = /** @type {CustomEvent<number>} */ (event).detail;
-    if (index >= 0) go(index);
+    if (!done && index >= 0) go(index);
   });
 
   addEventListener('resize', measure);

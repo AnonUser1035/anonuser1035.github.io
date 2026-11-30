@@ -15,7 +15,7 @@
  * read once, from its label, with its position. Tab carries on into the
  * caption's links.
  */
-(() => {
+function startStrip() {
   const strip = document.querySelector('.strip');
   const box = document.querySelector('.caption-box');
   const current = document.querySelector('.caption-current');
@@ -295,4 +295,11 @@
     }
     ride();
   }
-})();
+}
+// The dev reel (reel.js) has the strip until the reader has scrolled
+// through it; then this takes over.
+if (document.documentElement.classList.contains('reel-on')) {
+  addEventListener('reel:done', startStrip, { once: true });
+} else {
+  startStrip();
+}
