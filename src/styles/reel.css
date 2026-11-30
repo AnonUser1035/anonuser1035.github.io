@@ -28,9 +28,11 @@
 }
 
 /* The letter grows and shrinks under the pinned view as the reel writes
-   it; the scroll mustn't chase it. */
+   it; the scroll mustn't chase it. A finger moves the reel a beat per
+   swipe (reel.js), so the browser doesn't pan it, though it still zooms. */
 .reel-on {
   overflow-anchor: none;
+  touch-action: pinch-zoom;
 }
 
 .reel-on .reel {
@@ -74,5 +76,29 @@
 @media (max-width: 759.98px) {
   .reel-on .strip-scroller {
     overflow-x: hidden;
+  }
+}
+
+/* The opening: before the timeline, the paper is blown up while the pen
+   prints three beats, then comes back to size. The script sets the exact
+   height and the band of paper shown; this is near enough for the first
+   paint, which waits for it (reel-intro-set) to show the paper's drawing. */
+.reel-intro .strip {
+  aspect-ratio: auto;
+  height: min(42vh, 58.8vw);
+}
+
+.reel-intro:not(.reel-intro-set) .strip-svg {
+  visibility: hidden;
+}
+
+/* The ink thickens with the paper, more slowly than the paper grows. */
+.reel-intro .strip-trace {
+  stroke-width: calc(1.4px * var(--ink, 1));
+}
+
+@media (max-width: 759.98px) {
+  .reel-intro .strip {
+    min-width: 0;
   }
 }

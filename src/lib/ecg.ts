@@ -77,6 +77,13 @@ const NOISE_FADE_IN = 0.1;
 const NOISE_QUIET = 0.035; // seconds either side of an R peak with no noise
 const NOISE_FADE = 0.035;
 
+// The reel's opening: three beats at rest before the recording starts, in
+// negative time, so they never reach the strip itself (which starts at 0
+// with its calibration pulse). Paced like the strip's first beats.
+export const INTRO_START = -3.4;
+export const INTRO_RR = 1.05;
+export const INTRO_PEAKS = [-2.85, -1.8, -0.75];
+
 /** Hit area padding before the first P wave, in seconds. */
 const FIRST_HIT_LEAD = 0.1;
 
@@ -375,8 +382,6 @@ function pair(dx: number, dy: number): string {
  */
 export function tracePath(strip: readonly Beat[]): string {
   const samples = sampleTrace(strip, { noisy: true });
-  const points: Point[] = samples.map(([t, v]) => [toX(t), toY(v)]);
-
   const keep = new Set<number>();
   samples.forEach(([t], k) => {
     if (strip.some((beat) => Math.abs(t - beat.r) < 1e-9)) keep.add(k);
@@ -384,7 +389,12 @@ export function tracePath(strip: readonly Beat[]): string {
       keep.add(k);
     }
   });
+  return pathData(samples, keep);
+}
 
+/** Samples as compact relative path data, keeping the flagged points. */
+function pathData(samples: readonly Sample[], keep: Set<number>): string {
+  const points: Point[] = samples.map(([t, v]) => [toX(t), toY(v)]);
   const rounded = simplify(points, SIMPLIFY_MM, keep).map(
     ([x, y]) => [Math.round(x * 1000), Math.round(y * 1000)] as Point,
   );
@@ -399,21 +409,68 @@ export function tracePath(strip: readonly Beat[]): string {
   return path;
 }
 
-/** Grid lines: minor every 1 mm, major every 5 mm, as two path strings. */
-export function gridPaths(): { minor: string; major: string } {
+/**
+ * Grid lines: minor every 1 mm, major every 5 mm, as two path strings,
+ * from `from` to `to` mm along the paper (the strip by default).
+ */
+export function gridPaths(
+  from = 0,
+  to = STRIP_WIDTH_MM,
+): { minor: string; major: string } {
   let minor = '';
   let major = '';
-  for (let x = 0; x <= STRIP_WIDTH_MM; x += 1) {
+  for (let x = from; x <= to; x += 1) {
     const line = `M${x} 0V${STRIP_HEIGHT_MM}`;
     if (x % 5 === 0) major += line;
     else minor += line;
   }
   for (let y = 0; y <= STRIP_HEIGHT_MM; y += 1) {
-    const line = `M0 ${y}H${STRIP_WIDTH_MM}`;
+    const line = `M${from} ${y}H${to}`;
     if (y % 5 === 0) major += line;
     else minor += line;
   }
   return { minor, major };
+}
+
+export interface IntroGeometry {
+  /** The three beats, clean (they're seen blown up), from INTRO_START to 0. */
+  trace: string;
+  /** The paper under them, up to where the strip's own grid starts. */
+  grid: { minor: string; major: string };
+  /** Where the pen starts and the R peaks, in mm (negative). */
+  start: number;
+  peaks: number[];
+}
+
+/** The beats the reel's opening prints before the recording starts. */
+export function buildIntro(): IntroGeometry {
+  const intro = INTRO_PEAKS.map((r) => ({ r, rr: INTRO_RR }));
+  const at = (t: number) =>
+    intro.reduce((v, beat) => v + beatVoltage(t - beat.r, beat.rr), 0);
+  const times: number[] = [];
+  const coarse = Math.round(-INTRO_START / COARSE_STEP);
+  for (let k = 0; k <= coarse; k += 1)
+    times.push(INTRO_START + k * COARSE_STEP);
+  const fine = Math.round(FINE_WINDOW / FINE_STEP);
+  for (const { r } of intro) {
+    for (let k = -fine; k <= fine; k += 1) times.push(r + k * FINE_STEP);
+  }
+  const sorted = times
+    .filter((t) => t >= INTRO_START && t <= 0)
+    .sort((a, b) => a - b)
+    .filter((t, i, all) => i === 0 || t - all[i - 1] > 1e-9);
+  const samples: Sample[] = sorted.map((t) => [t, at(t)]);
+  const keep = new Set<number>();
+  samples.forEach(([t], k) => {
+    if (intro.some((beat) => Math.abs(t - beat.r) < 1e-9)) keep.add(k);
+  });
+  const start = toX(INTRO_START);
+  return {
+    trace: pathData(samples, keep),
+    grid: gridPaths(Math.floor(start) - 5, 0),
+    start,
+    peaks: INTRO_PEAKS.map(toX),
+  };
 }
 
 export interface StripGeometry {

@@ -21,6 +21,11 @@ html:not(.reel-on) .rev[data-until] {
   display: none;
 }
 
+/* The wider break after the selected work waits for the list. */
+.reel-on .letter > .selected-work:not(.rev-on) + * {
+  margin-top: 1em;
+}
+
 /* The sheet slides up inside the frame, fading out just under the caption.
    At rest (--fade 0) the mask is solid and changes nothing. */
 .reel-on .reel-letter {
@@ -57,6 +62,18 @@ html:not(.reel-on) .rev[data-until] {
   from {
     opacity: 0;
   }
+}
+
+/* The sign-off inks itself in (fidgets.css has the wipe) beside its
+   portrait, which fades up. */
+.rev-pending .signature,
+.rev-pending .dateline,
+.rev-pending .portrait {
+  opacity: 0;
+}
+
+.closing.rev-writing .portrait {
+  animation: rev-write 0.8s ease-out backwards;
 }
 
 /* Struck through in the pen's crimson. The line is a background, so on
@@ -104,6 +121,7 @@ li.rev-striking > a {
   }
 
   .rev-writing .rev-w,
+  .closing.rev-writing .portrait,
   span.rev-striking,
   li.rev-striking > a {
     animation: none;

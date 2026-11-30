@@ -50,7 +50,7 @@ describe('the letter as it was', () => {
     for (const el of reel.querySelectorAll('[data-from], [data-until]')) {
       for (const key of ['from', 'until']) {
         const value = (el as HTMLElement).dataset[key];
-        if (value) expect(value).toMatch(/^\d+\.\d+$/);
+        if (value) expect(value).toMatch(/^-?\d+\.\d+$/);
       }
     }
     // The opening line is finished last, at Now.
@@ -58,6 +58,26 @@ describe('the letter as it was', () => {
     expect(
       reel.querySelector(`.lead [data-from^="${last}."]`)?.textContent,
     ).toBe(', mostly by trying to read it before something goes wrong');
+  });
+
+  it('has the opening write the frame: greeting, contact, signature', () => {
+    expect(reel.querySelector('.lead')?.getAttribute('data-from')).toBe('-4.0');
+    const contact = [...reel.querySelectorAll('.letter > p')].at(-1);
+    expect(contact?.textContent).toMatch(/^The best way to reach me/);
+    expect(contact?.getAttribute('data-from')).toBe('-3.0');
+    expect(reel.querySelector('.closing')?.getAttribute('data-from')).toBe(
+      '-2.0',
+    );
+  });
+
+  it('never adds anything only to take it out again', () => {
+    for (const el of reel.querySelectorAll('[data-from][data-until]')) {
+      // Written and later struck: only a line growing into the next one.
+      expect(squash(el.textContent)).toMatch(
+        /^(freshman|sophomore|junior|This summer I started|I’ve joined the Mysore Lab\.)/,
+      );
+    }
+    expect(reel.querySelector('.selected-work li[data-until]')).toBeNull();
   });
 
   it('only changes the letter at moments on the strip', () => {

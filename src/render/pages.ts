@@ -11,7 +11,7 @@ import {
 } from '../data/content.ts';
 import { AUTHOR_KEY, TALKS, type Talk } from '../data/talks.ts';
 import { SITE_URL } from '../site.ts';
-import { datelines, draftLetter } from './drafts.ts';
+import { datelines, draftLetter, FRAME, when } from './drafts.ts';
 import { esc, inline, jsonLd } from './html.ts';
 import { strip } from './strip.ts';
 
@@ -75,12 +75,16 @@ export function home(now: Date, { reel = true } = {}): string {
     strip();
   const today = `${FOOTER}, ${dated(now)}`;
   // Signed off with a small mounted portrait beside the name and dateline.
-  // The reel's dateline carries the line for every beat.
-  const closing = (dates = '') =>
-    '<footer class="closing column"><div class="sign-off">' +
+  // In the reel the sign-off is the opening's last beat, and the dateline
+  // carries the line for every beat.
+  const closing = (reel = false) =>
+    (reel
+      ? `<footer class="closing column rev"${when('from', FRAME.closing)}>`
+      : '<footer class="closing column">') +
+    '<div class="sign-off">' +
     `<img class="portrait" src="/images/portrait-small.jpg" width="120" height="150" alt="Portrait of ${esc(NAME)}" loading="lazy" decoding="async">` +
     `<div><p class="signature">${esc(SIGNATURE)}</p>` +
-    `<p class="dateline"${dates}>${esc(today)}</p></div>` +
+    `<p class="dateline"${reel ? ` data-dates="${esc(JSON.stringify(datelines(today)))}"` : ''}>${esc(today)}</p></div>` +
     '</div></footer>';
   if (!reel) {
     const letter =
@@ -93,8 +97,7 @@ export function home(now: Date, { reel = true } = {}): string {
   // The letter sits in the pinned view, under the caption, on a sheet the
   // reel can slide up to bring a change into view.
   const letter =
-    `<div class="letter column">${draftLetter()}</div>` +
-    closing(` data-dates="${esc(JSON.stringify(datelines(today)))}"`);
+    `<div class="letter column">${draftLetter()}</div>` + closing(true);
   return (
     '<main class="page page--reel">' +
     jsonLd(person) +

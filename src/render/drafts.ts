@@ -2,8 +2,9 @@
  * The letter as it was: replays DRAFTS (src/data/content.ts) from
  * LETTER_START, so the reel can show the letter as it read under every
  * beat. Each piece of text keeps when it was written and when it was struck
- * through, as a moment: the beat's index on the strip (-1 before the first)
- * and the change's place in that beat's list. The page carries every piece
+ * through, as a moment: the beat's index on the strip and the change's
+ * place in that beat's list. The reel's opening writes the letter's frame
+ * before the first beat, in beats -4 to -2 (FRAME); -1 is the landing. The page carries every piece
  * at once; CSS shows only today's letter, and src/client/drafts.js shows the
  * pieces that belong to the beat the reel is on.
  */
@@ -49,7 +50,12 @@ interface WorkList {
 }
 type Block = Paragraph | WorkList;
 
-const START: Moment = { beat: -1, step: 0 };
+/** The opening's beats: the greeting, how to reach Ryan, the signature. */
+export const FRAME = {
+  lead: { beat: -4, step: 0 },
+  letter: { beat: -3, step: 0 },
+  closing: { beat: -2, step: 0 },
+} satisfies Record<string, Moment>;
 const LAST = MILESTONES.length - 1;
 
 const standing = (piece: { until?: Moment }) => !piece.until;
@@ -200,8 +206,8 @@ export function replay(): Block[] {
     if (!ids.has(id)) throw new DraftError(`“${id}” isn’t a milestone id.`);
   }
   const blocks: Block[] = [
-    paragraph(LETTER_START.lead, START, true),
-    ...LETTER_START.letter.map((words) => paragraph(words, START)),
+    paragraph(LETTER_START.lead, FRAME.lead, true),
+    ...LETTER_START.letter.map((words) => paragraph(words, FRAME.letter)),
   ];
   MILESTONES.forEach((m, beat) => {
     (DRAFTS[m.id]?.changes ?? []).forEach((change, step) => {
@@ -248,7 +254,8 @@ export function replay(): Block[] {
 }
 
 const same = (a: Moment, b: Moment) => a.beat === b.beat && a.step === b.step;
-const when = (name: string, m?: Moment) =>
+/** A moment as the page carries it: data-from="beat.step". */
+export const when = (name: string, m?: Moment) =>
   m ? ` data-${name}="${m.beat}.${m.step}"` : '';
 
 function piece(p: Piece, parent: Moment): string {
@@ -273,13 +280,10 @@ function piece(p: Piece, parent: Moment): string {
 }
 
 function render(block: Block): string {
-  const later = block.from.beat > START.beat;
   if (block.kind === 'p') {
-    const classes = [block.lead ? 'lead' : '', later ? 'rev' : ''].filter(
-      Boolean,
-    );
+    const classes = [block.lead ? 'lead' : '', 'rev'].filter(Boolean);
     const cls = classes.length ? ` class="${classes.join(' ')}"` : '';
-    return `<p${cls}${later ? when('from', block.from) : ''}>${block.pieces.map((p) => piece(p, block.from)).join('')}</p>`;
+    return `<p${cls}${when('from', block.from)}>${block.pieces.map((p) => piece(p, block.from)).join('')}</p>`;
   }
   const items = block.works
     .map((w) => {
@@ -288,7 +292,7 @@ function render(block: Block): string {
       return `<li${rev}${when('from', from)}${when('until', w.until)}><a href="${esc(w.work.href)}">${esc(w.work.title)}</a><span class="venue">${esc(w.work.venue)}</span></li>`;
     })
     .join('');
-  const rev = later ? ` rev"${when('from', block.from)}` : '"';
+  const rev = ` rev"${when('from', block.from)}`;
   return `<p class="work-intro${rev}>${esc(block.intro)}</p><ul class="selected-work${rev}>${items}</ul>`;
 }
 

@@ -209,7 +209,7 @@ describe('the reel', () => {
     expect(shown()).toContain('I’m [training as] an EMT');
     expect(shown()).toContain('neuroscience junior at Johns Hopkins');
     expect(shown()).toContain('Advances in Focused Ultrasound');
-    expect(shown()).toContain('Spinal cord neuromodulation');
+    expect(shown()).toContain('All publications are on Google Scholar');
     expect(shown()).not.toContain('Fighting Sleep');
     expect($('.dateline').textContent).toBe(
       'Written in Baltimore, MD, April 2026',
@@ -247,6 +247,73 @@ describe('the reel', () => {
     window.dispatchEvent(new Event('wheel'));
     expect(document.documentElement.classList).not.toContain('reel-on');
     expect(document.querySelector('.rev-pending, .rev-writing')).toBeNull();
+  });
+
+  const wheel = (deltaY: number) => {
+    const event = new WheelEvent('wheel', { deltaY, cancelable: true });
+    window.dispatchEvent(event);
+    return event;
+  };
+  const key = (name: string, shiftKey = false) =>
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: name, shiftKey, cancelable: true }),
+    );
+
+  it('moves one beat per wheel gesture, however far it would have scrolled', () => {
+    // One swipe's worth of wheel, momentum and all.
+    for (let i = 0; i < 8; i++) expect(wheel(120).defaultPrevented).toBe(true);
+    flush();
+    expect(glides).toEqual([STEP]);
+    // A pause ends the gesture; the next one, however small, is a beat.
+    vi.advanceTimersByTime(300);
+    wheel(30);
+    flush();
+    expect(glides).toEqual([STEP, 2 * STEP]);
+    vi.advanceTimersByTime(300);
+    wheel(-100);
+    flush();
+    expect(glides).toEqual([STEP, 2 * STEP, STEP]);
+  });
+
+  it('runs straight through to the letter on a gesture that means all of it', () => {
+    for (let i = 0; i < 30; i++) wheel(100);
+    flush();
+    // Its momentum folds the reel on arrival (the page then moves up by the
+    // reel's height, to 0), and the rest of it is spent there, so the
+    // letter opens at its top.
+    expect(glides).toEqual([STEP, LAST, 0]);
+    expect(document.documentElement.classList).not.toContain('reel-on');
+    expect(wheel(100).defaultPrevented).toBe(true);
+    // A new gesture scrolls the letter as usual.
+    vi.advanceTimersByTime(300);
+    expect(wheel(100).defaultPrevented).toBe(false);
+  });
+
+  it('steps with the page keys, and End runs through', () => {
+    key('ArrowDown');
+    key(' ');
+    expect(glides).toEqual([STEP, 2 * STEP]);
+    key(' ', true);
+    expect(glides.at(-1)).toBe(STEP);
+    key('End');
+    expect(glides.at(-1)).toBe(LAST);
+  });
+
+  it('moves one beat per swipe that isn’t a long fling', () => {
+    const touch = (type: string, clientY?: number) => {
+      const event = Object.assign(new Event(type, { cancelable: true }), {
+        touches: clientY === undefined ? [] : [{ clientY }],
+      });
+      window.dispatchEvent(event);
+      return event;
+    };
+    touch('touchstart', 600);
+    for (let y = 590; y >= 480; y -= 10) {
+      expect(touch('touchmove', y).defaultPrevented).toBe(true);
+    }
+    touch('touchend');
+    flush();
+    expect(glides).toEqual([STEP]);
   });
 
   it('falls back from a nudge of a few pixels', () => {
@@ -393,6 +460,61 @@ describe('coming back with the Back button', () => {
     vi.useFakeTimers();
     vi.advanceTimersByTime(600);
     vi.useRealTimers();
+    expect(glides).toEqual([]);
+  });
+});
+
+describe('the reel’s opening', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    loadHome({
+      reel: true,
+      intro: true,
+      before: () => {
+        stubs();
+        prints();
+        // A 1000px strip, all of it on screen.
+        for (const selector of ['.strip', '.strip-scroller']) {
+          Object.defineProperty($(selector), 'clientWidth', { value: 1000 });
+        }
+      },
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('prints three beats close up, each writing part of the letter, then comes back to size', () => {
+    const root = document.documentElement;
+    const svg = $('.strip-svg');
+    expect(root.classList).toContain('reel-intro');
+    // Close up on the beats before the strip starts, with nothing written.
+    expect(Number(svg.getAttribute('viewBox')?.split(' ')[0])).toBeLessThan(
+      -80,
+    );
+    expect($('.lead').classList).not.toContain('rev-on');
+    expect($('.closing').classList).not.toContain('rev-on');
+    flush();
+    expect(root.classList).not.toContain('reel-intro');
+    expect(svg.getAttribute('viewBox')).toBe('0 0 250 30');
+    expect($('.strip').style.height).toBe('');
+    vi.advanceTimersByTime(5000);
+    for (const part of ['.lead', '.letter > p:last-child', '.closing']) {
+      expect($(part).classList).toContain('rev-on');
+    }
+    expect($('.dateline').textContent).toBe('Written in Dallas, TX, June 2022');
+    // The timeline hasn't started: no beat, no caption.
+    expect(label()).toBe('');
+  });
+
+  it('skips to the end of the opening on any move', () => {
+    window.dispatchEvent(
+      new WheelEvent('wheel', { deltaY: 100, cancelable: true }),
+    );
+    flush();
+    expect(document.documentElement.classList).not.toContain('reel-intro');
+    expect($('.closing').classList).toContain('rev-on');
+    // That move only skipped; the next one is the first beat.
     expect(glides).toEqual([]);
   });
 });

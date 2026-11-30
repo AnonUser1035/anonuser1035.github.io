@@ -172,13 +172,6 @@ const DMD: SelectedWork = {
   href: 'https://doi.org/10.1115/DMD2026-1020',
   venue: 'ASME Design of Medical Devices Conference, 2026. First author.',
 };
-/** Listed until a fourth first-author paper took its place. */
-const SCIENTIFIC_REPORTS: SelectedWork = {
-  title:
-    'Spinal cord neuromodulation for blood pressure control using low-intensity focused ultrasound',
-  href: 'https://doi.org/10.1038/s41598-025-25330-8',
-  venue: 'Scientific Reports, 2025.',
-};
 
 const WORK_INTRO = 'Selected work:';
 const ELSEWHERE = `[All publications are on Google Scholar](${PROFILES.scholar}), my author profile is on [ORCID](${PROFILES.orcid}), and [talks and posters](/talks/) have their own page.`;
@@ -199,8 +192,9 @@ export const LETTER: LetterBlock[] = [
 
 /**
  * The letter before the first beat: the greeting, how to reach Ryan, and
- * where it was written. The reel (src/client/drafts.js) writes the rest in
- * as the pen prints the strip.
+ * where it was written. The reel's opening writes these, one per beat, and
+ * the reel (src/client/drafts.js) writes the rest in as the pen prints the
+ * strip.
  */
 export const LETTER_START = {
   lead: 'Hi, I’m Ryan.',
@@ -239,6 +233,10 @@ export interface Draft {
  * ink, and what they replace is struck through. Applied in order to
  * LETTER_START they must give LEAD and LETTER exactly, or the build stops.
  * A milestone left out leaves the letter as it was.
+ *
+ * Keep the movement meaningful: change a line where it grows into
+ * something (rugby into the company, the year in school), and don't add
+ * anything only to take it out again.
  */
 export const DRAFTS: Record<string, Draft> = {
   'first-research': {
@@ -298,15 +296,6 @@ export const DRAFTS: Record<string, Draft> = {
       },
     ],
   },
-  pura: {
-    changes: [
-      {
-        paragraph:
-          'This summer I’m a PURA Fellow, with a [poster at the Georgetown-TUM Neuroengineering Conference](/talks/).',
-        after: 'Farsi language school.',
-      },
-    ],
-  },
   arbutus: {
     changes: [
       { cut: 'sophomore', write: 'junior' },
@@ -319,16 +308,15 @@ export const DRAFTS: Record<string, Draft> = {
   },
   'scientific-reports': {
     changes: [
-      { list: WORK_INTRO, after: 'Arbutus Volunteer Fire Department.' },
-      { work: SCIENTIFIC_REPORTS },
-      {
-        cut: 'This summer I’m a PURA Fellow, with a [poster at the Georgetown-TUM Neuroengineering Conference](/talks/).',
-        write: ELSEWHERE,
-      },
+      { paragraph: ELSEWHERE, after: 'Arbutus Volunteer Fire Department.' },
     ],
   },
   'best-poster': {
-    changes: [{ cut: 'training as' }, { work: DMD }],
+    changes: [
+      { cut: 'training as' },
+      { list: WORK_INTRO, after: 'Arbutus Volunteer Fire Department.' },
+      { work: DMD },
+    ],
   },
   auris: {
     changes: [{ work: AURIS }],
@@ -344,7 +332,6 @@ export const DRAFTS: Record<string, Draft> = {
           ' [Here’s how we started](https://engineering.jhu.edu/magazine/inquiring-minds/change-agents/fighting-fatigue-on-the-road/), written by Johns Hopkins Engineering.',
       },
       { work: FIGHTING_SLEEP },
-      { cut: SCIENTIFIC_REPORTS.title },
     ],
   },
   now: {

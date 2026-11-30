@@ -12,6 +12,11 @@
  * keeps the month. Moving on before it's done finishes it at once; going
  * back shows the letter as it was, already dry.
  *
+ * The reel's opening writes the letter's frame first, one piece per beat
+ * (beats -4 to -2): the greeting, how to reach Ryan, and the signature,
+ * which inks itself in as the re-ink egg does. A run straight through
+ * (reel-rushing on the root) shows each beat at once instead of writing it.
+ *
  * While it writes, the reel holds off folding (reel-writing on the root,
  * then reel:written). A move that would fold it hurries the writing
  * instead (reel:hurry): the words finish at once and the sheet slides home.
@@ -32,6 +37,7 @@
     return;
   }
   const PACE = 55; // ms between words as they're written
+  const BRISK = 26; // the same, for the frame the opening writes
   const STRIKE = 450; // ms for the pen to strike a line through
   const GLIDE = 650; // ms for the sheet to slide (as in drafts.css)
   const HOLD = 700; // ms the beat's changes stay wet before they dry
@@ -52,6 +58,15 @@
     until: moment(el.dataset.until),
     quiet: el.classList.contains('rev-quiet'),
   }));
+
+  /** @type {string[]} */
+  const dates = JSON.parse(
+    (dateline instanceof HTMLElement && dateline.dataset.dates) || '[]',
+  );
+  // The letter opens dated to its first beat.
+  if (dateline && dates.length) dateline.textContent = dates[0];
+  /** The sign-off isn't written word by word; it inks itself in. */
+  const inks = (/** @type {HTMLElement} */ el) => el.matches('.closing');
 
   /**
    * Wraps the words a piece writes in spans numbered in order, spaces
@@ -90,14 +105,14 @@
     return i;
   };
   const words = new Map(
-    revs.filter((rev) => rev.from).map((rev) => [rev.el, split(rev.el)]),
-  );
-  /** @type {string[]} */
-  const dates = JSON.parse(
-    (dateline instanceof HTMLElement && dateline.dataset.dates) || '[]',
+    revs
+      .filter((rev) => rev.from && !inks(rev.el))
+      .map((rev) => [rev.el, split(rev.el)]),
   );
 
-  let at = -1; // the beat the letter is written up to
+  // Before the opening, nothing is written yet; without it the letter
+  // starts as it was before the first beat.
+  let at = root.classList.contains('reel-intro') ? -5 : -1;
   let shift = 0; // px the sheet is slid up
   let done = false; // folded: the usual letter
   let hurrying = false;
@@ -208,9 +223,10 @@
         /** @type {{fresh: HTMLElement[], cut: typeof revs}} */ (
           steps.get(order[k])
         );
-      // The new words take their room (unwritten) so the sheet can aim.
+      // The new words take their room (unwritten) so the sheet can aim. The
+      // opening's frame is written where it stands.
       for (const el of fresh) el.classList.add('rev-on', 'rev-pending');
-      const y = aim([...fresh, ...cut.map((rev) => rev.el)]);
+      const y = beat < -1 ? 0 : aim([...fresh, ...cut.map((rev) => rev.el)]);
       const glide = y === shift ? 0 : GLIDE * 0.8;
       slide(y);
       later(glide, () => {
@@ -229,8 +245,16 @@
             el.classList.add('rev-fresh', 'rev-writing');
             wet.push(el);
             longest = Math.max(longest, words.get(el) ?? 0);
+            if (inks(el)) {
+              for (const line of el.querySelectorAll('.signature, .dateline')) {
+                line.classList.remove('is-inking');
+                void (/** @type {HTMLElement} */ (line).offsetWidth);
+                line.classList.add('is-inking');
+              }
+            }
           }
-          later(fresh.length ? longest * PACE + 250 : 0, () => next(k + 1));
+          const pace = beat < -1 ? BRISK : PACE;
+          later(fresh.length ? longest * pace + 250 : 0, () => next(k + 1));
         });
       });
     };
@@ -244,8 +268,11 @@
     stop();
     const forward = beat > at;
     at = beat;
-    if (dateline && dates[beat + 1]) dateline.textContent = dates[beat + 1];
-    if (forward && !reduced.matches && write(beat)) return;
+    if (dateline && beat >= 0 && dates[beat + 1]) {
+      dateline.textContent = dates[beat + 1];
+    }
+    const rushing = root.classList.contains('reel-rushing');
+    if (forward && !reduced.matches && !rushing && write(beat)) return;
     show(beat);
     slide(aim(changes(beat).map((rev) => rev.el)));
     if (root.classList.contains('reel-writing')) writing(false);
@@ -283,4 +310,5 @@
     }
     root.classList.remove('reel-writing');
   });
+  show(at);
 })();
