@@ -141,7 +141,7 @@
   // Without print animations (reduced motion) the strip is already printed.
   let printed = length > 0 ? 0 : penX;
   let target = printed;
-  let complete = printed >= penX; // the reader has reached the last beat
+  let complete = false; // the reader has reached the last beat
   let selected = -1;
   let shown = -1;
   let focusNext = -1;
@@ -244,7 +244,8 @@
     if (done) return;
     const headX = headAt(scrollY);
     if (headX >= penX) complete = true;
-    target = complete ? penX : headX;
+    // Reduced motion has nothing to print: the strip stays as it is.
+    target = complete || length === 0 ? penX : headX;
     if (printed !== target && !busy()) {
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       const gap = target - printed;
@@ -330,6 +331,15 @@
     );
     dispatchEvent(new Event('reel:done'));
   };
+  /**
+   * Once the whole timeline is out, the reader's next move folds it: any
+   * wheel, key or touch, a scroll back up, or the page coming to rest. Not
+   * only at rest: a scroll past the end and straight back would otherwise
+   * carry the reader back into the reel.
+   */
+  const foldNow = () => {
+    if (complete && !done) finish();
+  };
 
   // The pull. Once a scroll comes to rest (fingers off the screen, any
   // fling spent) between two stops, the page glides on to the next stop
@@ -352,9 +362,9 @@
     const quiet = performance.now() - input;
     if (quiet < QUIET) return settleLater(QUIET - quiet + 10);
     const y = scrollY;
-    // At the last beat or past it, the whole timeline is out: fold once the
-    // pen has caught up.
-    if (y >= tops[tops.length - 1] - 1) {
+    // The whole timeline is out (the reader is at the last beat or past
+    // it, or has been): fold once the pen has caught up.
+    if (complete || y >= tops[tops.length - 1] - 1) {
       folding = true;
       if (printed >= penX) finish();
       else kick();
@@ -375,6 +385,9 @@
     () => {
       if (scrollY !== lastY) down = scrollY > lastY;
       lastY = scrollY;
+      if (tops.length && scrollY >= tops[tops.length - 1] - 1) complete = true;
+      // A scroll bar dragged back up sends no wheel events.
+      if (!down && !touching) foldNow();
       kick();
       // Without scrollend, the scroll has ended once it goes quiet.
       if (!ends) settleLater(150);
@@ -387,6 +400,7 @@
       type,
       () => {
         input = performance.now();
+        foldNow();
       },
       { passive: true },
     );
@@ -395,6 +409,7 @@
     'touchstart',
     () => {
       touching = true;
+      foldNow();
     },
     { passive: true },
   );

@@ -36,6 +36,12 @@ function scroll(to: number) {
   window.dispatchEvent(new Event('scrollend'));
   flush();
 }
+/** The page moves through `to` without coming to rest there. */
+function passBy(to: number) {
+  y = to;
+  window.dispatchEvent(new Event('scroll'));
+  flush();
+}
 /** Lets the pull decide, then lands wherever it glides. */
 function rest() {
   vi.advanceTimersByTime(600);
@@ -179,6 +185,17 @@ describe('the reel (dev)', () => {
     scroll(5 * STEP + 4);
     rest();
     expect(glides.at(-1)).toBe(5 * STEP);
+  });
+
+  it.each([
+    ['a scroll straight back up', () => passBy(LAST - 200)],
+    ['the next wheel', () => window.dispatchEvent(new Event('wheel'))],
+    ['the next touch', () => window.dispatchEvent(new Event('touchstart'))],
+  ])('folds on %s once the timeline is out, without waiting to rest', (_, move) => {
+    passBy(LAST + 100);
+    expect(document.documentElement.classList).toContain('reel-on');
+    move();
+    expect(document.documentElement.classList).not.toContain('reel-on');
   });
 
   it('never pulls back to the last beat once into the letter', () => {
