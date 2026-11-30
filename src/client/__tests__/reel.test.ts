@@ -144,12 +144,23 @@ describe('the reel (dev)', () => {
     expect(label()).toBe(`${MILESTONES[4].label}.`);
   });
 
-  it('keeps what’s printed when the page scrolls back', () => {
+  it('takes the trace back with the scroll until the last beat is reached', () => {
     scroll(6 * STEP);
-    const printed = paper().currentTime;
+    const six = paper().currentTime;
     scroll(2 * STEP);
-    expect(paper().currentTime).toBe(printed);
+    expect(paper().currentTime).toBeLessThan(six);
     expect(label()).toBe(`${MILESTONES[1].label}.`);
+    expect($('.reel-head').style.display).toBe('');
+  });
+
+  it('keeps the whole strip printed once the last beat is reached', () => {
+    scroll(LAST);
+    const full = paper().currentTime;
+    expect(full).toBe(3400);
+    scroll(2 * STEP);
+    expect(paper().currentTime).toBe(full);
+    expect(label()).toBe(`${MILESTONES[1].label}.`);
+    expect($('.reel-head').style.display).toBe('none');
   });
 
   it('pulls on to the next beat the way the scroll was going', () => {

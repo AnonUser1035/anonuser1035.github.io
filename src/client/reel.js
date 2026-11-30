@@ -7,8 +7,10 @@
  * between two, the page glides on to the next one the way it was going, so
  * one wheel notch or a short swipe moves exactly one beat, and a long fling
  * still carries through many. Past the last beat the letter scrolls freely,
- * and End or the scroll bar goes straight there. What's printed stays
- * printed: scrolling back moves the selection, not the pen.
+ * and End or the scroll bar goes straight there. Until the reader has
+ * reached the last beat once, the pen follows the scroll both ways, so
+ * scrolling back takes the trace back with it; after that the strip stays
+ * printed and scrolling back moves only the selection.
  *
  * The print is the strip's own CSS animations, paused and moved to the pen.
  * Under reduced motion there are none, so the strip is already printed and
@@ -132,6 +134,7 @@
   // Without print animations (reduced motion) the strip is already printed.
   let printed = length > 0 ? 0 : penX;
   let target = printed;
+  let complete = printed >= penX; // the reader has reached the last beat
   let selected = -1;
   let shown = -1;
   let focusNext = -1;
@@ -233,14 +236,19 @@
   const update = (/** @type {number} */ now) => {
     frame = 0;
     const headX = headAt(scrollY);
-    target = Math.max(target, headX);
-    if (printed < target && !busy()) {
+    if (headX >= penX) complete = true;
+    target = complete ? penX : headX;
+    if (printed !== target && !busy()) {
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+      const gap = target - printed;
       const step = Math.max(
         PAPER_SPEED * dt,
-        (target - printed) * Math.min(1, dt / CATCH_UP),
+        Math.abs(gap) * Math.min(1, dt / CATCH_UP),
       );
-      printed = Math.min(target, printed + step);
+      printed =
+        gap > 0
+          ? Math.min(target, printed + step)
+          : Math.max(target, printed - step);
       print();
     }
     const at = Math.min(headX, printed);
@@ -252,7 +260,7 @@
       focusNext = -1;
       next.focus({ preventScroll: true });
     }
-    if (printed < target) {
+    if (printed !== target) {
       last = now;
       frame = requestAnimationFrame(update);
     } else {
