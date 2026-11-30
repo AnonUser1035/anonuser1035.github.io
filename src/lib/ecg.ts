@@ -45,6 +45,8 @@ const QRS_ONSET = -0.035;
 const Q = { mu: -0.024, sigma: 0.006, mv: -0.14 };
 const R = { mu: 0, sigma: 0.0085, mv: 1.3 };
 const S = { mu: 0.026, sigma: 0.0075, mv: -0.22 };
+/** The QRS ends where the S wave is back within 0.01 mV of the baseline. */
+const QRS_OFFSET = S.mu + 2.5 * S.sigma;
 /** Gaussians are applied within this many sigmas of their center, 0 beyond. */
 const GAUSS_CUTOFF = 6;
 
@@ -202,6 +204,34 @@ function gaussian(
 ): number {
   const z = (d - mu) / sigma;
   return Math.abs(z) > GAUSS_CUTOFF ? 0 : mv * Math.exp(-0.5 * z * z);
+}
+
+/** Where a beat's waves are, in seconds, for the pen's marks. */
+export interface Waves {
+  pPeak: number;
+  pEnd: number;
+  qrsOnset: number;
+  qrsOffset: number;
+  tStart: number;
+  tPeak: number;
+}
+
+/**
+ * The landmarks a reader marks on a beat: the P wave's peak and end, the
+ * QRS's onset and end, and the T wave's start and peak (its P onset and T
+ * end are `pStart` and `tEnd`). PR is 0.16 s, QRS 0.08 s, and QT is
+ * 0.38 s times the square root of the beat's RR.
+ */
+export function waves(beat: Beat): Waves {
+  const t = tWindow(beat.rr);
+  return {
+    pPeak: beat.r + P_START + P_DURATION / 2,
+    pEnd: beat.r + P_START + P_DURATION,
+    qrsOnset: beat.r + QRS_ONSET,
+    qrsOffset: beat.r + QRS_OFFSET,
+    tStart: beat.r + t.start,
+    tPeak: beat.r + t.start + T_MODE * t.duration,
+  };
 }
 
 /** Voltage (mV) of one beat at time d relative to its R peak. */
@@ -496,6 +526,19 @@ export interface StripGeometry {
     hitStart: number;
     hitEnd: number;
   }>;
+}
+
+/**
+ * How high the P and T waves peak and how low Q and S dip, in mm on the
+ * paper (the same for every beat).
+ */
+export function waveHeights(): { p: number; t: number; q: number; s: number } {
+  return {
+    p: toY(P_MV),
+    t: toY(T_MV),
+    q: toY(beatVoltage(Q.mu, 1)),
+    s: toY(beatVoltage(S.mu, 1)),
+  };
 }
 
 /** Everything the strip component needs, computed once at build time. */

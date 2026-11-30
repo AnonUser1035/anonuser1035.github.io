@@ -147,7 +147,7 @@ type Variant = keyof typeof VARIANTS;
 const RELOAD = "new EventSource('/__reload').onmessage=()=>location.reload();";
 
 export function mockPages(now: Date, homeScript: string) {
-  const css = styles(['tokens', 'base', 'strip', 'page', 'fidgets']);
+  const css = styles(['tokens', 'base', 'strip', 'page', 'marks', 'fidgets']);
   const mockCss = read('second-lead.css');
   const mockJs = read('second-lead.js');
   const config = (variant: Variant) => ({

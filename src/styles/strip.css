@@ -61,21 +61,6 @@
     strip-pulse 1.6s ease-in-out infinite;
 }
 
-/* A held beat: the pen's crimson over the ink, drawn at paper speed. */
-.strip-hold {
-  fill: none;
-  stroke: var(--color-marker);
-  stroke-width: 1.6px;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.strip-hold-reveal {
-  transform-box: fill-box;
-  transform-origin: 0 0;
-}
-
 .strip-marker {
   fill: var(--color-marker);
   stroke: var(--color-strip-paper);

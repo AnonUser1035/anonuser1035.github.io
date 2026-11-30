@@ -69,11 +69,6 @@ describe('the easter egg', () => {
 
   it('leave everything else as it is: a clean slate for the pen', () => {
     loadHome();
-    pointer('pointerover', beat(3));
-    // Holding and letting go on the dot: no ping.
-    pointer('pointerdown', beat(3), { clientX: 0, clientY: 0 });
-    click(beat(3));
-    click(beat(3));
     const tick = $$('.strip-tick').find((t) => t.textContent === '2025');
     click(tick as Element);
     click($('.signature'));
@@ -81,7 +76,7 @@ describe('the easter egg', () => {
     expect($('.strip-ping, .strip-torn')).toBeNull();
     expect($('.signature').classList.contains('is-inking')).toBe(false);
     expect($('.name').innerHTML).toBe('Ryan S. Bohluli');
-    expect($$('.strip-beat--held')).toHaveLength(0);
+    expect($$('.strip-beat--held, .strip-note')).toHaveLength(0);
   });
 
   it('respect reduced motion', () => {
@@ -92,7 +87,7 @@ describe('the easter egg', () => {
     expect(animations).toHaveLength(0);
     // The beat is still held and marked, just without motion: with nothing
     // to print, the pen dot doesn't tear or let go.
-    expect($$('.strip-hold')).toHaveLength(1);
+    expect($$('.strip-note')).toHaveLength(1);
     expect(beat(3).classList).toContain('strip-beat--held');
     expect($('.strip-torn')).toBeNull();
   });

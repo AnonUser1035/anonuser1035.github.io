@@ -3,8 +3,8 @@
  * Easter egg. Nothing announces it: a soft halo on hover is the only hint.
  * It's pointer-only, so it adds no tab stop and screen readers skip it.
  *
- * - Tear-off: click the pen dot; the printout tears away and fresh paper
- *   prints. (Holding a beat, and its crimson retrace, live in strip.js.)
+ * - Tear-off: click the pen dot; the printout tears away, with every note
+ *   written on it (marks.js), and fresh paper prints.
  */
 (() => {
   const strip = document.querySelector('.strip');
@@ -71,10 +71,6 @@
     if (prints.length === 0) return; // reduced motion: nothing prints
 
     hold(-1);
-    // The held beat's mark goes with the old paper, not fading on the new.
-    for (const el of svg.querySelectorAll('.strip-hold, [id^="strip-hold-"]')) {
-      el.remove();
-    }
     tearing = true;
     const box = strip.getBoundingClientRect();
     const tearX = ((penX + 2.5) / width) * box.width;
@@ -91,11 +87,11 @@
     paper.className = 'strip-torn-paper';
     paper.style.clipPath = sheetShape(line, false);
     const sheet = /** @type {SVGSVGElement} */ (svg.cloneNode(true));
-    for (const el of sheet.querySelectorAll(
-      'defs, .strip-pen, .strip-marks, .strip-hold',
-    )) {
+    for (const el of sheet.querySelectorAll('defs, .strip-pen, .strip-marks')) {
       el.remove();
     }
+    // The pen's notes go with the old paper.
+    svg.querySelector('.strip-notes')?.remove();
     sheet.querySelector('.strip-trace')?.removeAttribute('clip-path');
     const labels = strip.querySelectorAll('.strip-print--lead, .strip-tick');
     paper.append(sheet, ...[...labels].map((el) => el.cloneNode(true)));

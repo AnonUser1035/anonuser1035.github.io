@@ -4,11 +4,11 @@
  * its R peak and the caption shows its milestone. Leaving the strip and its
  * caption, tabbing past them, or tapping elsewhere brings back the hint.
  *
- * Clicking a beat (or tapping it, or Enter) holds it: the pen retraces it in
- * crimson at paper speed, and the caption stays while the pointer or focus
- * moves on, so its links can be followed. Click it again, press Escape, or
- * click elsewhere to let go. The address never changes. Inlined into the
- * page.
+ * Clicking a beat (or tapping it, or Enter) holds it: the caption stays
+ * while the pointer or focus moves on, so its links can be followed, and
+ * every click marks the beat up in pen (marks.js, told of each change of
+ * hold by strip:held). Press Escape or click elsewhere to let go. The
+ * address never changes. Inlined into the page.
  *
  * For keyboards and screen readers the strip is a listbox with one tab stop:
  * arrow keys move between beats and Home/End jump to the ends. Each beat is
@@ -29,16 +29,10 @@ function startStrip() {
     return;
   }
   const NS = 'http://www.w3.org/2000/svg';
-  const MM_PER_SECOND = 25;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const marks = strip.querySelector('.strip-marks');
-  const ink = strip.querySelector('.strip-ink');
-  const trace = strip.querySelector('.strip-trace');
-  const defs = strip.querySelector('defs');
-  // The paper's size in mm, from the markup: the reel's opening films the
+  // The paper's width in mm, from the markup: the reel's opening films the
   // strip through its viewBox, so that isn't always the paper's.
   const width = Number(strip.dataset.width);
-  const height = strip.dataset.height ?? '';
   const beats = /** @type {HTMLElement[]} */ ([
     ...strip.querySelectorAll('.strip-beat'),
   ]);
@@ -49,9 +43,8 @@ function startStrip() {
   marker.setAttribute('r', '1');
   let shown = -1;
   let held = -1;
-  /** @type {Element[]} the held beat's crimson copy and its clip */
-  let mark = [];
-  let clips = 0;
+  // The reel's last beat was its own kind of held.
+  for (const beat of beats) beat.classList.remove('strip-beat--held');
 
   /** @param {Element | undefined} beat */
   const armed = (beat) =>
@@ -85,60 +78,13 @@ function startStrip() {
   /** Back to the held beat, or the hint. */
   const rest = () => show(held);
 
-  /**
-   * The pen draws the beat over in crimson, from its P wave to the end of
-   * its T wave, at paper speed.
-   * @param {HTMLElement} beat
-   */
-  const retrace = (beat) => {
-    if (!trace || !ink) return [];
-    const from = Number(beat.dataset.p);
-    const to = Number(beat.dataset.t);
-    const clip = document.createElementNS(NS, 'clipPath');
-    clip.id = `strip-hold-${clips++}`;
-    const reveal = document.createElementNS(NS, 'rect');
-    reveal.setAttribute('class', 'strip-hold-reveal');
-    reveal.setAttribute('x', String(from));
-    reveal.setAttribute('y', '0');
-    reveal.setAttribute('width', String(to - from));
-    reveal.setAttribute('height', height);
-    clip.append(reveal);
-    defs?.append(clip);
-    const copy = trace.cloneNode();
-    if (!(copy instanceof Element)) return [];
-    copy.setAttribute('class', 'strip-hold');
-    copy.setAttribute('clip-path', `url(#${clip.id})`);
-    ink.append(copy);
-    if (!reduced.matches) {
-      reveal.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
-        duration: ((to - from) / MM_PER_SECOND) * 1000,
-        fill: 'forwards',
-      });
-    }
-    return [copy, clip];
-  };
-  /** @param {Element[]} pair */
-  const fade = ([copy, clip]) => {
-    const gone = () => {
-      copy?.remove();
-      clip?.remove();
-    };
-    if (!copy || reduced.matches) return gone();
-    copy.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 500,
-      fill: 'forwards',
-    }).onfinish = gone;
-  };
-
   /** @param {number} index Beat to hold, or -1 to let go. */
   const hold = (index) => {
     if (index === held) return;
     beats[held]?.classList.remove('strip-beat--held');
-    fade(mark);
     held = index;
-    const beat = beats[index];
-    beat?.classList.add('strip-beat--held');
-    mark = beat ? retrace(beat) : [];
+    beats[index]?.classList.add('strip-beat--held');
+    strip.dispatchEvent(new CustomEvent('strip:held', { detail: index }));
   };
 
   // Touch pointers show on tap (click), so dragging the strip to scroll
@@ -188,18 +134,12 @@ function startStrip() {
     show(indexOf(document.activeElement));
   });
 
-  let touch = false;
-  strip.addEventListener('pointerdown', (event) => {
-    touch = event.pointerType === 'touch';
-  });
+  // Every click holds: on the held beat it just marks it up again.
   strip.addEventListener('click', (event) => {
     const index = indexOf(event.target);
     if (index < 0) return;
     show(index);
-    if (index !== held) return hold(index);
-    hold(-1);
-    // Nothing hovers on a touch screen, so letting go shows the hint.
-    if (touch && event.detail > 0) show(-1);
+    hold(index);
   });
 
   // A click or tap elsewhere lets go: one that starts and ends outside the
@@ -218,8 +158,8 @@ function startStrip() {
     rest();
   });
 
-  // Easter eggs hold beats with this event (-1 lets go). Beats the pen
-  // hasn't printed yet stay unselectable.
+  // Other scripts hold beats with this event (the tear-off lets go with
+  // -1). Beats the pen hasn't printed yet stay unselectable.
   strip.addEventListener('strip:hold', (event) => {
     const index = /** @type {CustomEvent<number>} */ (event).detail;
     if (index === -1) {

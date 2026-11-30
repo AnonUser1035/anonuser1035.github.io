@@ -12,6 +12,8 @@ import {
   STRIP_HEIGHT_MM,
   STRIP_WIDTH_MM,
   toX,
+  waveHeights,
+  waves,
 } from '../lib/ecg.ts';
 import { esc, inline, plain } from './html.ts';
 
@@ -42,7 +44,12 @@ export function strip() {
     printedAt: (REVEAL_SECONDS * geometry.beats[i].x) / revealWidth,
     pStart: toX(timing[i].pStart),
     tEnd: toX(timing[i].tEnd),
+    waves: Object.values(waves(timing[i])).map((t) => fixed(toX(t), 2)),
   }));
+  const heights = waveHeights();
+  const waveY = [heights.p, heights.t, heights.q, heights.s]
+    .map((y) => fixed(y, 2))
+    .join(' ');
 
   const penStyle = `animation-delay:${REVEAL_SECONDS}s`;
   // The reel's opening prints these before the strip, off its left edge.
@@ -76,9 +83,10 @@ export function strip() {
   const buttons = items
     .map((b, i) => {
       const style = `left:${pct(b.hitStart)};width:${pct(b.hitEnd - b.hitStart)};animation-delay:${fixed(b.printedAt)}s`;
-      // R peak, P-wave onset and T-wave end (mm), for the dot and the held
-      // beat's mark, and the moment's name for links to it.
-      const data = `data-x="${fixed(b.x)}" data-p="${fixed(b.pStart)}" data-t="${fixed(b.tEnd)}"`;
+      // R peak, P-wave onset and T-wave end (mm), for the dot and the pen's
+      // marks, which also measure from the P peak and end, the QRS onset and
+      // end, and the T start and peak (marks.js).
+      const data = `data-x="${fixed(b.x)}" data-p="${fixed(b.pStart)}" data-t="${fixed(b.tEnd)}" data-waves="${b.waves.join(' ')}"`;
       return `<button type="button" role="option" class="strip-beat" style="${style}" ${data} tabindex="${i === 0 ? 0 : -1}" aria-selected="false" aria-label="${esc(`${b.label}: ${plain(b.text)}`)}"></button>`;
     })
     .join('');
@@ -95,7 +103,7 @@ export function strip() {
 
   return (
     '<div class="strip-frame"><div class="strip-scroller">' +
-    `<div class="strip" role="listbox" aria-orientation="horizontal" aria-label="Milestones on the rhythm strip" data-width="${STRIP_WIDTH_MM}" data-height="${STRIP_HEIGHT_MM}" data-marker-y="${fixed(R_MARKER_Y)}" data-baseline="${BASELINE_MM}">` +
+    `<div class="strip" role="listbox" aria-orientation="horizontal" aria-label="Milestones on the rhythm strip" data-width="${STRIP_WIDTH_MM}" data-height="${STRIP_HEIGHT_MM}" data-marker-y="${fixed(R_MARKER_Y)}" data-baseline="${BASELINE_MM}" data-wave-y="${waveY}">` +
     svg +
     '<span class="strip-print strip-print--lead" aria-hidden="true">II</span>' +
     '<span class="strip-print strip-print--speed" aria-hidden="true">25 mm/s · 10 mm/mV</span>' +

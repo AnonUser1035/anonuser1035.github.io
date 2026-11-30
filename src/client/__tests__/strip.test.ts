@@ -207,10 +207,9 @@ describe('holding a beat', () => {
       }),
     );
   const held = () => document.querySelectorAll('.strip-beat--held');
-  const marks = () => document.querySelectorAll('.strip-hold');
 
   it('keeps a clicked beat in the caption, with its links, after the pointer moves on', () => {
-    const { animations } = loadHome();
+    loadHome();
     pointer('pointerover', beatButtons()[2]);
     click(beatButtons()[2]);
     // The address never changes, so a reload always opens the same way.
@@ -230,38 +229,27 @@ describe('holding a beat', () => {
     expect(link?.getAttribute('href')).toBe(
       'https://neuroengineering.bme.jhu.edu/',
     );
-    // The pen retraces it in crimson, from the P wave to the end of the T.
-    expect(marks()).toHaveLength(1);
-    const clip = document.querySelector(
-      `clipPath[id="${marks()[0].getAttribute('clip-path')?.slice(5, -1)}"] rect`,
-    );
-    const beat = beatButtons()[2];
-    expect(clip?.getAttribute('x')).toBe(beat.dataset.p);
-    expect(
-      Number(clip?.getAttribute('x')) + Number(clip?.getAttribute('width')),
-    ).toBeCloseTo(Number(beat.dataset.t), 3);
-    expect(animations.at(-1)?.target).toBe(clip);
   });
 
-  it('lets go when the held beat is clicked again, or on Escape', () => {
-    const { animations } = loadHome();
+  it('keeps holding when the held beat is clicked again, and lets go on Escape', () => {
+    loadHome();
+    const changes: number[] = [];
+    strip().addEventListener('strip:held', (event) => {
+      changes.push((event as CustomEvent<number>).detail);
+    });
     pointer('pointerover', beatButtons()[6]);
     click(beatButtons()[6]);
+    // Another click marks it up again (marks.js); it stays held.
     click(beatButtons()[6]);
-    expect(held()).toHaveLength(0);
-    expect(location.hash).toBe('');
-    // Still under the pointer, so still shown; the mark fades.
+    expect([...held()]).toEqual([beatButtons()[6]]);
     expect(live()?.textContent).toBe(caption(6));
-    for (const animation of animations) animation.finish();
-    expect(marks()).toHaveLength(0);
-    expect(document.querySelectorAll('[id^="strip-hold-"]')).toHaveLength(0);
-
-    click(beatButtons()[6]);
     document.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
     );
     expect(held()).toHaveLength(0);
     expect(marker()).toBeNull();
+    // The pen hears of each change of hold, once.
+    expect(changes).toEqual([6, -1]);
   });
 
   it('holds from the keyboard, so Tab can go on into the caption', () => {
@@ -317,15 +305,6 @@ describe('holding a beat', () => {
     location.hash = '#rugby';
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(held()).toHaveLength(0);
-  });
-
-  it('marks the held beat without motion when motion is reduced', () => {
-    const { animations } = loadHome({ reducedMotion: true });
-    click(beatButtons()[4]);
-    click(beatButtons()[9]);
-    expect(marks()).toHaveLength(1);
-    expect(document.querySelectorAll('[id^="strip-hold-"]')).toHaveLength(1);
-    expect(animations).toHaveLength(0);
   });
 });
 
