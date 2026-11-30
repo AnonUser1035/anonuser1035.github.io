@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMAIL, NAME, PROFILES } from '../../data/content.ts';
+import { EMAIL, MILESTONES, NAME, PROFILES } from '../../data/content.ts';
 import { TALKS } from '../../data/talks.ts';
 import { SITE_URL } from '../../site.ts';
 import { jsonLd } from '../html.ts';
@@ -248,6 +248,17 @@ describe('build modes', () => {
     expect(Object.keys(renderSite({ dev: true }))).toEqual(
       expect.arrayContaining(['mock/index.html', 'mock/a/index.html']),
     );
+  });
+
+  it('tries the reel on dev builds only', () => {
+    const dev = parse(renderSite({ dev: true })['index.html']);
+    const stops = [...dev.querySelectorAll('.reel-stop')];
+    expect(stops).toHaveLength(MILESTONES.length + 1);
+    expect(stops.slice(1).map((s) => s.id)).toEqual(
+      MILESTONES.map((m) => m.id),
+    );
+    expect(dev.querySelector('.reel-view .strip')).not.toBeNull();
+    expect(site['index.html']).not.toMatch(/reel/);
   });
 
   it('adds live reload to dev builds only', () => {

@@ -1,0 +1,410 @@
+// @ts-check
+/*
+ * Dev prototype, in place of strip.js: the rhythm strip as a reel. Scrolling
+ * the page prints the strip. The name, strip and caption stay pinned while
+ * the pen draws the trace, and each beat's caption comes up as the pen
+ * passes its R peak. Every beat is a stop: when a scroll comes to rest
+ * between two, the page glides on to the next one the way it was going, so
+ * one wheel notch or a short swipe moves exactly one beat, and a long fling
+ * still carries through many. Past the last beat the letter scrolls freely,
+ * and End or the scroll bar goes straight there. What's printed stays
+ * printed: scrolling back moves the selection, not the pen.
+ *
+ * The print is the strip's own CSS animations, paused and moved to the pen.
+ * Under reduced motion there are none, so the strip is already printed and
+ * scrolling only moves the selection. A sudden jump (End, a link to a
+ * moment) prints quickly up to where the page lands.
+ *
+ * Hover or focus previews a printed beat; a click or tap scrolls to it.
+ * Arrow keys, Home and End move between beats.
+ */
+(() => {
+  const root = document.documentElement;
+  const strip = document.querySelector('.strip');
+  const box = document.querySelector('.caption-box');
+  const current = document.querySelector('.caption-current');
+  const view = document.querySelector('.reel-view');
+  const scroller = strip?.parentElement;
+  const svg = strip?.querySelector('.strip-svg');
+  const ink = strip?.querySelector('.strip-ink');
+  const marks = strip?.querySelector('.strip-marks');
+  const trace = strip?.querySelector('.strip-trace');
+  const pen = strip?.querySelector('.strip-pen');
+  const reveal = strip?.querySelector('.strip-reveal');
+  if (
+    !(strip instanceof HTMLElement) ||
+    !(box instanceof HTMLElement) ||
+    !(view instanceof HTMLElement) ||
+    !(scroller instanceof HTMLElement) ||
+    !current ||
+    !svg ||
+    !ink ||
+    !marks ||
+    !trace ||
+    !pen ||
+    !reveal
+  ) {
+    return;
+  }
+  const NS = 'http://www.w3.org/2000/svg';
+  const PAPER_SPEED = 25; // mm/s: the slowest the pen catches up
+  const CATCH_UP = 0.12; // s: how closely the pen follows the scroll
+  const NUDGE = 8; // px: less than this from a stop falls back to it
+  const QUIET = 180; // ms without wheel or key input before the pull
+  const PRINTS = ['strip-print', 'strip-arm', 'strip-appear'];
+  const beats = /** @type {HTMLElement[]} */ ([
+    ...strip.querySelectorAll('.strip-beat'),
+  ]);
+  const stops = /** @type {HTMLElement[]} */ ([
+    ...document.querySelectorAll('.reel-stop'),
+  ]);
+  const ticks = /** @type {HTMLElement[]} */ ([
+    ...strip.querySelectorAll('.strip-tick'),
+  ]);
+  // One sizer per beat, after the hint's.
+  const sizers = [...document.querySelectorAll('.caption-sizer')].slice(1);
+  const width = Number((svg.getAttribute('viewBox') ?? '').split(' ')[2]);
+  const penX = Number(pen.getAttribute('cx'));
+  const printable = Number(reveal.getAttribute('width'));
+  /** @param {HTMLElement} el @param {string} key */
+  const mm = (el, key) => Number(el.dataset[key]);
+  const peaks = beats.map((beat) => mm(beat, 'x'));
+  const tickX = ticks.map(
+    (tick) => (parseFloat(tick.style.left) / 100) * width,
+  );
+
+  root.classList.add('reel-on');
+
+  // Where the pen rests at each stop: on the flat line before the first
+  // beat, then between each beat and the next, then where it always ends.
+  const restAt = [
+    mm(beats[0], 'p') - 1.5,
+    ...beats.map((beat, i) =>
+      i < beats.length - 1 ? (mm(beat, 't') + mm(beats[i + 1], 'p')) / 2 : penX,
+    ),
+  ];
+
+  // The trace as points, to put the pen on it: M x y, then relative lines.
+  const numbers = (trace.getAttribute('d') ?? '')
+    .match(/-?(?:\d+\.?\d*|\.\d+)/g)
+    ?.map(Number) ?? [0, 0];
+  const xs = [numbers[0]];
+  const ys = [numbers[1]];
+  for (let i = 2; i + 1 < numbers.length; i += 2) {
+    xs.push(xs[xs.length - 1] + numbers[i]);
+    ys.push(ys[ys.length - 1] + numbers[i + 1]);
+  }
+  /** @param {number} x mm */
+  const traceY = (x) => {
+    let lo = 0;
+    let hi = xs.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (xs[mid] <= x) lo = mid;
+      else hi = mid;
+    }
+    const span = xs[hi] - xs[lo] || 1;
+    return ys[lo] + ((ys[hi] - ys[lo]) * (x - xs[lo])) / span;
+  };
+
+  // The pen while it prints: the size of the resting pen dot, at the
+  // trace's leading edge, riding the gain with the ink.
+  const head = document.createElementNS(NS, 'path');
+  head.setAttribute('class', 'reel-head');
+  ink.append(head);
+  const marker = document.createElementNS(NS, 'circle');
+  marker.setAttribute('class', 'strip-marker');
+  marker.setAttribute('r', '1');
+
+  /** @type {(animation: Animation) => animation is CSSAnimation} */
+  const isPrint = (animation) =>
+    animation instanceof CSSAnimation &&
+    PRINTS.includes(animation.animationName);
+  /** The print animations, including the eggs' pen target once it exists. */
+  const prints = () => strip.getAnimations({ subtree: true }).filter(isPrint);
+  /** The paper's own print, which a tear-off replays on its own clock. */
+  const paper = () =>
+    prints().find((animation) => animation.animationName === 'strip-print');
+  const length = Number(paper()?.effect?.getComputedTiming().duration ?? 0);
+
+  /** Document offsets of the stops, measured on layout. @type {number[]} */
+  let tops = [];
+  // Without print animations (reduced motion) the strip is already printed.
+  let printed = length > 0 ? 0 : penX;
+  let target = printed;
+  let selected = -1;
+  let shown = -1;
+  let focusNext = -1;
+  let frame = 0;
+  let last = 0;
+
+  /** The pen's place for a scroll position, between the stops. */
+  const headAt = (/** @type {number} */ y) => {
+    if (!tops.length || y <= tops[0]) return restAt[0];
+    for (let k = 1; k < tops.length; k++) {
+      if (y < tops[k]) {
+        const t = (y - tops[k - 1]) / (tops[k] - tops[k - 1]);
+        return restAt[k - 1] + (restAt[k] - restAt[k - 1]) * t;
+      }
+    }
+    return penX;
+  };
+  /** The last beat whose R peak is at or before x, or -1. */
+  const beatAt = (/** @type {number} */ x) => {
+    let index = -1;
+    for (let i = 0; i < peaks.length && peaks[i] <= x; i++) index = i;
+    return index;
+  };
+  /** @param {EventTarget | null} target */
+  const indexOf = (target) =>
+    beats.indexOf(/** @type {HTMLElement} */ (target));
+  /** The strip and its caption act as one: @param {EventTarget | null} node */
+  const within = (node) =>
+    node instanceof Node && (strip.contains(node) || box.contains(node));
+
+  /** @param {number} index Beat to show in the caption, or -1 for none. */
+  const show = (index) => {
+    if (index === shown) return;
+    beats[shown]?.setAttribute('aria-selected', 'false');
+    shown = index;
+    const beat = beats[index];
+    if (!beat) {
+      marker.remove();
+      current.textContent = '';
+      return;
+    }
+    beat.setAttribute('aria-selected', 'true');
+    marker.setAttribute('cx', beat.dataset.x ?? '0');
+    marker.setAttribute('cy', strip.dataset.markerY ?? '0');
+    marks.append(marker);
+    current.innerHTML = sizers[index].innerHTML;
+  };
+  /** The beat the scroll is on: it holds the caption and the tab stop. */
+  const select = (/** @type {number} */ index) => {
+    beats[selected]?.classList.remove('strip-beat--held');
+    selected = index;
+    const beat = beats[index];
+    if (beat) {
+      beat.classList.add('strip-beat--held');
+      for (const other of beats) other.tabIndex = -1;
+      beat.tabIndex = 0;
+    }
+    show(index);
+  };
+
+  /** Moves the paper and the pen to `printed`. */
+  const print = () => {
+    const done = printed >= penX;
+    const time = done ? length : (length * printed) / printable;
+    for (const animation of prints()) {
+      // Reduced motion: nothing prints, so every beat is ready at once.
+      if (length === 0) animation.finish();
+      else {
+        animation.pause();
+        animation.currentTime = time;
+      }
+    }
+    head.style.display = done || length === 0 ? 'none' : '';
+    // The resting pen's pulse runs on its own clock; keep it off the
+    // paper until the pen gets there.
+    if (pen instanceof SVGElement) {
+      pen.style.visibility = done || length === 0 ? '' : 'hidden';
+    }
+    head.setAttribute(
+      'd',
+      `M${printed.toFixed(2)} ${traceY(printed).toFixed(2)}h0`,
+    );
+    ticks.forEach((tick, i) => {
+      tick.style.visibility = printed >= tickX[i] ? '' : 'hidden';
+    });
+  };
+  /** Phones: the paper runs under the pen, which holds still where it ends. */
+  const pan = (/** @type {number} */ x) => {
+    const max = scroller.scrollWidth - scroller.clientWidth;
+    if (max <= 0) return;
+    const left = ((printable - x) / width) * strip.clientWidth;
+    scroller.scrollLeft = -Math.min(max, left); // RTL: 0 is the right end
+  };
+  // Tearing the printout off reprints it on its own clock; wait for it.
+  const busy = () =>
+    strip.classList.contains('strip--fresh') ||
+    paper()?.playState === 'running';
+
+  const update = (/** @type {number} */ now) => {
+    frame = 0;
+    const headX = headAt(scrollY);
+    target = Math.max(target, headX);
+    if (printed < target && !busy()) {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+      const step = Math.max(
+        PAPER_SPEED * dt,
+        (target - printed) * Math.min(1, dt / CATCH_UP),
+      );
+      printed = Math.min(target, printed + step);
+      print();
+    }
+    const at = Math.min(headX, printed);
+    const index = beatAt(at);
+    if (index !== selected) select(index);
+    pan(at);
+    const next = beats[focusNext];
+    if (next && peaks[focusNext] <= printed) {
+      focusNext = -1;
+      next.focus({ preventScroll: true });
+    }
+    if (printed < target) {
+      last = now;
+      frame = requestAnimationFrame(update);
+    } else {
+      last = 0;
+    }
+  };
+  const kick = () => {
+    if (!frame) frame = requestAnimationFrame(update);
+  };
+
+  const measure = () => {
+    tops = stops.map((stop) => stop.getBoundingClientRect().top + scrollY);
+    head.style.strokeWidth = `${(1.3 * strip.clientWidth) / width}px`;
+    kick();
+  };
+
+  /** Scrolls to a stop: 0 is the landing, then one per beat. */
+  const glide = (/** @type {number} */ stop) => {
+    const top = tops[stop];
+    if (top === undefined) return;
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+    kick();
+  };
+  /** Scrolls to a beat. @param {number} index */
+  const go = (index) => glide(index + 1);
+
+  // The pull. Once a scroll comes to rest (fingers off the screen, any
+  // fling spent) between two stops, the page glides on to the next stop
+  // the way it was going; a nudge of a few pixels falls back. Past the last
+  // stop is the letter, which scrolls freely.
+  let anchor = 0; // the stop the page last rested on
+  let lastY = scrollY;
+  let down = true; // the way the page last moved
+  let touching = false;
+  let settling = 0;
+  let input = 0; // when the wheel or a key last moved the page
+  /** @param {number} delay ms */
+  const settleLater = (delay) => {
+    clearTimeout(settling);
+    settling = window.setTimeout(settle, delay);
+  };
+  const settle = () => {
+    if (touching || !tops.length) return;
+    // A wheel still spinning, or a key still held: wait for it to stop.
+    const quiet = performance.now() - input;
+    if (quiet < QUIET) return settleLater(QUIET - quiet + 10);
+    const y = scrollY;
+    if (y > tops[tops.length - 1] + 1) {
+      anchor = tops.length - 1;
+      return;
+    }
+    const near = tops.findIndex((top) => Math.abs(top - y) < 2);
+    if (near >= 0) {
+      anchor = near;
+      return;
+    }
+    if (Math.abs(y - tops[anchor]) < NUDGE) return glide(anchor);
+    const ahead = tops.findIndex((top) => top > y);
+    glide(down ? ahead : ahead - 1);
+  };
+  const ends = 'onscrollend' in window;
+  addEventListener(
+    'scroll',
+    () => {
+      if (scrollY !== lastY) down = scrollY > lastY;
+      lastY = scrollY;
+      kick();
+      // Without scrollend, the scroll has ended once it goes quiet.
+      if (!ends) settleLater(150);
+    },
+    { passive: true },
+  );
+  if (ends) addEventListener('scrollend', settle);
+  for (const type of ['wheel', 'keydown']) {
+    addEventListener(
+      type,
+      () => {
+        input = performance.now();
+      },
+      { passive: true },
+    );
+  }
+  addEventListener(
+    'touchstart',
+    () => {
+      touching = true;
+    },
+    { passive: true },
+  );
+  for (const type of ['touchend', 'touchcancel']) {
+    addEventListener(
+      type,
+      () => {
+        touching = false;
+        settleLater(150);
+      },
+      { passive: true },
+    );
+  }
+
+  // Hover and focus preview a printed beat; the scroll's beat comes back
+  // after. Touch pointers show on tap (click), which scrolls to the beat.
+  strip.addEventListener('pointerover', (event) => {
+    const index = indexOf(event.target);
+    if (index >= 0 && event.pointerType !== 'touch') show(index);
+  });
+  for (const el of [strip, box]) {
+    el.addEventListener('pointerleave', (event) => {
+      if (event.pointerType !== 'touch' && !within(event.relatedTarget)) {
+        show(selected);
+      }
+    });
+    el.addEventListener('focusout', (event) => {
+      if (!within(event.relatedTarget)) show(selected);
+    });
+  }
+  strip.addEventListener('focusin', (event) => {
+    const index = indexOf(event.target);
+    if (index >= 0) show(index);
+  });
+  strip.addEventListener('click', (event) => {
+    const index = indexOf(event.target);
+    if (index >= 0) go(index);
+  });
+
+  /** @type {Record<string, (from: number) => number>} */
+  const KEYS = {
+    ArrowRight: (from) => from + 1,
+    ArrowLeft: (from) => from - 1,
+    Home: () => 0,
+    End: () => beats.length - 1,
+  };
+  strip.addEventListener('keydown', (event) => {
+    const from = indexOf(event.target);
+    const move = KEYS[event.key];
+    if (from < 0 || !move) return;
+    event.preventDefault();
+    const to = Math.max(0, Math.min(beats.length - 1, move(from)));
+    focusNext = to;
+    go(to);
+  });
+
+  // The eggs' year steps scroll to the beat. (A tear lets go with -1, which
+  // means nothing here: the scroll keeps its beat.)
+  strip.addEventListener('strip:hold', (event) => {
+    const index = /** @type {CustomEvent<number>} */ (event).detail;
+    if (index >= 0) go(index);
+  });
+
+  addEventListener('resize', measure);
+  new ResizeObserver(measure).observe(view);
+  print();
+  measure();
+})();

@@ -24,6 +24,8 @@ export class FakeCSSAnimation {
 }
 
 const html = renderSite()['index.html'];
+/** The dev homepage: the reel prototype (src/client/reel.js). */
+const devHtml = renderSite({ dev: true })['index.html'];
 
 /** Takes away the listeners the last page's script added to the window. */
 let unload: Array<() => void> = [];
@@ -60,10 +62,13 @@ function run(script: string) {
 export function loadHome({
   reducedMotion = false,
   hash = '',
+  dev = false,
   before,
 }: {
   reducedMotion?: boolean;
   hash?: string;
+  /** Load the dev build's homepage (the reel) instead of production's. */
+  dev?: boolean;
   before?: () => void;
 } = {}) {
   const animations: FakeAnimation[] = [];
@@ -92,7 +97,12 @@ export function loadHome({
   Element.prototype.setPointerCapture = () => {};
 
   history.replaceState(null, '', `/${hash}`);
-  const page = new DOMParser().parseFromString(html, 'text/html');
+  // Dev pages reload over server-sent events, which jsdom lacks.
+  Object.assign(globalThis, { EventSource: class {} });
+  const page = new DOMParser().parseFromString(
+    dev ? devHtml : html,
+    'text/html',
+  );
   document.body.innerHTML = page.body.innerHTML;
   before?.();
   const script = [...page.querySelectorAll('script:not([type])')]

@@ -30,9 +30,12 @@ export function renderSite({
   return {
     'index.html': document({
       meta: { description: DESCRIPTION, path: '/' },
-      body: home(now),
-      css: styles([...BASE_STYLES, 'fidgets']),
-      script: [homeScript, reload].join('\n').trim(),
+      // Dev builds try the reel: scrolling prints the strip.
+      body: home(now, { reel: dev }),
+      css: styles([...BASE_STYLES, 'fidgets', ...(dev ? ['reel'] : [])]),
+      script: [dev ? scripts(['reel', 'fidgets']) : homeScript, reload]
+        .join('\n')
+        .trim(),
       gaId,
     }),
     'talks/index.html': document({

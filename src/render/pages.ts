@@ -4,6 +4,7 @@ import {
   LEAD,
   LETTER,
   type LetterBlock,
+  MILESTONES,
   NAME,
   PROFILES,
   SIGNATURE,
@@ -48,12 +49,28 @@ export const dated = (now: Date) =>
     timeZone: 'America/Chicago',
   });
 
-export function home(now: Date): string {
-  return (
-    '<main class="page">' +
-    jsonLd(person) +
+/**
+ * Scroll stops for the reel (see src/client/reel.js): the landing, then one
+ * per beat, named like the beat so a link to a moment scrolls to it.
+ */
+const reelStops = () =>
+  `<div class="reel-stops" style="--n:${MILESTONES.length}" aria-hidden="true">` +
+  '<span class="reel-stop" style="--k:0"></span>' +
+  MILESTONES.map(
+    (m, i) =>
+      `<span class="reel-stop" id="${esc(m.id)}" style="--k:${i + 1}"></span>`,
+  ).join('') +
+  '</div>';
+
+/**
+ * @param reel Dev prototype: scrolling the page prints the strip, with a
+ *   stop at every beat, before the letter.
+ */
+export function home(now: Date, { reel = false } = {}): string {
+  const top =
     `<h1 class="name column"><span class="name-ink">${esc(NAME)}</span></h1>` +
-    strip() +
+    strip();
+  const letter =
     '<div class="letter column">' +
     `<p class="lead">${esc(LEAD)}</p>` +
     LETTER.map(block).join('') +
@@ -63,9 +80,13 @@ export function home(now: Date): string {
     `<img class="portrait" src="/images/portrait-small.jpg" width="120" height="150" alt="Portrait of ${esc(NAME)}" loading="lazy" decoding="async">` +
     `<div><p class="signature">${esc(SIGNATURE)}</p>` +
     `<p class="dateline">${esc(`${FOOTER}, ${dated(now)}`)}</p></div>` +
-    '</div></footer>' +
-    '</main>'
-  );
+    '</div></footer>';
+  return reel
+    ? '<main class="page page--reel">' +
+        jsonLd(person) +
+        `<div class="reel"><div class="reel-view">${top}</div>${reelStops()}</div>` +
+        `${letter}</main>`
+    : `<main class="page">${jsonLd(person)}${top}${letter}</main>`;
 }
 
 /** "Venue, 2026. Poster. Award." from the parts that exist. */
