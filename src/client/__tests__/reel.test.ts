@@ -157,16 +157,6 @@ describe('the reel (dev)', () => {
     expect($('.reel-head').style.display).toBe('');
   });
 
-  it('keeps the whole strip printed once the last beat is reached', () => {
-    scroll(LAST);
-    const full = paper().currentTime;
-    expect(full).toBe(3400);
-    scroll(2 * STEP);
-    expect(paper().currentTime).toBe(full);
-    expect(label()).toBe(`${MILESTONES[1].label}.`);
-    expect($('.reel-head').style.display).toBe('none');
-  });
-
   it('pulls on to the next beat the way the scroll was going', () => {
     scroll(2 * STEP);
     rest();
@@ -233,30 +223,38 @@ describe('the reel (dev)', () => {
     expect(glides.at(-1)).toBe(6 * STEP);
   });
 
-  it('folds away into the usual page once read through', () => {
+  it('folds into the usual page the moment the whole timeline is out', () => {
     scroll(LAST);
-    scroll(LAST + 300);
     rest();
     const root = document.documentElement;
     expect(root.classList).not.toContain('reel-on');
-    // The page moves up by the reel's height, so nothing on screen moves.
-    expect(glides).toEqual([300]);
+    // The page moves up by the reel's height in the same frame, so nothing
+    // on screen moves: the last beat's stop becomes the top of the page.
+    expect(glides).toEqual([0]);
     expect($('.reel-head')).toBeNull();
-    expect(label()).toBe('');
-    expect(beats()[0].tabIndex).toBe(0);
-    // strip.js has the strip now: hover shows a beat, a click holds it.
+    expect(paper().currentTime).toBe(3400);
+    // strip.js has the strip, still showing the beat the reel ended on.
+    expect(label()).toBe(`${MILESTONES.at(-1)?.label}.`);
+    const strip = $('.strip');
     beats()[2].dispatchEvent(
       new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
     );
     expect(label()).toBe(`${MILESTONES[2].label}.`);
+    strip.dispatchEvent(
+      new PointerEvent('pointerleave', { pointerType: 'mouse' }),
+    );
+    expect(label()).toBe('');
+    expect($('.caption-hint').hidden).toBe(false);
     beats()[2].dispatchEvent(
       new MouseEvent('click', { bubbles: true, detail: 1 }),
     );
     expect(beats()[2].classList).toContain('strip-beat--held');
-    // Scrolling back up is ordinary scrolling now.
-    scroll(100);
+    // Scrolling either way is ordinary scrolling now.
+    scroll(400);
     rest();
-    expect(glides).toEqual([300]);
+    scroll(0);
+    rest();
+    expect(glides).toEqual([0]);
   });
 });
 

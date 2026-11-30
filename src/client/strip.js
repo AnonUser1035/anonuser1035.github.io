@@ -250,6 +250,9 @@ function startStrip() {
     if (armed(beat)) go();
     else beat.addEventListener('animationend', go, { once: true });
   };
+  // The dev reel hands over still showing the beat it ended on.
+  const handed = Number(strip.dataset.shown ?? -1);
+  if (handed >= 0) show(handed);
   open();
   addEventListener('hashchange', () => {
     if (linked() >= 0) return open();

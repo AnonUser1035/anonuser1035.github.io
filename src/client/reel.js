@@ -18,10 +18,11 @@
  * moment) prints quickly up to where the page lands.
  *
  * While it prints, the scroll is the only control: beats don't answer
- * hover or clicks (arrow keys, Home and End still step between them). Once
- * the reader has scrolled through it all and on into the letter, the reel
- * folds away: the stops go, the page becomes the usual one with the letter
- * right under the strip, and strip.js takes over (hover, click to hold).
+ * hover or clicks (arrow keys, Home and End still step between them). The
+ * reel is an introduction: the moment the whole timeline is out (the last
+ * beat reached, or a fling or End past it), it folds away into the usual
+ * page, with the letter right under the strip whichever way the reader
+ * scrolls from then on, and strip.js takes over (hover, click to hold).
  * Reloading starts the reel again from the top.
  */
 (() => {
@@ -147,6 +148,7 @@
   let frame = 0;
   let last = 0;
   let done = false; // folded away: strip.js has the strip
+  let folding = false; // the timeline is out; fold once the pen is done
 
   /** The pen's place for a scroll position, between the stops. */
   const headAt = (/** @type {number} */ y) => {
@@ -260,6 +262,7 @@
     const index = beatAt(at);
     if (index !== selected) select(index);
     pan(at);
+    if (folding && printed >= penX) return finish();
     const next = beats[focusNext];
     if (next && peaks[focusNext] <= printed) {
       focusNext = -1;
@@ -294,10 +297,10 @@
   const go = (index) => glide(index + 1);
 
   /**
-   * The reader has scrolled through it all: the reel folds away. The stops
-   * and the pinned view go, and the page scrolls up by the same height in
-   * the same frame, so nothing on screen moves. The strip is left printed,
-   * with nothing selected, for strip.js.
+   * The whole timeline is out: the reel folds away. The stops and the
+   * pinned view go, and the page scrolls up by the same height in the same
+   * frame, so nothing on screen moves. strip.js takes the strip, still
+   * showing the beat the reel ended on.
    */
   const finish = () => {
     done = true;
@@ -306,6 +309,7 @@
     target = penX;
     print();
     head.remove();
+    strip.dataset.shown = String(selected);
     select(-1);
     beats.forEach((beat, i) => {
       beat.tabIndex = i === 0 ? 0 : -1;
@@ -348,15 +352,12 @@
     const quiet = performance.now() - input;
     if (quiet < QUIET) return settleLater(QUIET - quiet + 10);
     const y = scrollY;
-    const end = tops[tops.length - 1];
-    if (y > end + 1) {
-      anchor = tops.length - 1;
-      // On into the letter, with the strip scrolled away (or the page at
-      // its bottom): fold the reel away.
-      const bottom = document.documentElement.scrollHeight - innerHeight;
-      if (complete && y >= Math.min(end + view.offsetHeight, bottom - 1)) {
-        finish();
-      }
+    // At the last beat or past it, the whole timeline is out: fold once the
+    // pen has caught up.
+    if (y >= tops[tops.length - 1] - 1) {
+      folding = true;
+      if (printed >= penX) finish();
+      else kick();
       return;
     }
     const near = tops.findIndex((top) => Math.abs(top - y) < 2);
