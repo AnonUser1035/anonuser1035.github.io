@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { HINT, MILESTONES } from '../../data/content.ts';
 import { buildStrip, STRIP_WIDTH_MM } from '../../lib/ecg.ts';
+import { plain } from '../../render/html.ts';
 import { loadHome } from './page.ts';
 
 const geometry = buildStrip(MILESTONES.length);
@@ -16,6 +17,8 @@ const beatButtons = () => [
 ];
 const pointer = (type: string, target: Element, pointerType = 'mouse') =>
   target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType }));
+const caption = (i: number) =>
+  `${MILESTONES[i].label}. ${plain(MILESTONES[i].text)}`;
 
 describe('rhythm strip', () => {
   beforeEach(() => {
@@ -31,6 +34,11 @@ describe('rhythm strip', () => {
     expect(labels.some((l) => /^Apr 2026: .*Best Poster/.test(l ?? ''))).toBe(
       true,
     );
+    // Labels are read as plain text, links and all.
+    expect(labels).toContain(
+      'Aug 2024: Joined the Thakor Lab: focused ultrasound and autonomic control after spinal cord injury.',
+    );
+    expect(labels.join('')).not.toMatch(/[[\]()]http/);
   });
 
   it('starts with the hint in the caption and no selection dot', () => {
@@ -56,8 +64,7 @@ describe('rhythm strip', () => {
     const before = trace();
     beatButtons().forEach((button, i) => {
       act(button);
-      const m = MILESTONES[i];
-      expect(live()?.textContent).toBe(`${m.label}. ${m.text}`);
+      expect(live()?.textContent).toBe(caption(i));
       expect(hint().hidden).toBe(true);
       expect(Number(marker()?.getAttribute('cx'))).toBeCloseTo(
         geometry.beats[i].x,
@@ -99,9 +106,7 @@ describe('rhythm strip', () => {
     key('ArrowRight');
     key('ArrowRight');
     expect(at()).toBe(2);
-    expect(live()?.textContent).toBe(
-      `${MILESTONES[2].label}. ${MILESTONES[2].text}`,
-    );
+    expect(live()?.textContent).toBe(caption(2));
     key('End');
     expect(at()).toBe(MILESTONES.length - 1);
     key('ArrowRight');
@@ -142,17 +147,29 @@ describe('rhythm strip', () => {
     expect(marker()).toBeNull();
   });
 
-  it('returns to the hint on a tap outside the strip', () => {
-    beatButtons()[2].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  it('returns to the hint on a tap outside the strip, but not a scroll', () => {
+    pointer('pointerdown', beatButtons()[2], 'touch');
+    beatButtons()[2].dispatchEvent(
+      new MouseEvent('click', { bubbles: true, detail: 1 }),
+    );
+    // Scrolling the page: the browser cancels the pointer.
     pointer('pointerdown', document.body, 'touch');
+    pointer('pointercancel', document.body, 'touch');
+    pointer('pointerup', document.body, 'touch');
+    expect(marker()).not.toBeNull();
+    pointer('pointerdown', document.body, 'touch');
+    pointer('pointerup', document.body, 'touch');
     expect(marker()).toBeNull();
+    expect(location.hash).toBe('');
   });
 
-  it('lets other scripts pick a beat, and clear it, with strip:select', () => {
-    strip().dispatchEvent(new CustomEvent('strip:select', { detail: 4 }));
-    expect(live()?.textContent).toMatch(MILESTONES[4].text);
-    strip().dispatchEvent(new CustomEvent('strip:select', { detail: -1 }));
+  it('lets other scripts hold a beat, and let go, with strip:hold', () => {
+    strip().dispatchEvent(new CustomEvent('strip:hold', { detail: 4 }));
+    expect(live()?.textContent).toBe(caption(4));
+    expect(location.hash).toBe(`#${MILESTONES[4].id}`);
+    strip().dispatchEvent(new CustomEvent('strip:hold', { detail: -1 }));
     expect(marker()).toBeNull();
+    expect(location.hash).toBe('');
   });
 
   it('keeps each beat unselectable until the pen has drawn its R peak', () => {
@@ -179,13 +196,169 @@ describe('rhythm strip', () => {
   });
 });
 
+describe('holding a beat', () => {
+  const click = (target: Element, detail = 1) =>
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+  const box = () => document.querySelector('.caption-box') as HTMLElement;
+  const leave = (from: Element, to: Element | null) =>
+    from.dispatchEvent(
+      new PointerEvent('pointerleave', {
+        pointerType: 'mouse',
+        relatedTarget: to,
+      }),
+    );
+  const held = () => document.querySelectorAll('.strip-beat--held');
+  const marks = () => document.querySelectorAll('.strip-hold');
+
+  it('keeps a clicked beat in the caption, with its links, after the pointer moves on', () => {
+    const { animations } = loadHome();
+    pointer('pointerover', beatButtons()[2]);
+    click(beatButtons()[2]);
+    expect(location.hash).toBe('#thakor-lab');
+    expect([...held()]).toEqual([beatButtons()[2]]);
+    // Hovering another beat previews it; leaving comes back to the held one.
+    pointer('pointerover', beatButtons()[5]);
+    expect(live()?.textContent).toBe(caption(5));
+    leave(strip(), null);
+    expect(live()?.textContent).toBe(caption(2));
+    expect(Number(marker()?.getAttribute('cx'))).toBeCloseTo(
+      geometry.beats[2].x,
+      3,
+    );
+    const link = live()?.querySelector('a');
+    expect(link?.textContent).toBe('Thakor Lab');
+    expect(link?.getAttribute('href')).toBe(
+      'https://neuroengineering.bme.jhu.edu/',
+    );
+    // The pen retraces it in crimson, from the P wave to the end of the T.
+    expect(marks()).toHaveLength(1);
+    const clip = document.querySelector(
+      `clipPath[id="${marks()[0].getAttribute('clip-path')?.slice(5, -1)}"] rect`,
+    );
+    const beat = beatButtons()[2];
+    expect(clip?.getAttribute('x')).toBe(beat.dataset.p);
+    expect(
+      Number(clip?.getAttribute('x')) + Number(clip?.getAttribute('width')),
+    ).toBeCloseTo(Number(beat.dataset.t), 3);
+    expect(animations.at(-1)?.target).toBe(clip);
+  });
+
+  it('lets go when the held beat is clicked again, or on Escape', () => {
+    const { animations } = loadHome();
+    pointer('pointerover', beatButtons()[6]);
+    click(beatButtons()[6]);
+    click(beatButtons()[6]);
+    expect(held()).toHaveLength(0);
+    expect(location.hash).toBe('');
+    // Still under the pointer, so still shown; the mark fades.
+    expect(live()?.textContent).toBe(caption(6));
+    for (const animation of animations) animation.finish();
+    expect(marks()).toHaveLength(0);
+    expect(document.querySelectorAll('[id^="strip-hold-"]')).toHaveLength(0);
+
+    click(beatButtons()[6]);
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    expect(held()).toHaveLength(0);
+    expect(marker()).toBeNull();
+  });
+
+  it('holds from the keyboard, so Tab can go on into the caption', () => {
+    loadHome();
+    const beat = beatButtons()[8];
+    beat.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    click(beat, 0); // Enter
+    expect(location.hash).toBe('#scientific-reports');
+    const link = live()?.querySelector('a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe(
+      'https://doi.org/10.1038/s41598-025-25330-8',
+    );
+    beat.dispatchEvent(
+      new FocusEvent('focusout', { bubbles: true, relatedTarget: link }),
+    );
+    expect(live()?.textContent).toBe(caption(8));
+  });
+
+  it('treats the caption as part of the strip', () => {
+    loadHome();
+    const after = document.createElement('a');
+    document.body.append(after);
+    // Unheld, a preview survives the move down into its caption...
+    pointer('pointerover', beatButtons()[13]);
+    leave(strip(), box());
+    expect(live()?.textContent).toBe(caption(13));
+    // ...and focus can move into its links.
+    beatButtons()[13].dispatchEvent(
+      new FocusEvent('focusout', {
+        bubbles: true,
+        relatedTarget: live()?.querySelector('a') ?? null,
+      }),
+    );
+    expect(live()?.textContent).toBe(caption(13));
+    // Leaving the caption for the page goes back to the hint.
+    leave(box(), after);
+    expect(marker()).toBeNull();
+    expect(hint().hidden).toBe(false);
+    // A click in the caption keeps a held beat; one on the page lets go.
+    click(beatButtons()[13]);
+    pointer('pointerdown', box());
+    pointer('pointerup', box());
+    expect(held()).toHaveLength(1);
+    pointer('pointerdown', after);
+    pointer('pointerup', after);
+    expect(held()).toHaveLength(0);
+  });
+
+  it('opens on the beat a link names, once the pen has printed it', () => {
+    let beat: HTMLElement | undefined;
+    loadHome({
+      hash: '#nature-bme',
+      before: () => {
+        beat = beatButtons()[12];
+        beat.style.visibility = 'hidden'; // not printed yet
+      },
+    });
+    expect(held()).toHaveLength(0);
+    expect(hint().hidden).toBe(false);
+    if (!beat) throw new Error('no beat');
+    beat.style.visibility = '';
+    beat.dispatchEvent(new Event('animationend'));
+    expect([...held()]).toEqual([beat]);
+    expect(live()?.textContent).toBe(caption(12));
+    expect(location.hash).toBe('#nature-bme');
+  });
+
+  it('follows the address when it changes, and ignores names it doesn’t know', () => {
+    loadHome({ hash: '#not-a-moment' });
+    expect(held()).toHaveLength(0);
+    location.hash = '#rugby';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect([...held()]).toEqual([beatButtons()[3]]);
+    history.replaceState(null, '', '/');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(held()).toHaveLength(0);
+    expect(marker()).toBeNull();
+  });
+
+  it('marks the held beat without motion when motion is reduced', () => {
+    const { animations } = loadHome({ reducedMotion: true });
+    click(beatButtons()[4]);
+    click(beatButtons()[9]);
+    expect(marks()).toHaveLength(1);
+    expect(document.querySelectorAll('[id^="strip-hold-"]')).toHaveLength(1);
+    expect(animations).toHaveLength(0);
+  });
+});
+
 describe('rhythm strip on a phone', () => {
   // A 900 px strip in a 390 px scroller: 510 px of scroll. RTL, so the
   // right end is 0 and the left end is -510.
-  const setup = () => {
+  const setup = (hash = '') => {
     const state = { progress: 0, left: 0 };
     const frames: FrameRequestCallback[] = [];
     loadHome({
+      hash,
       before: () => {
         const scroller = document.querySelector('.strip-scroller');
         Object.defineProperties(scroller, {
@@ -233,6 +406,17 @@ describe('rhythm strip on a phone', () => {
     expect(at(0.9)).toBeCloseTo(-0.1 * printed);
     expect(at(1)).toBe(-0);
     expect(frames).toHaveLength(0);
+  });
+
+  it('stops on the beat a link names', () => {
+    const { state, frames, printed, at } = setup('#rugby');
+    const reveal = document.querySelector('.strip-reveal');
+    const end = geometry.beats[3].x / Number(reveal?.getAttribute('width'));
+    at(end - 0.01);
+    expect(frames).toHaveLength(1);
+    expect(at(end + 0.2)).toBeCloseTo(-Math.min(510, (1 - end) * printed));
+    expect(frames).toHaveLength(0);
+    expect(state.left).toBeLessThan(0);
   });
 
   it('hands the scroller back as soon as the reader touches it', () => {

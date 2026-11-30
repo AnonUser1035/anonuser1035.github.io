@@ -13,21 +13,6 @@
   transform-origin: center;
 }
 
-/* Retrace: the pen's own crimson, over the ink, then gone. */
-.strip-retrace {
-  fill: none;
-  stroke: var(--color-marker);
-  stroke-width: 1.6px;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.strip-retrace-reveal {
-  transform-box: fill-box;
-  transform-origin: 0 0;
-}
-
 /* Gain: drag the calibration pulse. --gain is 1 at 10 mm/mV; the trace
    scales about the baseline and the dot and pen ride along. */
 .strip-cal {

@@ -39,6 +39,29 @@ describe('copy', () => {
     ]);
   });
 
+  it('names every moment for links to it: unique, lowercase, hyphenated', () => {
+    const ids = MILESTONES.map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  });
+
+  it('links captions only to full web addresses or pages on the site', () => {
+    const links = MILESTONES.flatMap((m) => [
+      ...m.text.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g),
+    ]);
+    expect(links.length).toBeGreaterThan(5);
+    for (const [, text, href] of links) {
+      expect(href).toMatch(/^(https:\/\/|\/)/);
+      expect(text).not.toMatch(/^(here|link)$/i);
+    }
+    // Brackets only ever open a link.
+    for (const m of MILESTONES) {
+      expect(m.text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '')).not.toMatch(
+        /[[\]]/,
+      );
+    }
+  });
+
   it('keeps outdated titles out of the description', () => {
     expect(DESCRIPTION).not.toMatch(/Chief Research Officer/);
   });

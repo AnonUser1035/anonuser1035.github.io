@@ -26,6 +26,9 @@ export function inline(text: string): string {
   return html + esc(text.slice(last));
 }
 
+/** The same copy as plain text, links reduced to their words. */
+export const plain = (text: string): string => text.replace(LINK, '$1');
+
 /** Structured data, with `<` escaped so it can never close the script. */
 export function jsonLd(data: Record<string, unknown>): string {
   const json = JSON.stringify(data).replace(/</g, '\\u003c');

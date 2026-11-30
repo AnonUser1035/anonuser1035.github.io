@@ -61,6 +61,21 @@
     strip-pulse 1.6s ease-in-out infinite;
 }
 
+/* A held beat: the pen's crimson over the ink, drawn at paper speed. */
+.strip-hold {
+  fill: none;
+  stroke: var(--color-marker);
+  stroke-width: 1.6px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.strip-hold-reveal {
+  transform-box: fill-box;
+  transform-origin: 0 0;
+}
+
 .strip-marker {
   fill: var(--color-marker);
   stroke: var(--color-strip-paper);
@@ -166,11 +181,13 @@
 }
 
 /* Caption: every caption shares one grid cell, so the box is as tall as the
-   longest and hovering never moves the letter. */
+   longest and hovering never moves the letter. The gap above it is padding,
+   so the pointer can go from a beat straight into its caption's links
+   without leaving the two. */
 .caption-box {
   display: grid;
-  margin-top: 16px;
-  min-height: 3.3em;
+  padding-top: 16px;
+  min-height: calc(3.3em + 16px);
   font-size: 1.125rem; /* 18px */
 }
 

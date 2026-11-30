@@ -30,29 +30,34 @@ describe('easter eggs', () => {
     }
   });
 
-  it('retrace a clicked beat, and ping only when the press lands on the dot', () => {
+  it('ping only when the press lands on the dot, as the beat is held', () => {
     const { animations } = loadHome();
     pointer('pointerover', beat(3));
     // jsdom puts every box at 0,0, so a press at 0,0 is on the dot.
     pointer('pointerdown', beat(3), { clientX: 300, clientY: 300 });
     click(beat(3));
-    expect($$('.strip-retrace')).toHaveLength(1);
+    expect($$('.strip-hold')).toHaveLength(1);
+    expect($$('.strip-ping')).toHaveLength(0);
+
+    // On the dot, but letting go: no ping.
+    pointer('pointerdown', beat(3), { clientX: 0, clientY: 0 });
+    click(beat(3));
     expect($$('.strip-ping')).toHaveLength(0);
 
     pointer('pointerdown', beat(3), { clientX: 0, clientY: 0 });
     click(beat(3));
     expect($$('.strip-ping')).toHaveLength(1);
-    expect($$('.strip-retrace')).toHaveLength(2);
-
     for (const animation of animations) animation.finish();
-    expect($$('.strip-ping, .strip-retrace')).toHaveLength(0);
-    expect($$('clipPath')).toHaveLength(1); // only the print reveal is left
+    expect($$('.strip-ping')).toHaveLength(0);
+    expect($$('.strip-hold')).toHaveLength(1);
   });
 
-  it('ignore keyboard activation', () => {
+  it('ignore keyboard activation, which only holds the beat', () => {
     loadHome();
+    pointer('pointerdown', beat(2), { clientX: 0, clientY: 0 });
     click(beat(2), 0);
-    expect($$('.strip-retrace')).toHaveLength(0);
+    expect($$('.strip-hold')).toHaveLength(1);
+    expect($$('.strip-ping')).toHaveLength(0);
   });
 
   it('turn the calibration pulse into a gain handle that follows the pointer', () => {
@@ -85,6 +90,8 @@ describe('easter eggs', () => {
   it('tear off the printout from the pen dot and print fresh paper after', () => {
     const { animations, prints } = loadHome();
     pointer('pointerover', beat(5));
+    click(beat(5));
+    expect(location.hash).toBe('#neuro-safety-systems');
     click($('.strip-pen-hit'));
 
     const torn = $('.strip-torn');
@@ -93,8 +100,15 @@ describe('easter eggs', () => {
     expect(torn.querySelector('.strip-trace')?.hasAttribute('clip-path')).toBe(
       false,
     );
-    expect(torn.querySelector('.strip-marker, .strip-pen')).toBeNull();
+    expect(
+      torn.querySelector('.strip-marker, .strip-pen, .strip-hold'),
+    ).toBeNull();
     expect($('.strip-marker')).toBeNull();
+    // The held beat goes with the old paper.
+    expect(location.hash).toBe('');
+    expect(
+      $$('.strip-hold, [id^="strip-hold-"], .strip-beat--held'),
+    ).toHaveLength(0);
     expect(prints.every((p) => p.currentTime === 0 && !p.playing)).toBe(true);
 
     click($('.strip-pen-hit')); // ignored mid-tear
@@ -142,6 +156,9 @@ describe('easter eggs', () => {
       'Nov 2025.',
       'May 2025.',
     ]);
+    // Each step holds its beat.
+    expect(location.hash).toBe('#neuro-safety-systems');
+    expect($$('.strip-beat--held')).toHaveLength(1);
   });
 
   it('respect reduced motion', () => {
@@ -151,7 +168,12 @@ describe('easter eggs', () => {
     click(beat(3));
     click($('.signature'));
     click($('.name-ink'));
+    click($('.strip-pen-hit'));
     expect(animations).toHaveLength(0);
+    // The beat is still held and marked, just without motion: with nothing
+    // to print, the pen dot doesn't tear or let go.
+    expect($$('.strip-hold')).toHaveLength(1);
+    expect(location.hash).toBe('#rugby');
     expect($('.signature').classList.contains('is-inking')).toBe(false);
     expect($('.name-ink').classList.contains('is-fresh')).toBe(false);
     expect($('.strip-torn')).toBeNull();

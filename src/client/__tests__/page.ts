@@ -25,15 +25,45 @@ export class FakeCSSAnimation {
 
 const html = renderSite()['index.html'];
 
+/** Takes away the listeners the last page's script added to the window. */
+let unload: Array<() => void> = [];
+
+/** Runs the script, noting the listeners it adds to document and window. */
+function run(script: string) {
+  for (const off of unload) off();
+  unload = [];
+  const targets: EventTarget[] = [document, window];
+  const adds = targets.map((target) => target.addEventListener);
+  // A bare addEventListener(...) call is the window's, with no `this`.
+  targets.forEach((target, i) => {
+    target.addEventListener = (
+      ...args: Parameters<EventTarget['addEventListener']>
+    ) => {
+      unload.push(() => target.removeEventListener(args[0], args[1], args[2]));
+      return adds[i].apply(target, args);
+    };
+  });
+  try {
+    new Function(script)();
+  } finally {
+    targets.forEach((target, i) => {
+      target.addEventListener = adds[i];
+    });
+  }
+}
+
 /**
+ * @param hash The address's fragment when the page opens, e.g. '#rugby'.
  * @param before Runs after the page is in the DOM and before its script, to
  *   stub layout jsdom doesn't do.
  */
 export function loadHome({
   reducedMotion = false,
+  hash = '',
   before,
 }: {
   reducedMotion?: boolean;
+  hash?: string;
   before?: () => void;
 } = {}) {
   const animations: FakeAnimation[] = [];
@@ -56,16 +86,19 @@ export function loadHome({
     animations.push(animation);
     return animation as unknown as Animation;
   };
-  Element.prototype.getAnimations = () => prints as unknown as Animation[];
+  // Under reduced motion the strip's CSS animations are off: nothing prints.
+  Element.prototype.getAnimations = () =>
+    (reducedMotion ? [] : prints) as unknown as Animation[];
   Element.prototype.setPointerCapture = () => {};
 
+  history.replaceState(null, '', `/${hash}`);
   const page = new DOMParser().parseFromString(html, 'text/html');
   document.body.innerHTML = page.body.innerHTML;
   before?.();
   const script = [...page.querySelectorAll('script:not([type])')]
     .map((s) => s.textContent)
     .join('\n');
-  new Function(script)();
+  run(script);
 
   return { animations, prints };
 }

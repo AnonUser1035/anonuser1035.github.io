@@ -19,9 +19,18 @@ export const PROFILES = {
 } as const;
 
 export interface Milestone {
+  /**
+   * Names this moment in a link to it, e.g. ryanbohluli.com/#nature-bme.
+   * Lowercase words joined by hyphens. Changing one breaks links already
+   * shared, so keep them once published.
+   */
+  id: string;
   /** Short date shown upright before the caption, e.g. "Nov 2025". */
   label: string;
-  /** One sentence shown in italics after the label. */
+  /**
+   * One sentence shown in italics after the label. It can carry links,
+   * written [like this](https://example.com), once a beat is held.
+   */
   text: string;
   /** Optional year printed on the strip under this beat's R peak. */
   tick?: string;
@@ -33,67 +42,82 @@ export interface Milestone {
  */
 export const MILESTONES: Milestone[] = [
   {
+    id: 'first-research',
     label: 'Jun 2022',
     tick: '2022',
     text: 'First research jobs: Abbott’s neuromodulation division, and a thermo-fluids lab at UT Dallas.',
   },
   {
+    id: 'hopkins',
     label: 'Aug 2023',
     tick: '2023',
     text: 'Started at Johns Hopkins in neuroscience, computational track. Joined the Mysore Lab.',
   },
   {
+    id: 'thakor-lab',
     label: 'Aug 2024',
     tick: '2024',
-    text: 'Joined the Thakor Lab: focused ultrasound and autonomic control after spinal cord injury.',
+    text: 'Joined the [Thakor Lab](https://neuroengineering.bme.jhu.edu/): focused ultrasound and autonomic control after spinal cord injury.',
   },
   {
+    id: 'rugby',
     label: 'Sep 2024',
     text: 'Joined the Hopkins rugby team.',
   },
   {
+    id: 'iranian-cultural-society',
     label: 'Dec 2024',
     text: 'Helped revive the Iranian Cultural Society at Hopkins.',
   },
   {
+    id: 'neuro-safety-systems',
     label: 'May 2025',
     tick: '2025',
-    text: 'Co-founded Neuro Safety Systems: wearable EEG for fatigue detection.',
+    text: 'Co-founded [Neuro Safety Systems](https://neurosafetysystems.com/): wearable EEG for fatigue detection.',
   },
   {
+    id: 'pura',
     label: 'Jun 2025',
-    text: 'PURA Fellow. Poster at the Georgetown-TUM Neuroengineering Conference.',
+    text: 'PURA Fellow. [Poster at the Georgetown-TUM Neuroengineering Conference](/talks/).',
   },
   {
+    id: 'arbutus',
     label: 'Nov 2025',
     text: 'Joined the Arbutus Volunteer Fire Department. Cleared as an EMT provider in March 2026.',
   },
   {
+    id: 'scientific-reports',
     label: 'Nov 2025',
-    text: 'Co-author, Scientific Reports: spinal cord neuromodulation for blood pressure control.',
+    text: 'Co-author, Scientific Reports: [spinal cord neuromodulation for blood pressure control](https://doi.org/10.1038/s41598-025-25330-8).',
   },
   {
+    id: 'cho-lab',
     label: 'Feb 2026',
     tick: '2026',
     text: 'Joined the Cho Lab. Through May, postoperative delirium research in the Theodore/Lubelski Lab (Ceribell Project).',
   },
   {
+    id: 'best-poster',
     label: 'Apr 2026',
-    text: 'First-author paper and poster at the Design of Medical Devices Conference. In May, Best Poster in Functional Neurosurgery at Hopkins.',
+    text: '[First-author paper](https://doi.org/10.1115/DMD2026-1020) and poster at the Design of Medical Devices Conference. In May, [Best Poster in Functional Neurosurgery](/talks/) at Hopkins.',
   },
   {
+    id: 'auris',
     label: 'Jul 2026',
-    text: 'First-author paper in the Journal of Medical Devices: wearable autonomic monitoring with AURIS.',
+    text: 'First-author paper in the Journal of Medical Devices: [wearable autonomic monitoring with AURIS](https://doi.org/10.1115/1.4072357).',
   },
   {
+    id: 'nature-bme',
     label: 'Oct 2026',
-    text: 'Our collaborative paper on closed-loop control of blood flow was published in Nature Biomedical Engineering.',
+    text: 'Our collaborative paper on [closed-loop control of blood flow](https://doi.org/10.1038/s41551-026-01777-6) was published in Nature Biomedical Engineering.',
   },
   {
+    id: 'fighting-sleep',
     label: 'Nov 2026',
-    text: 'Posted Fighting Sleep, a first-author bioRxiv preprint on minute-by-minute driver fatigue.',
+    text: 'Posted [Fighting Sleep](https://doi.org/10.64898/2026.11.18.767417), a first-author bioRxiv preprint on minute-by-minute driver fatigue.',
   },
   {
+    id: 'now',
     label: 'Now',
     tick: 'now',
     text: 'Applying to medical school. Honors thesis, Neuro Safety Systems, and calls with Arbutus.',

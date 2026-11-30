@@ -12,7 +12,7 @@ import {
   STRIP_WIDTH_MM,
   toX,
 } from '../lib/ecg.ts';
-import { esc } from './html.ts';
+import { esc, inline, plain } from './html.ts';
 
 /** Seconds for the trace to print from the calibration pulse to the pen. */
 export const REVEAL_SECONDS = 3.4;
@@ -24,7 +24,7 @@ const fixed = (n: number, digits = 3) => String(Number(n.toFixed(digits)));
 const pct = (mm: number) => `${fixed((mm / STRIP_WIDTH_MM) * 100, 4)}%`;
 
 const captionText = (m: Milestone) =>
-  `<span class="caption-label">${esc(m.label)}.</span> <span class="caption-text">${esc(m.text)}</span>`;
+  `<span class="caption-label">${esc(m.label)}.</span> <span class="caption-text">${inline(m.text)}</span>`;
 
 const hintText = `${esc(HINT.text)}<span class="hint-phone"> ${esc(HINT.phone)}</span>`;
 
@@ -68,14 +68,16 @@ export function strip() {
   const buttons = items
     .map((b, i) => {
       const style = `left:${pct(b.hitStart)};width:${pct(b.hitEnd - b.hitStart)};animation-delay:${fixed(b.printedAt)}s`;
-      // R peak, P-wave onset and T-wave end (mm), for the dot and retrace.
-      const data = `data-x="${fixed(b.x)}" data-p="${fixed(b.pStart)}" data-t="${fixed(b.tEnd)}"`;
-      return `<button type="button" role="option" class="strip-beat" style="${style}" ${data} tabindex="${i === 0 ? 0 : -1}" aria-selected="false" aria-label="${esc(`${b.label}: ${b.text}`)}"></button>`;
+      // R peak, P-wave onset and T-wave end (mm), for the dot and the held
+      // beat's mark, and the moment's name for links to it.
+      const data = `data-x="${fixed(b.x)}" data-p="${fixed(b.pStart)}" data-t="${fixed(b.tEnd)}" data-id="${esc(b.id)}"`;
+      return `<button type="button" role="option" class="strip-beat" style="${style}" ${data} tabindex="${i === 0 ? 0 : -1}" aria-selected="false" aria-label="${esc(`${b.label}: ${plain(b.text)}`)}"></button>`;
     })
     .join('');
 
   // Invisible copies of every caption share the grid cell, so the box is
-  // always as tall as the longest one and nothing below it moves.
+  // always as tall as the longest one and nothing below it moves. Hidden,
+  // their links take no focus; the shown caption is copied from them.
   const sizers = [hintText, ...items.map(captionText)]
     .map(
       (html) =>

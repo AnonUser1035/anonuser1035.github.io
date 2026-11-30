@@ -4,8 +4,8 @@
  * response is the only hint. They're pointer-only, so they add no tab stops
  * and screen readers skip them.
  *
- * - Ping: click the selection dot and a ring leaves it.
- * - Retrace: click a beat and the pen redraws it in crimson at paper speed.
+ * - Ping: click the selection dot and a ring leaves it as the beat is held.
+ *   (Holding a beat, and its crimson retrace, live in strip.js.)
  * - Gain: drag the calibration pulse up or down to change the gain.
  * - Tear-off: click the pen dot; the printout tears away and fresh paper
  *   prints.
@@ -22,16 +22,11 @@
   }
 
   const NS = 'http://www.w3.org/2000/svg';
-  const MM_PER_SECOND = 25;
   const STANDARD_GAIN = 10; // mm/mV
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const ink = /** @type {SVGGElement} */ (svg.querySelector('.strip-ink'));
-  const trace = /** @type {SVGPathElement} */ (
-    svg.querySelector('.strip-trace')
-  );
   const pen = /** @type {SVGCircleElement} */ (svg.querySelector('.strip-pen'));
   const marks = /** @type {SVGGElement} */ (svg.querySelector('.strip-marks'));
-  const defs = /** @type {SVGDefsElement} */ (svg.querySelector('defs'));
   const speed = /** @type {HTMLElement} */ (
     strip.querySelector('.strip-print--speed')
   );
@@ -52,9 +47,9 @@
   const mm = (beat, key) => Number(beat.dataset[key]);
   /** @param {Element} el */
   const armed = (el) => getComputedStyle(el).visibility === 'visible';
-  /** @param {number} index */
-  const select = (index) =>
-    strip.dispatchEvent(new CustomEvent('strip:select', { detail: index }));
+  /** @param {number} index Beat to hold, or -1 to let go. */
+  const hold = (index) =>
+    strip.dispatchEvent(new CustomEvent('strip:hold', { detail: index }));
   /**
    * @param {string} tag
    * @param {Record<string, string | number>} attrs
@@ -75,8 +70,8 @@
     return el;
   };
 
-  // Ping and retrace. Whether the press landed on the dot is decided on
-  // pointerdown, before a tap moves the dot to the tapped beat.
+  // Ping. Whether the press landed on the dot is decided on pointerdown,
+  // before a tap moves the dot to the tapped beat.
   let onDot = false;
   strip.addEventListener('pointerdown', (event) => {
     const dot = marks.querySelector('.strip-marker');
@@ -108,47 +103,13 @@
     ).onfinish = () => ring.remove();
   };
 
-  let clips = 0;
-  /** @param {number} index */
-  const retrace = (index) => {
-    const from = mm(beats[index], 'p');
-    const to = mm(beats[index], 't');
-    const id = `strip-retrace-${clips++}`;
-    const clip = draw('clipPath', { id });
-    const reveal = draw('rect', {
-      class: 'strip-retrace-reveal',
-      x: from,
-      y: 0,
-      width: to - from,
-      height,
-    });
-    clip.append(reveal);
-    defs.append(clip);
-    const copy = /** @type {SVGPathElement} */ (trace.cloneNode());
-    copy.setAttribute('class', 'strip-retrace');
-    copy.setAttribute('clip-path', `url(#${id})`);
-    ink.append(copy);
-    const duration = ((to - from) / MM_PER_SECOND) * 1000;
-    reveal.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
-      duration,
-      fill: 'forwards',
-    });
-    copy.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 700,
-      delay: duration + 350,
-      fill: 'forwards',
-    }).onfinish = () => {
-      copy.remove();
-      clip.remove();
-    };
-  };
-
   strip.addEventListener('click', (event) => {
     const index = beats.indexOf(/** @type {HTMLElement} */ (event.target));
-    // detail is 0 for keyboard clicks: the eggs are pointer-only.
+    // detail is 0 for keyboard clicks: the eggs are pointer-only. strip.js
+    // has already held or let go of the beat.
+    const pinned = beats[index]?.classList.contains('strip-beat--held');
     if (index < 0 || event.detail === 0 || reduced.matches) return;
-    retrace(index);
-    if (onDot) ping(index);
+    if (onDot && pinned) ping(index);
     onDot = false;
   });
 
@@ -229,15 +190,18 @@
   };
   const tearOff = () => {
     if (tearing) return;
-    select(-1);
-    for (const el of svg.querySelectorAll('.strip-ping, .strip-retrace')) {
-      el.remove();
-    }
     const prints = strip
       .getAnimations({ subtree: true })
       .filter((animation) => animation instanceof CSSAnimation);
     if (prints.length === 0) return; // reduced motion: nothing prints
 
+    hold(-1);
+    // The held beat's mark goes with the old paper, not fading on the new.
+    for (const el of svg.querySelectorAll(
+      '.strip-ping, .strip-hold, [id^="strip-hold-"]',
+    )) {
+      el.remove();
+    }
     tearing = true;
     const box = strip.getBoundingClientRect();
     const tearX = ((penX + 2.5) / width) * box.width;
@@ -255,7 +219,7 @@
     paper.style.clipPath = sheetShape(line, false);
     const sheet = /** @type {SVGSVGElement} */ (svg.cloneNode(true));
     for (const el of sheet.querySelectorAll(
-      'defs, .strip-pen, .strip-marks, .strip-retrace',
+      'defs, .strip-pen, .strip-marks, .strip-hold',
     )) {
       el.remove();
     }
@@ -363,7 +327,7 @@
     });
   }
 
-  // Year steps: a printed year picks that year's first milestone, and each
+  // Year steps: a printed year holds that year's first milestone, and each
   // click after steps to the next one.
   for (const tick of strip.querySelectorAll('.strip-tick')) {
     tick.addEventListener('click', () => {
@@ -380,7 +344,7 @@
       const current = beats.findIndex(
         (beat) => beat.getAttribute('aria-selected') === 'true',
       );
-      select(group[(group.indexOf(current) + 1) % group.length]);
+      hold(group[(group.indexOf(current) + 1) % group.length]);
     });
   }
 })();
