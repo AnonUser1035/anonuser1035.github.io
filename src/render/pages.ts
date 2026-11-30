@@ -52,14 +52,13 @@ export const dated = (now: Date) =>
 
 /**
  * Scroll stops for the reel (see src/client/reel.js): the landing, then one
- * per beat, named like the beat so a link to a moment scrolls to it.
+ * per beat.
  */
 const reelStops = () =>
   `<div class="reel-stops" style="--n:${MILESTONES.length}" aria-hidden="true">` +
-  '<span class="reel-stop" style="--k:0"></span>' +
-  MILESTONES.map(
-    (m, i) =>
-      `<span class="reel-stop" id="${esc(m.id)}" style="--k:${i + 1}"></span>`,
+  Array.from(
+    { length: MILESTONES.length + 1 },
+    (_, k) => `<span class="reel-stop" style="--k:${k}"></span>`,
   ).join('') +
   '</div>';
 

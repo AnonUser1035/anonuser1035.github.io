@@ -7,8 +7,8 @@
  * Coming back with the Back button skips the reel: the reader gets the usual
  * page where they left it, not the introduction again. A reload or a new
  * visit starts the reel from the top, with its opening (reel-intro) unless
- * the address names a moment or the reader prefers reduced motion; it's
- * turned on here too so the first paint already shows the paper blown up.
+ * the reader prefers reduced motion; it's turned on here too so the first
+ * paint already shows the paper blown up.
  */
 (() => {
   const entry = /** @type {PerformanceNavigationTiming | undefined} */ (
@@ -19,8 +19,8 @@
   if (back) return;
   const root = document.documentElement;
   root.classList.add('reel-on');
-  // The opening plays on a plain visit: not for a link to a moment, and
-  // not under reduced motion.
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!location.hash && !still) root.classList.add('reel-intro');
+  // The opening plays every time, unless the reader prefers reduced motion.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    root.classList.add('reel-intro');
+  }
 })();

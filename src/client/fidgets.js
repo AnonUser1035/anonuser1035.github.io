@@ -6,7 +6,6 @@
  *
  * - Ping: click the selection dot and a ring leaves it as the beat is held.
  *   (Holding a beat, and its crimson retrace, live in strip.js.)
- * - Gain: drag the calibration pulse up or down to change the gain.
  * - Tear-off: click the pen dot; the printout tears away and fresh paper
  *   prints.
  * - Re-ink: click the signature or the line under it; both write again.
@@ -22,14 +21,9 @@
   }
 
   const NS = 'http://www.w3.org/2000/svg';
-  const STANDARD_GAIN = 10; // mm/mV
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const ink = /** @type {SVGGElement} */ (svg.querySelector('.strip-ink'));
   const pen = /** @type {SVGCircleElement} */ (svg.querySelector('.strip-pen'));
   const marks = /** @type {SVGGElement} */ (svg.querySelector('.strip-marks'));
-  const speed = /** @type {HTMLElement} */ (
-    strip.querySelector('.strip-print--speed')
-  );
   const beats = /** @type {HTMLElement[]} */ ([
     ...strip.querySelectorAll('.strip-beat'),
   ]);
@@ -38,7 +32,6 @@
     .map(Number);
   const penX = Number(pen.getAttribute('cx'));
   const penY = Number(pen.getAttribute('cy'));
-  const baseline = Number(strip.dataset.baseline);
   const markerY = Number(strip.dataset.markerY);
 
   /** @param {number} mm */
@@ -111,45 +104,6 @@
     if (index < 0 || event.detail === 0 || reduced.matches) return;
     if (onDot && pinned) ping(index);
     onDot = false;
-  });
-
-  // Gain: the calibration pulse is a handle. Its top follows the pointer,
-  // in half-millimeter steps from 2.5 to 14 mm/mV (the tallest R wave still
-  // fits on the paper), and 10 mm/mV is where it rests.
-  const cal = overlay('strip-cal');
-  cal.style.width = beats[0]?.style.left ?? '0';
-  ink.style.transformOrigin = `0 ${baseline}px`;
-  strip.style.setProperty('--marks-rise', `${baseline - markerY}px`);
-  strip.style.setProperty('--pen-rise', `${baseline - penY}px`);
-  let gain = STANDARD_GAIN;
-  /** @param {number} value mm/mV */
-  const setGain = (value) => {
-    const stepped = Math.round(Math.min(14, Math.max(2.5, value)) * 2) / 2;
-    if (stepped === gain) return;
-    gain = stepped;
-    strip.style.setProperty('--gain', String(gain / STANDARD_GAIN));
-    speed.textContent = `25 mm/s · ${gain} mm/mV`;
-  };
-  cal.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    try {
-      cal.setPointerCapture(event.pointerId); // keep the drag past the handle
-    } catch {}
-    const mmPerPx = width / strip.getBoundingClientRect().width;
-    const startY = event.clientY;
-    const startGain = gain;
-    /** @param {PointerEvent} move */
-    const drag = (move) =>
-      setGain(startGain + (startY - move.clientY) * mmPerPx);
-    const stop = () => {
-      cal.removeEventListener('pointermove', drag);
-      cal.removeEventListener('pointerup', stop);
-      cal.removeEventListener('pointercancel', stop);
-    };
-    cal.addEventListener('pointermove', drag);
-    cal.addEventListener('pointerup', stop);
-    cal.addEventListener('pointercancel', stop);
   });
 
   // Tear-off. A copy of the printout, cut along a ragged line just past the

@@ -5,10 +5,10 @@
  * caption, tabbing past them, or tapping elsewhere brings back the hint.
  *
  * Clicking a beat (or tapping it, or Enter) holds it: the pen retraces it in
- * crimson at paper speed, the caption stays while the pointer or focus moves
- * on, so its links can be followed, and the address names the moment
- * (/#nature-bme), so a link to it opens on that beat. Click it again, press
- * Escape, or click elsewhere to let go. Inlined into the page.
+ * crimson at paper speed, and the caption stays while the pointer or focus
+ * moves on, so its links can be followed. Click it again, press Escape, or
+ * click elsewhere to let go. The address never changes. Inlined into the
+ * page.
  *
  * For keyboards and screen readers the strip is a listbox with one tab stop:
  * arrow keys move between beats and Home/End jump to the ends. Each beat is
@@ -137,13 +137,6 @@ function startStrip() {
     const beat = beats[index];
     beat?.classList.add('strip-beat--held');
     mark = beat ? retrace(beat) : [];
-    try {
-      history.replaceState(
-        history.state,
-        '',
-        beat ? `#${beat.dataset.id}` : location.pathname + location.search,
-      );
-    } catch {}
   };
 
   // Touch pointers show on tap (click), so dragging the strip to scroll
@@ -236,36 +229,15 @@ function startStrip() {
     }
   });
 
-  // A link to a moment holds its beat as soon as the pen has printed it.
-  const linked = () =>
-    beats.findIndex((beat) => `#${beat.dataset.id}` === location.hash);
-  const open = () => {
-    const index = linked();
-    const beat = beats[index];
-    if (!beat) return;
-    const go = () => {
-      if (shown < 0) show(index);
-      hold(index);
-    };
-    if (armed(beat)) go();
-    else beat.addEventListener('animationend', go, { once: true });
-  };
   // The reel hands over still showing the beat it ended on.
   const handed = Number(strip.dataset.shown ?? -1);
   if (handed >= 0) show(handed);
-  open();
-  addEventListener('hashchange', () => {
-    if (linked() >= 0) return open();
-    hold(-1);
-    rest();
-  });
 
   // Phones: the strip sits in a sideways scroller that opens on the most
   // recent beats. While the trace prints, the paper runs under a pen that
   // holds still where it will come to rest, so the view starts on the
-  // oldest beat and ends at the right end as before, or stops on the beat a
-  // link named. Touching, scrolling or focusing the strip hands it back to
-  // the reader. Under reduced motion nothing prints, so nothing pans.
+  // oldest beat and ends at the right end as before. Touching, scrolling or
+  // focusing the strip hands it back to the reader. Under reduced motion nothing prints, so nothing pans.
   const scroller = strip.parentElement;
   const reveal = strip.querySelector('.strip-reveal');
   const effect = reveal?.getAnimations?.()[0]?.effect;
@@ -280,8 +252,7 @@ function startStrip() {
     // The share of the strip's width that the trace prints across.
     const printed = Number(reveal.getAttribute('width'));
     const share = printed / Number(viewBox.split(' ')[2]);
-    const target = beats[linked()];
-    const end = target ? Number(target.dataset.x) / printed : 1;
+    const end = 1;
     let frame = 0;
     const ride = () => {
       const timing = effect.getComputedTiming().progress ?? 1;

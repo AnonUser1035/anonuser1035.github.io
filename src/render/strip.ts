@@ -15,7 +15,7 @@ import {
 } from '../lib/ecg.ts';
 import { esc, inline, plain } from './html.ts';
 
-/** Seconds for the trace to print from the calibration pulse to the pen. */
+/** Seconds for the trace to print from the strip's start to the pen. */
 export const REVEAL_SECONDS = 3.4;
 /** Extra clip width past the pen so the round line cap is never cut. */
 const REVEAL_OVERHANG_MM = 1;
@@ -46,7 +46,7 @@ export function strip() {
 
   const penStyle = `animation-delay:${REVEAL_SECONDS}s`;
   // The reel's opening prints these before the strip, off its left edge.
-  const intro = buildIntro();
+  const intro = buildIntro(count);
   const introData = [intro.start, ...intro.peaks]
     .map((n) => fixed(n))
     .join(' ');
@@ -78,7 +78,7 @@ export function strip() {
       const style = `left:${pct(b.hitStart)};width:${pct(b.hitEnd - b.hitStart)};animation-delay:${fixed(b.printedAt)}s`;
       // R peak, P-wave onset and T-wave end (mm), for the dot and the held
       // beat's mark, and the moment's name for links to it.
-      const data = `data-x="${fixed(b.x)}" data-p="${fixed(b.pStart)}" data-t="${fixed(b.tEnd)}" data-id="${esc(b.id)}"`;
+      const data = `data-x="${fixed(b.x)}" data-p="${fixed(b.pStart)}" data-t="${fixed(b.tEnd)}"`;
       return `<button type="button" role="option" class="strip-beat" style="${style}" ${data} tabindex="${i === 0 ? 0 : -1}" aria-selected="false" aria-label="${esc(`${b.label}: ${plain(b.text)}`)}"></button>`;
     })
     .join('');

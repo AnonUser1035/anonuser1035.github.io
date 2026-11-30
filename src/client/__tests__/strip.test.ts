@@ -166,10 +166,9 @@ describe('rhythm strip', () => {
   it('lets other scripts hold a beat, and let go, with strip:hold', () => {
     strip().dispatchEvent(new CustomEvent('strip:hold', { detail: 4 }));
     expect(live()?.textContent).toBe(caption(4));
-    expect(location.hash).toBe(`#${MILESTONES[4].id}`);
+    expect(location.hash).toBe('');
     strip().dispatchEvent(new CustomEvent('strip:hold', { detail: -1 }));
     expect(marker()).toBeNull();
-    expect(location.hash).toBe('');
   });
 
   it('keeps each beat unselectable until the pen has drawn its R peak', () => {
@@ -214,7 +213,8 @@ describe('holding a beat', () => {
     const { animations } = loadHome();
     pointer('pointerover', beatButtons()[2]);
     click(beatButtons()[2]);
-    expect(location.hash).toBe('#thakor-lab');
+    // The address never changes, so a reload always opens the same way.
+    expect(location.hash).toBe('');
     expect([...held()]).toEqual([beatButtons()[2]]);
     // Hovering another beat previews it; leaving comes back to the held one.
     pointer('pointerover', beatButtons()[5]);
@@ -269,7 +269,7 @@ describe('holding a beat', () => {
     const beat = beatButtons()[8];
     beat.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     click(beat, 0); // Enter
-    expect(location.hash).toBe('#scientific-reports');
+    expect(beat.classList).toContain('strip-beat--held');
     const link = live()?.querySelector('a') as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe(
       'https://doi.org/10.1038/s41598-025-25330-8',
@@ -310,35 +310,13 @@ describe('holding a beat', () => {
     expect(held()).toHaveLength(0);
   });
 
-  it('opens on the beat a link names, once the pen has printed it', () => {
-    let beat: HTMLElement | undefined;
-    loadHome({
-      hash: '#nature-bme',
-      before: () => {
-        beat = beatButtons()[12];
-        beat.style.visibility = 'hidden'; // not printed yet
-      },
-    });
+  it('ignores a name in the address: the page opens as usual', () => {
+    loadHome({ hash: '#nature-bme' });
     expect(held()).toHaveLength(0);
     expect(hint().hidden).toBe(false);
-    if (!beat) throw new Error('no beat');
-    beat.style.visibility = '';
-    beat.dispatchEvent(new Event('animationend'));
-    expect([...held()]).toEqual([beat]);
-    expect(live()?.textContent).toBe(caption(12));
-    expect(location.hash).toBe('#nature-bme');
-  });
-
-  it('follows the address when it changes, and ignores names it doesn’t know', () => {
-    loadHome({ hash: '#not-a-moment' });
-    expect(held()).toHaveLength(0);
     location.hash = '#rugby';
     window.dispatchEvent(new HashChangeEvent('hashchange'));
-    expect([...held()]).toEqual([beatButtons()[3]]);
-    history.replaceState(null, '', '/');
-    window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(held()).toHaveLength(0);
-    expect(marker()).toBeNull();
   });
 
   it('marks the held beat without motion when motion is reduced', () => {
@@ -408,15 +386,10 @@ describe('rhythm strip on a phone', () => {
     expect(frames).toHaveLength(0);
   });
 
-  it('stops on the beat a link names', () => {
-    const { state, frames, printed, at } = setup('#rugby');
-    const reveal = document.querySelector('.strip-reveal');
-    const end = geometry.beats[3].x / Number(reveal?.getAttribute('width'));
-    at(end - 0.01);
-    expect(frames).toHaveLength(1);
-    expect(at(end + 0.2)).toBeCloseTo(-Math.min(510, (1 - end) * printed));
+  it('rides to the latest beats whatever the address names', () => {
+    const { frames, at } = setup('#rugby');
+    expect(at(1)).toBe(-0);
     expect(frames).toHaveLength(0);
-    expect(state.left).toBeLessThan(0);
   });
 
   it('hands the scroller back as soon as the reader touches it', () => {

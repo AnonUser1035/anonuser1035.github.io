@@ -488,9 +488,14 @@ describe('the reel’s opening', () => {
     const root = document.documentElement;
     const svg = $('.strip-svg');
     expect(root.classList).toContain('reel-intro');
-    // Close up on the beats before the strip starts, with nothing written.
-    expect(Number(svg.getAttribute('viewBox')?.split(' ')[0])).toBeLessThan(
-      -80,
+    // Close up on the lead-in, before the strip starts, nothing written.
+    const start = Number(
+      $('.strip-intro').getAttribute('data-intro')?.split(' ')[0],
+    );
+    expect(start).toBeLessThan(-40);
+    expect(Number(svg.getAttribute('viewBox')?.split(' ')[0])).toBeCloseTo(
+      start - 1,
+      3,
     );
     expect($('.lead').classList).not.toContain('rev-on');
     expect($('.closing').classList).not.toContain('rev-on');

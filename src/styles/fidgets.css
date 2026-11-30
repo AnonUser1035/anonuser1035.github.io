@@ -13,31 +13,6 @@
   transform-origin: center;
 }
 
-/* Gain: drag the calibration pulse. --gain is 1 at 10 mm/mV; the trace
-   scales about the baseline and the dot and pen ride along. */
-.strip-cal {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  cursor: ns-resize;
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.strip-ink {
-  transform-box: view-box;
-  transform: scaleY(var(--gain, 1));
-}
-
-.strip-marks {
-  translate: 0 calc((1 - var(--gain, 1)) * var(--marks-rise, 0px));
-}
-
-.strip-pen {
-  translate: 0 calc((1 - var(--gain, 1)) * var(--pen-rise, 0px));
-}
-
 /* Tear-off: an invisible target around the pen dot, armed once it appears;
    hovering gives the pen a soft halo. */
 .strip-pen-hit {

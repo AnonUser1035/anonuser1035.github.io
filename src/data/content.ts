@@ -20,9 +20,8 @@ export const PROFILES = {
 
 export interface Milestone {
   /**
-   * Names this moment in a link to it, e.g. ryanbohluli.com/#nature-bme.
-   * Lowercase words joined by hyphens. Changing one breaks links already
-   * shared, so keep them once published.
+   * Names this moment, for its changes to the letter in DRAFTS.
+   * Lowercase words joined by hyphens.
    */
   id: string;
   /** Short date shown upright before the caption, e.g. "Nov 2025". */
@@ -291,8 +290,10 @@ export const DRAFTS: Record<string, Draft> = {
     changes: [
       {
         cut: 'I play rugby for Hopkins.',
+        // The story of how it started came out later (November 2026), but
+        // it belongs with the line it tells.
         write:
-          'Three of my rugby teammates and I started [Neuro Safety Systems](https://neurosafetysystems.com/). We’re building wearables that can tell when a driver is getting drowsy.',
+          'Three of my rugby teammates and I started [Neuro Safety Systems](https://neurosafetysystems.com/). We’re building wearables that can tell when a driver is getting drowsy. [Here’s how we started](https://engineering.jhu.edu/magazine/inquiring-minds/change-agents/fighting-fatigue-on-the-road/), written by Johns Hopkins Engineering.',
       },
     ],
   },
@@ -325,14 +326,7 @@ export const DRAFTS: Record<string, Draft> = {
     changes: [{ cut: 'junior', write: 'senior' }, { work: NATURE_BME }],
   },
   'fighting-sleep': {
-    changes: [
-      {
-        after: 'getting drowsy.',
-        write:
-          ' [Here’s how we started](https://engineering.jhu.edu/magazine/inquiring-minds/change-agents/fighting-fatigue-on-the-road/), written by Johns Hopkins Engineering.',
-      },
-      { work: FIGHTING_SLEEP },
-    ],
+    changes: [{ work: FIGHTING_SLEEP }],
   },
   now: {
     place: 'Dallas, TX',

@@ -60,38 +60,18 @@ describe('easter eggs', () => {
     expect($$('.strip-ping')).toHaveLength(0);
   });
 
-  it('turn the calibration pulse into a gain handle that follows the pointer', () => {
+  it('leave the signal’s size alone: no handle, the paper as printed', () => {
     loadHome();
-    const strip = $('.strip');
-    const cal = $('.strip-cal');
-    const speed = () => $('.strip-print--speed').textContent;
-    const gain = () => strip.style.getPropertyValue('--gain');
-    // 1250 px wide: 5 px per mm, so 1 px of drag is 0.2 mm/mV.
-    strip.getBoundingClientRect = () => ({ width: 1250 }) as DOMRect;
-    expect(speed()).toBe('25 mm/s · 10 mm/mV');
-
-    pointer('pointerdown', cal, { clientY: 100, button: 0 });
-    pointer('pointermove', cal, { clientY: 90 });
-    expect(speed()).toBe('25 mm/s · 12 mm/mV');
-    expect(gain()).toBe('1.2');
-    pointer('pointermove', cal, { clientY: -400 });
-    expect(speed()).toBe('25 mm/s · 14 mm/mV');
-    pointer('pointermove', cal, { clientY: 200 });
-    expect(speed()).toBe('25 mm/s · 2.5 mm/mV');
-    pointer('pointermove', cal, { clientY: 101 });
-    expect(speed()).toBe('25 mm/s · 10 mm/mV');
-    expect(gain()).toBe('1');
-
-    pointer('pointerup', cal);
-    pointer('pointermove', cal, { clientY: 0 });
-    expect(speed()).toBe('25 mm/s · 10 mm/mV');
+    expect($('.strip-cal')).toBeNull();
+    expect($('.strip').style.getPropertyValue('--gain')).toBe('');
+    expect($('.strip-print--speed').textContent).toBe('25 mm/s · 10 mm/mV');
   });
 
   it('tear off the printout from the pen dot and print fresh paper after', () => {
     const { animations, prints } = loadHome();
     pointer('pointerover', beat(5));
     click(beat(5));
-    expect(location.hash).toBe('#neuro-safety-systems');
+    expect(beat(5).classList).toContain('strip-beat--held');
     click($('.strip-pen-hit'));
 
     const torn = $('.strip-torn');
@@ -105,7 +85,6 @@ describe('easter eggs', () => {
     ).toBeNull();
     expect($('.strip-marker')).toBeNull();
     // The held beat goes with the old paper.
-    expect(location.hash).toBe('');
     expect(
       $$('.strip-hold, [id^="strip-hold-"], .strip-beat--held'),
     ).toHaveLength(0);
@@ -156,9 +135,10 @@ describe('easter eggs', () => {
       'Nov 2025.',
       'May 2025.',
     ]);
-    // Each step holds its beat.
-    expect(location.hash).toBe('#neuro-safety-systems');
+    // Each step holds its beat, and the address stays as it was.
+    expect(beat(5).classList).toContain('strip-beat--held');
     expect($$('.strip-beat--held')).toHaveLength(1);
+    expect(location.hash).toBe('');
   });
 
   it('respect reduced motion', () => {
@@ -173,7 +153,7 @@ describe('easter eggs', () => {
     // The beat is still held and marked, just without motion: with nothing
     // to print, the pen dot doesn't tear or let go.
     expect($$('.strip-hold')).toHaveLength(1);
-    expect(location.hash).toBe('#rugby');
+    expect(beat(3).classList).toContain('strip-beat--held');
     expect($('.signature').classList.contains('is-inking')).toBe(false);
     expect($('.name-ink').classList.contains('is-fresh')).toBe(false);
     expect($('.strip-torn')).toBeNull();

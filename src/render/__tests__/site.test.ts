@@ -256,12 +256,13 @@ describe('build modes', () => {
     );
   });
 
-  it('opens the homepage as the reel, with a stop named for every beat', () => {
+  it('opens the homepage as the reel, with a stop for every beat', () => {
     const stops = [...home.querySelectorAll('.reel-stop')];
     expect(stops).toHaveLength(MILESTONES.length + 1);
-    expect(stops.slice(1).map((s) => s.id)).toEqual(
-      MILESTONES.map((m) => m.id),
-    );
+    // Nothing on the page is named for a moment: the address never changes.
+    expect(
+      home.querySelector('.reel-stop[id], .strip-beat[data-id]'),
+    ).toBeNull();
     expect(home.querySelector('.reel-view .strip')).not.toBeNull();
     // Turned on from the head, before the page first renders, and only by
     // script: without it the page is the usual one.

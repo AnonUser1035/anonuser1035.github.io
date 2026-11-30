@@ -15,8 +15,8 @@
  *
  * The print is the strip's own CSS animations, paused and moved to the pen.
  * Under reduced motion there are none, so the strip is already printed and
- * scrolling only moves the selection. A sudden jump (End, a link to a
- * moment) prints quickly up to where the page lands.
+ * scrolling only moves the selection. A sudden jump (End, a run straight
+ * through) prints quickly up to where the page lands.
  *
  * While it prints, the scroll is the only control: beats don't answer
  * hover or clicks (arrow keys, Home and End still step between them). The
@@ -130,7 +130,7 @@
   const traceY = (/** @type {number} */ x) => yOn(traceLine, x);
 
   // The pen while it prints: the size of the resting pen dot, at the
-  // trace's leading edge, riding the gain with the ink.
+  // trace's leading edge.
   const head = document.createElementNS(NS, 'path');
   head.setAttribute('class', 'reel-head');
   ink.append(head);
@@ -357,13 +357,6 @@
     scrollTo({ top: y - (before - at(letter)), behavior: 'auto' });
     // From here on the Back button returns to where the reader left off.
     history.scrollRestoration = 'auto';
-    // A link that opened on a moment has been read through; strip.js
-    // shouldn't hold it.
-    history.replaceState(
-      history.state,
-      '',
-      location.pathname + location.search,
-    );
     dispatchEvent(new Event('reel:done'));
   };
   /**
@@ -669,13 +662,13 @@
   });
 
   // The opening (reel-intro on the root, from reel-on.js). Before the
-  // timeline, the pen prints three beats at rest on paper blown up to fill
-  // the screen, and with each one the letter's frame is written
-  // (drafts.js): the greeting, how to reach Ryan, the signature. Then the
-  // paper pulls back to its usual size while the pen prints on into the
-  // calibration pulse, and the reel begins. The three beats are printed
-  // before the strip starts, off its left edge, so the strip itself is the
-  // usual one. Any move skips ahead to the end of it.
+  // timeline, the pen prints three beats on paper blown up to fill the
+  // screen, and with each one the letter's frame is written (drafts.js):
+  // the greeting, how to reach Ryan, the signature. Then the paper pulls
+  // back to its usual size while the pen prints on, and the reel begins.
+  // The three beats are the lead-in (ecg.ts): one signal with the strip's,
+  // printed before the strip starts, so they slide off its left edge as the
+  // paper pulls back. Any move skips ahead to the end of it.
   const introTrace = strip.querySelector('.strip-intro');
   const introReveal = strip.querySelector('.strip-intro-reveal');
   const viewBox = svg.getAttribute('viewBox') ?? '';
@@ -767,10 +760,13 @@
     if (!o.fast) {
       o.x = Math.min(0, introStart + ((now - o.start) / 1000) * PAPER_SPEED);
     }
-    while (o.beat < FRAME && o.x >= introPeaks[o.beat]) beatOfFrame(o.beat++);
+    // On the strip the reel's own print has the pen.
+    const at = o.x < 0 ? o.x : printed;
+    while (o.beat < FRAME && at >= introPeaks[o.beat]) beatOfFrame(o.beat++);
     if (o.phase === 'beats') {
-      if (o.x >= introPeaks[FRAME - 1] + 9.5) pull(now, PULL);
-      else film((o.now = closeUp(o.x)));
+      // A moment after the last beat, the paper starts back to size.
+      if (o.beat === FRAME && at >= introPeaks[FRAME - 1] + 6) pull(now, PULL);
+      else film((o.now = closeUp(at)));
     }
     if (o.phase === 'pull') {
       const t = Math.min(1, (now - o.pullAt) / o.pullFor);
