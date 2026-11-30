@@ -250,7 +250,7 @@ function startStrip() {
     if (armed(beat)) go();
     else beat.addEventListener('animationend', go, { once: true });
   };
-  // The dev reel hands over still showing the beat it ended on.
+  // The reel hands over still showing the beat it ended on.
   const handed = Number(strip.dataset.shown ?? -1);
   if (handed >= 0) show(handed);
   open();
@@ -299,8 +299,8 @@ function startStrip() {
     ride();
   }
 }
-// The dev reel (reel.js) has the strip until the reader has scrolled
-// through it; then this takes over.
+// The reel (reel.js) has the strip until the reader has scrolled through
+// it; then this takes over.
 if (document.documentElement.classList.contains('reel-on')) {
   addEventListener('reel:done', startStrip, { once: true });
 } else {

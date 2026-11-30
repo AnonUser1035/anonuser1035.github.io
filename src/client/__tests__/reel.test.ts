@@ -4,7 +4,7 @@ import { MILESTONES } from '../../data/content.ts';
 import { buildStrip } from '../../lib/ecg.ts';
 import { FakeCSSAnimation, loadHome } from './page.ts';
 
-/** The dev homepage's reel (src/client/reel.js), with layout stubbed. */
+/** The homepage's reel (src/client/reel.js), with layout stubbed. */
 const STEP = 360; // px between stops
 const LAST = MILESTONES.length * STEP;
 const geometry = buildStrip(MILESTONES.length);
@@ -108,11 +108,11 @@ function prints() {
   };
 }
 
-describe('the reel (dev)', () => {
+describe('the reel', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     loadHome({
-      dev: true,
+      reel: true,
       before: () => {
         stubs();
         prints();
@@ -126,6 +126,8 @@ describe('the reel (dev)', () => {
 
   it('opens on the calibration pulse with the pen waiting and no caption', () => {
     expect(document.documentElement.classList).toContain('reel-on');
+    // A reload starts over from the top rather than landing mid-way.
+    expect(history.scrollRestoration).toBe('manual');
     expect(label()).toBe('');
     expect(
       beats().filter((b) => b.getAttribute('aria-selected') === 'true'),
@@ -215,6 +217,20 @@ describe('the reel (dev)', () => {
     expect(glides).toEqual([2 * STEP]);
   });
 
+  it('waits out a fling after the finger lifts', () => {
+    window.dispatchEvent(new Event('touchstart'));
+    passBy(STEP + 120);
+    window.dispatchEvent(new Event('touchend'));
+    // The page is still moving: each scroll pushes the pull back.
+    for (let i = 1; i <= 6; i++) {
+      vi.advanceTimersByTime(100);
+      passBy(STEP + 120 + i * 300);
+    }
+    expect(glides).toEqual([]);
+    rest();
+    expect(glides).toEqual([7 * STEP]);
+  });
+
   it('answers only the scroll while it prints: no hover or clicks', () => {
     scroll(5 * STEP);
     const beat = beats()[1];
@@ -245,6 +261,8 @@ describe('the reel (dev)', () => {
     rest();
     const root = document.documentElement;
     expect(root.classList).not.toContain('reel-on');
+    // The Back button returns to where the reader left the page from here.
+    expect(history.scrollRestoration).toBe('auto');
     // The page moves up by the reel's height in the same frame, so nothing
     // on screen moves: the last beat's stop becomes the top of the page.
     expect(glides).toEqual([0]);
@@ -275,12 +293,33 @@ describe('the reel (dev)', () => {
   });
 });
 
-describe('the reel under reduced motion (dev)', () => {
+describe('the reel under reduced motion', () => {
   it('starts printed, and the scroll moves only the selection', () => {
-    loadHome({ dev: true, reducedMotion: true, before: stubs });
+    loadHome({ reel: true, reducedMotion: true, before: stubs });
     flush();
     expect($('.reel-head').style.display).toBe('none');
     scroll(3 * STEP);
     expect(label()).toBe(`${MILESTONES[2].label}.`);
+  });
+});
+
+describe('coming back with the Back button', () => {
+  it('skips the reel: the usual page, where the reader left it', () => {
+    loadHome({ before: stubs });
+    flush();
+    expect(document.documentElement.classList).not.toContain('reel-on');
+    expect(history.scrollRestoration).toBe('auto');
+    expect($('.reel-head')).toBeNull();
+    expect($('.caption-hint').hidden).toBe(false);
+    // strip.js has the strip from the start, and scrolling is only scrolling.
+    beats()[2].dispatchEvent(
+      new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
+    );
+    expect(label()).toBe(`${MILESTONES[2].label}.`);
+    scroll(2 * STEP + 50);
+    vi.useFakeTimers();
+    vi.advanceTimersByTime(600);
+    vi.useRealTimers();
+    expect(glides).toEqual([]);
   });
 });

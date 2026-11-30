@@ -250,15 +250,29 @@ describe('build modes', () => {
     );
   });
 
-  it('tries the reel on dev builds only', () => {
-    const dev = parse(renderSite({ dev: true })['index.html']);
-    const stops = [...dev.querySelectorAll('.reel-stop')];
+  it('opens the homepage as the reel, with a stop named for every beat', () => {
+    const stops = [...home.querySelectorAll('.reel-stop')];
     expect(stops).toHaveLength(MILESTONES.length + 1);
     expect(stops.slice(1).map((s) => s.id)).toEqual(
       MILESTONES.map((m) => m.id),
     );
-    expect(dev.querySelector('.reel-view .strip')).not.toBeNull();
-    expect(site['index.html']).not.toMatch(/reel-(stop|view|head)/);
+    expect(home.querySelector('.reel-view .strip')).not.toBeNull();
+    // Turned on from the head, before the page first renders, and only by
+    // script: without it the page is the usual one.
+    expect(home.querySelector('head script')?.textContent).toContain('reel-on');
+    expect(home.documentElement.classList).toHaveLength(0);
+    for (const page of [site['talks/index.html'], site['404.html']]) {
+      expect(page).not.toContain('reel');
+    }
+  });
+
+  it('leaves the reel out of the dev mockups', () => {
+    const mock = renderSite({ dev: true })['mock/a/index.html'];
+    expect(mock).toContain('strip-pen-hit');
+    // strip.js still asks whether the reel is on; nothing here turns it on.
+    expect(mock).not.toMatch(
+      /reel-(stop|view|head)|classList\.add\('reel-on'\)/,
+    );
   });
 
   it('adds live reload to dev builds only', () => {

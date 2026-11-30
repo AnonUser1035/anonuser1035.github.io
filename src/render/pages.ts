@@ -63,10 +63,11 @@ const reelStops = () =>
   '</div>';
 
 /**
- * @param reel Dev prototype: scrolling the page prints the strip, with a
- *   stop at every beat, before the letter.
+ * @param reel The homepage opens as the reel: scrolling the page prints the
+ *   strip, with a stop at every beat, before the letter. Off for the dev
+ *   mockups, which show the usual page.
  */
-export function home(now: Date, { reel = false } = {}): string {
+export function home(now: Date, { reel = true } = {}): string {
   const top =
     `<h1 class="name column"><span class="name-ink">${esc(NAME)}</span></h1>` +
     strip();

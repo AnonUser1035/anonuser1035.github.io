@@ -24,8 +24,6 @@ export class FakeCSSAnimation {
 }
 
 const html = renderSite()['index.html'];
-/** The dev homepage: the reel prototype (src/client/reel.js). */
-const devHtml = renderSite({ dev: true })['index.html'];
 
 /** Takes away the listeners the last page's script added to the window. */
 let unload: Array<() => void> = [];
@@ -56,19 +54,21 @@ function run(script: string) {
 
 /**
  * @param hash The address's fragment when the page opens, e.g. '#rugby'.
+ * @param reel Open the page as a new visit does, on the reel
+ *   (src/client/reel.js). By default the page opens the way the Back button
+ *   returns to it: the usual page, with the strip in strip.js's hands.
  * @param before Runs after the page is in the DOM and before its script, to
  *   stub layout jsdom doesn't do.
  */
 export function loadHome({
   reducedMotion = false,
   hash = '',
-  dev = false,
+  reel = false,
   before,
 }: {
   reducedMotion?: boolean;
   hash?: string;
-  /** Load the dev build's homepage (the reel) instead of production's. */
-  dev?: boolean;
+  reel?: boolean;
   before?: () => void;
 } = {}) {
   const animations: FakeAnimation[] = [];
@@ -97,12 +97,13 @@ export function loadHome({
   Element.prototype.setPointerCapture = () => {};
 
   history.replaceState(null, '', `/${hash}`);
-  // Dev pages reload over server-sent events, which jsdom lacks.
-  Object.assign(globalThis, { EventSource: class {} });
-  const page = new DOMParser().parseFromString(
-    dev ? devHtml : html,
-    'text/html',
-  );
+  // How the reader got here decides whether the reel runs (reel-on.js).
+  performance.getEntriesByType = () =>
+    [
+      { type: reel ? 'navigate' : 'back_forward' },
+    ] as unknown as PerformanceEntryList;
+  document.documentElement.classList.remove('reel-on');
+  const page = new DOMParser().parseFromString(html, 'text/html');
   document.body.innerHTML = page.body.innerHTML;
   before?.();
   const script = [...page.querySelectorAll('script:not([type])')]

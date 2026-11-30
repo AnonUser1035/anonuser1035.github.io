@@ -1,10 +1,10 @@
 /* ========================================
-   REEL (dev prototype; see src/client/reel.js)
+   REEL (see src/client/reel.js)
    Scrolling the page prints the strip. The name, strip and caption stay
    pinned while the pen draws the trace; every beat is a scroll stop (the
    script's pull, not CSS scroll snapping, so one wheel notch or a short
-   swipe moves exactly one beat). All of it waits for the script's .reel-on,
-   so without script the page is as it always was.
+   swipe moves exactly one beat). All of it waits for the script's .reel-on
+   (reel-on.js, in the head), so without script the page is the usual one.
    ======================================== */
 
 :root {

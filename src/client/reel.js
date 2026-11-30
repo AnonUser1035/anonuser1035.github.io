@@ -1,8 +1,8 @@
 // @ts-check
 /*
- * Dev prototype, in place of strip.js: the rhythm strip as a reel. Scrolling
- * the page prints the strip. The name, strip and caption stay pinned while
- * the pen draws the trace, and each beat's caption comes up as the pen
+ * The homepage opens as a reel: the rhythm strip, before strip.js has it.
+ * Scrolling the page prints the strip. The name, strip and caption stay
+ * pinned while the pen draws the trace, and each beat's caption comes up as the pen
  * passes its R peak. Every beat is a stop: when a scroll comes to rest
  * between two, the page glides on to the next one the way it was going, so
  * one wheel notch or a short swipe moves exactly one beat, and a long fling
@@ -23,7 +23,9 @@
  * beat reached, or a fling or End past it), it folds away into the usual
  * page, with the letter right under the strip whichever way the reader
  * scrolls from then on, and strip.js takes over (hover, click to hold).
- * Reloading starts the reel again from the top.
+ * Reloading starts the reel again from the top; coming back with the Back
+ * button doesn't (reel-on.js, in the head, turns the reel on or leaves the
+ * usual page).
  */
 (() => {
   const root = document.documentElement;
@@ -38,6 +40,8 @@
   const trace = strip?.querySelector('.strip-trace');
   const pen = strip?.querySelector('.strip-pen');
   const reveal = strip?.querySelector('.strip-reveal');
+  // Left off (the reader came back): the usual page, and strip.js has it.
+  if (!root.classList.contains('reel-on')) return;
   if (
     !(strip instanceof HTMLElement) ||
     !(box instanceof HTMLElement) ||
@@ -51,6 +55,7 @@
     !pen ||
     !reveal
   ) {
+    root.classList.remove('reel-on');
     return;
   }
   const NS = 'http://www.w3.org/2000/svg';
@@ -79,10 +84,6 @@
   const tickX = ticks.map(
     (tick) => (parseFloat(tick.style.left) / 100) * width,
   );
-
-  root.classList.add('reel-on');
-  // A reload starts the reel over rather than landing mid-way.
-  history.scrollRestoration = 'manual';
 
   // Where the pen rests at each stop: on the flat line before the first
   // beat, then between each beat and the next, then where it always ends.
@@ -322,6 +323,8 @@
     const before = at(letter);
     root.classList.remove('reel-on');
     scrollTo({ top: y - (before - at(letter)), behavior: 'auto' });
+    // From here on the Back button returns to where the reader left off.
+    history.scrollRestoration = 'auto';
     // A link that opened on a moment has been read through; strip.js
     // shouldn't hold it.
     history.replaceState(
@@ -349,6 +352,7 @@
   let lastY = scrollY;
   let down = true; // the way the page last moved
   let touching = false;
+  let lifted = false; // the finger is off and the fling may still be going
   let settling = 0;
   let input = 0; // when the wheel or a key last moved the page
   /** @param {number} delay ms */
@@ -357,6 +361,8 @@
     settling = window.setTimeout(settle, delay);
   };
   const settle = () => {
+    clearTimeout(settling);
+    lifted = false;
     if (done || touching || !tops.length) return;
     // A wheel still spinning, or a key still held: wait for it to stop.
     const quiet = performance.now() - input;
@@ -389,8 +395,10 @@
       // A scroll bar dragged back up sends no wheel events.
       if (!down && !touching) foldNow();
       kick();
-      // Without scrollend, the scroll has ended once it goes quiet.
-      if (!ends) settleLater(150);
+      // Without scrollend, the scroll has ended once it goes quiet. A
+      // fling after the finger lifts is waited out the same way, so the
+      // pull never cuts it short.
+      if (!ends || lifted) settleLater(150);
     },
     { passive: true },
   );
@@ -418,6 +426,7 @@
       type,
       () => {
         touching = false;
+        lifted = true;
         settleLater(150);
       },
       { passive: true },
