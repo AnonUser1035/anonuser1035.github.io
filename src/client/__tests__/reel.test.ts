@@ -47,6 +47,11 @@ function rest() {
   vi.advanceTimersByTime(600);
   flush();
 }
+/** Lets the letter finish writing the beat it's on (drafts.js). */
+function written() {
+  vi.advanceTimersByTime(10_000);
+  flush();
+}
 
 /** Stand-ins for layout, scrolling and the print animations. */
 function stubs() {
@@ -73,8 +78,11 @@ function stubs() {
     const reel = document.documentElement.classList.contains('reel-on');
     let top = 0;
     if (this.classList.contains('reel-stop')) top = Number(k) * STEP;
-    // The letter sits under the reel's stops until the reel folds away.
-    if (this.classList.contains('letter')) top = (reel ? LAST : 0) + 600;
+    // The letter sits in the pinned view, under the caption, until the
+    // reel folds away; past the last stop the view scrolls on with it.
+    if (this.classList.contains('letter')) {
+      top = (reel ? Math.min(y, LAST) : 0) + 600;
+    }
     return { top: top - y, left: 0, width: 0, height: 0 } as DOMRect;
   };
 }
@@ -181,6 +189,66 @@ describe('the reel', () => {
     expect(glides.at(-1)).toBe(8 * STEP);
   });
 
+  /** The letter as it shows: struck words in [brackets]. */
+  const shown = () => {
+    const copy = $('.letter').cloneNode(true) as Element;
+    for (const el of copy.querySelectorAll('.rev:not(.rev-on)')) el.remove();
+    for (const el of copy.querySelectorAll('.rev-struck')) {
+      el.textContent = `[${el.textContent}]`;
+    }
+    return (copy.textContent ?? '').replace(/\s+/g, ' ');
+  };
+
+  it('writes the letter as it read at each beat, and takes it back', () => {
+    // On to April 2026: the EMT line and the list as they stood then.
+    scroll(11 * STEP);
+    rest();
+    expect(document.documentElement.classList).toContain('reel-writing');
+    written();
+    expect(document.documentElement.classList).not.toContain('reel-writing');
+    expect(shown()).toContain('I’m [training as] an EMT');
+    expect(shown()).toContain('neuroscience junior at Johns Hopkins');
+    expect(shown()).toContain('Advances in Focused Ultrasound');
+    expect(shown()).toContain('Spinal cord neuromodulation');
+    expect(shown()).not.toContain('Fighting Sleep');
+    expect($('.dateline').textContent).toBe(
+      'Written in Baltimore, MD, April 2026',
+    );
+    expect(document.querySelector('.rev-fresh')).toBeNull();
+    // Back to May 2025: the rugby line has just become the company, dry.
+    scroll(6 * STEP);
+    rest();
+    expect(shown()).toContain(
+      // (The space between them is a margin.)
+      '[I play rugby for Hopkins.]Three of my rugby teammates',
+    );
+    expect(shown()).not.toContain('Selected work');
+    expect(shown()).not.toContain('EMT');
+    expect(document.querySelector('.rev-fresh')).toBeNull();
+    expect($('.dateline').textContent).toBe(
+      'Written in Baltimore, MD, May 2025',
+    );
+  });
+
+  it('folds into the usual letter’s own markup', () => {
+    scroll(LAST);
+    rest();
+    written();
+    expect(document.documentElement.classList).not.toContain('reel-on');
+    expect(document.querySelector('.rev-w')).toBeNull();
+    const dates = JSON.parse($('.dateline').dataset.dates ?? '[]');
+    expect($('.dateline').textContent).toBe(dates.at(-1));
+    expect($<HTMLElement>('.reel-sheet').style.transform).toBe('');
+  });
+
+  it('hurries the letter, then folds, when the reader moves on mid-sentence', () => {
+    passBy(LAST + 100);
+    expect(document.documentElement.classList).toContain('reel-writing');
+    window.dispatchEvent(new Event('wheel'));
+    expect(document.documentElement.classList).not.toContain('reel-on');
+    expect(document.querySelector('.rev-pending, .rev-writing')).toBeNull();
+  });
+
   it('falls back from a nudge of a few pixels', () => {
     scroll(5 * STEP);
     rest();
@@ -203,6 +271,7 @@ describe('the reel', () => {
   it('never pulls back to the last beat once into the letter', () => {
     scroll(LAST + 200);
     rest();
+    written();
     // Only the fold-away's same-frame shift, never a glide back to LAST.
     expect(glides).toEqual([200]);
   });
@@ -256,10 +325,14 @@ describe('the reel', () => {
     expect(glides.at(-1)).toBe(6 * STEP);
   });
 
-  it('folds into the usual page the moment the whole timeline is out', () => {
+  it('folds into the usual page once the letter has caught up', () => {
     scroll(LAST);
     rest();
     const root = document.documentElement;
+    // The letter is still writing the last beat in.
+    expect(root.classList).toContain('reel-writing');
+    expect(root.classList).toContain('reel-on');
+    written();
     expect(root.classList).not.toContain('reel-on');
     // The Back button returns to where the reader left the page from here.
     expect(history.scrollRestoration).toBe('auto');

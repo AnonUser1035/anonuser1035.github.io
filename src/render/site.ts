@@ -33,9 +33,11 @@ export function renderSite({
       meta: { description: DESCRIPTION, path: '/' },
       // Opens as the reel: scrolling prints the strip, then strip.js has it.
       body: home(now),
-      css: styles([...BASE_STYLES, 'fidgets', 'reel']),
+      css: styles([...BASE_STYLES, 'fidgets', 'reel', 'drafts']),
       early: scripts(['reel-on']),
-      script: [scripts(['reel', 'strip', 'fidgets']), reload].join('\n').trim(),
+      script: [scripts(['drafts', 'reel', 'strip', 'fidgets']), reload]
+        .join('\n')
+        .trim(),
       gaId,
     }),
     'talks/index.html': document({

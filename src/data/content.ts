@@ -148,43 +148,220 @@ export type LetterBlock = string | WorkList;
 export const LEAD =
   'Hi, I’m Ryan. I study the nervous system, mostly by trying to read it before something goes wrong.';
 
+const FIGHTING_SLEEP: SelectedWork = {
+  title:
+    'Fighting Sleep: Minute-by-Minute Driver Fatigue from a Dry-Electrode EEG Headband',
+  href: 'https://doi.org/10.64898/2026.11.18.767417',
+  venue: 'bioRxiv preprint, 2026. First author.',
+};
+const NATURE_BME: SelectedWork = {
+  title:
+    'Optimal closed-loop feedback control of blood flow after spinal cord injury with norepinephrine',
+  href: 'https://doi.org/10.1038/s41551-026-01777-6',
+  venue: 'Nature Biomedical Engineering, 2026.',
+};
+const AURIS: SelectedWork = {
+  title:
+    'Monitoring Autonomic Tone During Spinal Cord Neuromodulation Using Wearable AURIS Sensor',
+  href: 'https://doi.org/10.1115/1.4072357',
+  venue: 'Journal of Medical Devices, 2026. First author.',
+};
+const DMD: SelectedWork = {
+  title:
+    'Advances in Focused Ultrasound for Vagus Nerve Stimulation: Assessing Autonomic Tone for Non-Invasive Neuromodulation',
+  href: 'https://doi.org/10.1115/DMD2026-1020',
+  venue: 'ASME Design of Medical Devices Conference, 2026. First author.',
+};
+/** Listed until a fourth first-author paper took its place. */
+const SCIENTIFIC_REPORTS: SelectedWork = {
+  title:
+    'Spinal cord neuromodulation for blood pressure control using low-intensity focused ultrasound',
+  href: 'https://doi.org/10.1038/s41598-025-25330-8',
+  venue: 'Scientific Reports, 2025.',
+};
+
+const WORK_INTRO = 'Selected work:';
+const ELSEWHERE = `[All publications are on Google Scholar](${PROFILES.scholar}), my author profile is on [ORCID](${PROFILES.orcid}), and [talks and posters](/talks/) have their own page.`;
+const CONTACT = `The best way to reach me is [${EMAIL}](mailto:${EMAIL}). I’m also on [LinkedIn](${PROFILES.linkedin}), and here’s my [résumé (PDF)](/resume.pdf).`;
+
 export const LETTER: LetterBlock[] = [
   'I grew up in Dallas, and I’m now a neuroscience senior at Johns Hopkins. In the [Thakor Lab](https://neuroengineering.bme.jhu.edu/), I research whether focused ultrasound can help regulate blood pressure after a spinal cord injury.',
   'Three of my rugby teammates and I started [Neuro Safety Systems](https://neurosafetysystems.com/). We’re building wearables that can tell when a driver is getting drowsy. [Here’s how we started](https://engineering.jhu.edu/magazine/inquiring-minds/change-agents/fighting-fatigue-on-the-road/), written by Johns Hopkins Engineering.',
   'I’m Iranian American, and at Hopkins I helped bring back the Iranian Cultural Society. I also volunteer at Gandomak, a Farsi language school.',
   'In Baltimore County, I’m an EMT with the Arbutus Volunteer Fire Department. I’m applying to medical school because I want to care for patients and let what I learn from them shape what I study and build.',
   {
-    intro: 'Selected work:',
-    works: [
+    intro: WORK_INTRO,
+    works: [FIGHTING_SLEEP, NATURE_BME, AURIS, DMD],
+  },
+  ELSEWHERE,
+  CONTACT,
+];
+
+/**
+ * The letter before the first beat: the greeting, how to reach Ryan, and
+ * where it was written. The reel (src/client/drafts.js) writes the rest in
+ * as the pen prints the strip.
+ */
+export const LETTER_START = {
+  lead: 'Hi, I’m Ryan.',
+  letter: [CONTACT],
+  place: 'Dallas, TX',
+};
+
+/**
+ * One change to the letter. Each names text the letter holds by then,
+ * which must appear in it exactly once and can't split a link.
+ * - `{ cut, write }` strikes `cut` through and writes `write` after it.
+ * - `{ cut }` strikes it through. A selected work is cut by its title.
+ * - `{ after, write }` writes `write` straight after `after`.
+ * - `{ paragraph, after }` adds a paragraph after the one holding `after`.
+ * - `{ list, after }` starts the selected work, titled `list`, after it.
+ * - `{ work }` adds a selected work at the top of the list.
+ */
+export type Change =
+  | { cut: string; write?: string }
+  | { after: string; write: string }
+  | { paragraph: string; after: string }
+  | { list: string; after: string }
+  | { work: SelectedWork };
+
+export interface Draft {
+  /** Where it was written from then on, for the line under the signature. */
+  place?: string;
+  /** In the order the pen writes them. */
+  changes?: Change[];
+}
+
+/**
+ * How the letter came to read the way it does, keyed by milestone `id`.
+ * Under each beat of the reel the letter reads the way it would have that
+ * month: the beat's changes are written in the pen's crimson and dry to
+ * ink, and what they replace is struck through. Applied in order to
+ * LETTER_START they must give LEAD and LETTER exactly, or the build stops.
+ * A milestone left out leaves the letter as it was.
+ */
+export const DRAFTS: Record<string, Draft> = {
+  'first-research': {
+    changes: [
       {
-        title:
-          'Fighting Sleep: Minute-by-Minute Driver Fatigue from a Dry-Electrode EEG Headband',
-        href: 'https://doi.org/10.64898/2026.11.18.767417',
-        venue: 'bioRxiv preprint, 2026. First author.',
-      },
-      {
-        title:
-          'Optimal closed-loop feedback control of blood flow after spinal cord injury with norepinephrine',
-        href: 'https://doi.org/10.1038/s41551-026-01777-6',
-        venue: 'Nature Biomedical Engineering, 2026.',
-      },
-      {
-        title:
-          'Monitoring Autonomic Tone During Spinal Cord Neuromodulation Using Wearable AURIS Sensor',
-        href: 'https://doi.org/10.1115/1.4072357',
-        venue: 'Journal of Medical Devices, 2026. First author.',
-      },
-      {
-        title:
-          'Advances in Focused Ultrasound for Vagus Nerve Stimulation: Assessing Autonomic Tone for Non-Invasive Neuromodulation',
-        href: 'https://doi.org/10.1115/DMD2026-1020',
-        venue: 'ASME Design of Medical Devices Conference, 2026. First author.',
+        paragraph:
+          'I live in Dallas. This summer I started my first research jobs, in Abbott’s neuromodulation division and a thermo-fluids lab at UT Dallas.',
+        after: 'Hi, I’m Ryan.',
       },
     ],
   },
-  `[All publications are on Google Scholar](${PROFILES.scholar}), my author profile is on [ORCID](${PROFILES.orcid}), and [talks and posters](/talks/) have their own page.`,
-  `The best way to reach me is [${EMAIL}](mailto:${EMAIL}). I’m also on [LinkedIn](${PROFILES.linkedin}), and here’s my [résumé (PDF)](/resume.pdf).`,
-];
+  hopkins: {
+    place: 'Baltimore, MD',
+    changes: [
+      { after: 'Hi, I’m Ryan.', write: ' I study the nervous system.' },
+      {
+        cut: 'live in Dallas.',
+        write:
+          'grew up in Dallas, and I’m now a neuroscience freshman at Johns Hopkins.',
+      },
+      {
+        cut: 'This summer I started my first research jobs, in Abbott’s neuromodulation division and a thermo-fluids lab at UT Dallas.',
+        write: 'I’ve joined the Mysore Lab.',
+      },
+    ],
+  },
+  'thakor-lab': {
+    changes: [
+      { cut: 'freshman', write: 'sophomore' },
+      {
+        cut: 'I’ve joined the Mysore Lab.',
+        write:
+          'In the [Thakor Lab](https://neuroengineering.bme.jhu.edu/), I research whether focused ultrasound can help regulate blood pressure after a spinal cord injury.',
+      },
+    ],
+  },
+  rugby: {
+    changes: [
+      { paragraph: 'I play rugby for Hopkins.', after: 'spinal cord injury.' },
+    ],
+  },
+  'iranian-cultural-society': {
+    changes: [
+      {
+        paragraph:
+          'I’m Iranian American, and at Hopkins I helped bring back the Iranian Cultural Society. I also volunteer at Gandomak, a Farsi language school.',
+        after: 'I play rugby for Hopkins.',
+      },
+    ],
+  },
+  'neuro-safety-systems': {
+    changes: [
+      {
+        cut: 'I play rugby for Hopkins.',
+        write:
+          'Three of my rugby teammates and I started [Neuro Safety Systems](https://neurosafetysystems.com/). We’re building wearables that can tell when a driver is getting drowsy.',
+      },
+    ],
+  },
+  pura: {
+    changes: [
+      {
+        paragraph:
+          'This summer I’m a PURA Fellow, with a [poster at the Georgetown-TUM Neuroengineering Conference](/talks/).',
+        after: 'Farsi language school.',
+      },
+    ],
+  },
+  arbutus: {
+    changes: [
+      { cut: 'sophomore', write: 'junior' },
+      {
+        paragraph:
+          'In Baltimore County, I’m training as an EMT with the Arbutus Volunteer Fire Department.',
+        after: 'Farsi language school.',
+      },
+    ],
+  },
+  'scientific-reports': {
+    changes: [
+      { list: WORK_INTRO, after: 'Arbutus Volunteer Fire Department.' },
+      { work: SCIENTIFIC_REPORTS },
+      {
+        cut: 'This summer I’m a PURA Fellow, with a [poster at the Georgetown-TUM Neuroengineering Conference](/talks/).',
+        write: ELSEWHERE,
+      },
+    ],
+  },
+  'best-poster': {
+    changes: [{ cut: 'training as' }, { work: DMD }],
+  },
+  auris: {
+    changes: [{ work: AURIS }],
+  },
+  'nature-bme': {
+    changes: [{ cut: 'junior', write: 'senior' }, { work: NATURE_BME }],
+  },
+  'fighting-sleep': {
+    changes: [
+      {
+        after: 'getting drowsy.',
+        write:
+          ' [Here’s how we started](https://engineering.jhu.edu/magazine/inquiring-minds/change-agents/fighting-fatigue-on-the-road/), written by Johns Hopkins Engineering.',
+      },
+      { work: FIGHTING_SLEEP },
+      { cut: SCIENTIFIC_REPORTS.title },
+    ],
+  },
+  now: {
+    place: 'Dallas, TX',
+    changes: [
+      {
+        after: 'Arbutus Volunteer Fire Department.',
+        write:
+          ' I’m applying to medical school because I want to care for patients and let what I learn from them shape what I study and build.',
+      },
+      {
+        after: 'I study the nervous system',
+        write: ', mostly by trying to read it before something goes wrong',
+      },
+    ],
+  },
+};
 
 export const SIGNATURE = 'Ryan';
 

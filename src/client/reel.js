@@ -26,6 +26,11 @@
  * Reloading starts the reel again from the top; coming back with the Back
  * button doesn't (reel-on.js, in the head, turns the reel on or leaves the
  * usual page).
+ *
+ * The letter sits under the caption all the while, written the way it read
+ * at the beat the pen is on (drafts.js): each beat the reel reaches is sent
+ * to it as reel:beat. While it writes a beat's changes the reel doesn't
+ * fold; a move that would fold it hurries the writing along instead.
  */
 (() => {
   const root = document.documentElement;
@@ -200,7 +205,10 @@
       beat.tabIndex = 0;
     }
     show(index);
+    if (!done) dispatchEvent(new CustomEvent('reel:beat', { detail: index }));
   };
+  /** The letter is still writing a beat's changes (drafts.js). */
+  const writing = () => root.classList.contains('reel-writing');
 
   /** Moves the paper and the pen to `printed`. */
   const print = () => {
@@ -264,7 +272,7 @@
     const index = beatAt(at);
     if (index !== selected) select(index);
     pan(at);
-    if (folding && printed >= penX) return finish();
+    if (folding && printed >= penX && !writing()) return finish();
     const next = beats[focusNext];
     if (next && peaks[focusNext] <= printed) {
       focusNext = -1;
@@ -311,6 +319,8 @@
     target = penX;
     print();
     head.remove();
+    // The letter finishes and comes home before it's measured.
+    dispatchEvent(new Event('reel:fold'));
     strip.dataset.shown = String(selected);
     select(-1);
     beats.forEach((beat, i) => {
@@ -340,9 +350,22 @@
    * only at rest: a scroll past the end and straight back would otherwise
    * carry the reader back into the reel.
    */
+  let hurried = false; // the reader moved on while the letter was writing
   const foldNow = () => {
-    if (complete && !done) finish();
+    if (!complete || done) return;
+    // Mid-sentence, the letter finishes first; the reel folds once it has.
+    if (writing()) {
+      hurried = true;
+      dispatchEvent(new Event('reel:hurry'));
+    } else finish();
   };
+  // Done writing: fold if the reader moved on meanwhile, or the page came to
+  // rest at the end. (Never mid-fling: the fold's scroll would stop it.)
+  addEventListener('reel:written', () => {
+    if (!complete || done) return;
+    if (hurried) finish();
+    else if (folding) kick();
+  });
 
   // The pull. Once a scroll comes to rest (fingers off the screen, any
   // fling spent) between two stops, the page glides on to the next stop
@@ -372,7 +395,7 @@
     // it, or has been): fold once the pen has caught up.
     if (complete || y >= tops[tops.length - 1] - 1) {
       folding = true;
-      if (printed >= penX) finish();
+      if (printed >= penX && !writing()) finish();
       else kick();
       return;
     }
@@ -392,6 +415,11 @@
       if (scrollY !== lastY) down = scrollY > lastY;
       lastY = scrollY;
       if (tops.length && scrollY >= tops[tops.length - 1] - 1) complete = true;
+      // Into the letter while it's still writing: it finishes at once and
+      // the sheet slides home, so it never scrolls by half-written.
+      if (tops.length && scrollY > tops[tops.length - 1] + NUDGE && writing()) {
+        dispatchEvent(new Event('reel:hurry'));
+      }
       // A scroll bar dragged back up sends no wheel events.
       if (!down && !touching) foldNow();
       kick();

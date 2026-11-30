@@ -11,7 +11,8 @@ export function esc(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+/** A Markdown-style [text](href) link. */
+export const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
 
 /** Copy with Markdown-style [text](href) links. */
 export function inline(text: string): string {

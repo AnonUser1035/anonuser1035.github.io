@@ -11,6 +11,7 @@ import {
 } from '../data/content.ts';
 import { AUTHOR_KEY, TALKS, type Talk } from '../data/talks.ts';
 import { SITE_URL } from '../site.ts';
+import { datelines, draftLetter } from './drafts.ts';
 import { esc, inline, jsonLd } from './html.ts';
 import { strip } from './strip.ts';
 
@@ -64,30 +65,43 @@ const reelStops = () =>
 
 /**
  * @param reel The homepage opens as the reel: scrolling the page prints the
- *   strip, with a stop at every beat, before the letter. Off for the dev
+ *   strip, with a stop at every beat, and the letter under it is written
+ *   the way it read at each beat (src/client/drafts.js). Off for the dev
  *   mockups, which show the usual page.
  */
 export function home(now: Date, { reel = true } = {}): string {
   const top =
     `<h1 class="name column"><span class="name-ink">${esc(NAME)}</span></h1>` +
     strip();
-  const letter =
-    '<div class="letter column">' +
-    `<p class="lead">${esc(LEAD)}</p>` +
-    LETTER.map(block).join('') +
-    '</div>' +
-    // Signed off with a small mounted portrait beside the name and dateline.
+  const today = `${FOOTER}, ${dated(now)}`;
+  // Signed off with a small mounted portrait beside the name and dateline.
+  // The reel's dateline carries the line for every beat.
+  const closing = (dates = '') =>
     '<footer class="closing column"><div class="sign-off">' +
     `<img class="portrait" src="/images/portrait-small.jpg" width="120" height="150" alt="Portrait of ${esc(NAME)}" loading="lazy" decoding="async">` +
     `<div><p class="signature">${esc(SIGNATURE)}</p>` +
-    `<p class="dateline">${esc(`${FOOTER}, ${dated(now)}`)}</p></div>` +
+    `<p class="dateline"${dates}>${esc(today)}</p></div>` +
     '</div></footer>';
-  return reel
-    ? '<main class="page page--reel">' +
-        jsonLd(person) +
-        `<div class="reel"><div class="reel-view">${top}</div>${reelStops()}</div>` +
-        `${letter}</main>`
-    : `<main class="page">${jsonLd(person)}${top}${letter}</main>`;
+  if (!reel) {
+    const letter =
+      '<div class="letter column">' +
+      `<p class="lead">${esc(LEAD)}</p>` +
+      LETTER.map(block).join('') +
+      '</div>';
+    return `<main class="page">${jsonLd(person)}${top}${letter}${closing()}</main>`;
+  }
+  // The letter sits in the pinned view, under the caption, on a sheet the
+  // reel can slide up to bring a change into view.
+  const letter =
+    `<div class="letter column">${draftLetter()}</div>` +
+    closing(` data-dates="${esc(JSON.stringify(datelines(today)))}"`);
+  return (
+    '<main class="page page--reel">' +
+    jsonLd(person) +
+    `<div class="reel"><div class="reel-view">${top}` +
+    `<div class="reel-letter"><div class="reel-sheet">${letter}</div></div>` +
+    `</div>${reelStops()}</div></main>`
+  );
 }
 
 /** "Venue, 2026. Poster. Award." from the parts that exist. */

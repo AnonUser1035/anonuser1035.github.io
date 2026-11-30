@@ -1,0 +1,111 @@
+/* ========================================
+   THE LETTER AS IT WAS (see src/client/drafts.js)
+   The page carries every version of the letter. Without the reel only
+   today's shows: whatever was struck along the way is hidden. In the reel
+   the script shows the letter as it read at the beat the pen is on, on a
+   sheet that slides up under the caption to bring a change into view.
+   ======================================== */
+
+@property --fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+html:not(.reel-on) .rev[data-until] {
+  display: none;
+}
+
+/* Before the script runs, the letter as it was before the first beat. */
+.reel-on .rev:not(.rev-on) {
+  display: none;
+}
+
+/* The sheet slides up inside the frame, fading out just under the caption.
+   At rest (--fade 0) the mask is solid and changes nothing. */
+.reel-on .reel-letter {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade));
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade));
+  transition: --fade 0.65s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.reel-on .reel-sheet {
+  transition: transform 0.65s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+/* Written: the pen's crimson at once, drying slowly to ink. */
+.rev:not(.rev-fresh),
+.rev:not(.rev-fresh) .venue {
+  transition: color 1.6s cubic-bezier(0.2, 0, 0.4, 1);
+}
+
+.rev-fresh,
+.rev-fresh .venue {
+  color: var(--color-marker);
+}
+
+.rev-pending .rev-w {
+  opacity: 0;
+}
+
+.rev-writing .rev-w {
+  animation: rev-write 0.26s ease-out backwards;
+  animation-delay: calc(var(--i) * 55ms);
+}
+
+@keyframes rev-write {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Struck through in the pen's crimson. The line is a background, so on
+   words that wrap it runs along the first line and then the next. */
+.rev.rev-struck,
+.rev.rev-struck .venue {
+  color: var(--color-muted);
+  transition-duration: 0.5s;
+}
+
+span.rev-struck,
+li.rev-struck > a {
+  background-image: linear-gradient(var(--color-marker), var(--color-marker));
+  background-repeat: no-repeat;
+  background-position: 0 56%;
+  background-size: 100% 1.5px;
+}
+
+li.rev-struck .venue {
+  text-decoration: line-through 1.5px var(--color-marker);
+}
+
+span.rev-striking,
+li.rev-striking > a {
+  animation: rev-strike 0.45s cubic-bezier(0.5, 0, 0.6, 1) both;
+}
+
+@keyframes rev-strike {
+  from {
+    background-size: 0% 1.5px;
+  }
+}
+
+/* Struck and written over: a space between the two. */
+.rev-struck.rev-then {
+  margin-right: 0.3em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel-on .reel-letter,
+  .reel-on .reel-sheet,
+  .rev:not(.rev-fresh),
+  .rev:not(.rev-fresh) .venue {
+    transition: none;
+  }
+
+  .rev-writing .rev-w,
+  span.rev-striking,
+  li.rev-striking > a {
+    animation: none;
+  }
+}

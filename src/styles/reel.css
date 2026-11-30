@@ -27,14 +27,24 @@
   padding-top: 0;
 }
 
+/* The letter grows and shrinks under the pinned view as the reel writes
+   it; the scroll mustn't chase it. */
+.reel-on {
+  overflow-anchor: none;
+}
+
 .reel-on .reel {
   position: relative;
 }
 
 /* page.css's top spacing moves in here, so the pinned view never moves. */
+/* The view holds the letter too (src/client/drafts.js). At least a screen
+   tall, so the last stop can always be reached, however short the letter
+   is so far. */
 .reel-on .reel-view {
   position: sticky;
   top: 0;
+  min-height: 100lvh;
   padding-top: clamp(7vh, calc(7vh + (100vw - 480px) * 0.0662), 11vh);
 }
 
