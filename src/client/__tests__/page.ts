@@ -54,16 +54,21 @@ function run(script: string) {
 
 /**
  * @param hash The address's fragment when the page opens, e.g. '#rugby'.
+ * @param reel Open the page as a new visit does, on the reel
+ *   (src/client/reel.js). By default the page opens the way the Back button
+ *   returns to it: the usual page, with the strip in strip.js's hands.
  * @param before Runs after the page is in the DOM and before its script, to
  *   stub layout jsdom doesn't do.
  */
 export function loadHome({
   reducedMotion = false,
   hash = '',
+  reel = false,
   before,
 }: {
   reducedMotion?: boolean;
   hash?: string;
+  reel?: boolean;
   before?: () => void;
 } = {}) {
   const animations: FakeAnimation[] = [];
@@ -92,6 +97,12 @@ export function loadHome({
   Element.prototype.setPointerCapture = () => {};
 
   history.replaceState(null, '', `/${hash}`);
+  // How the reader got here decides whether the reel runs (reel-on.js).
+  performance.getEntriesByType = () =>
+    [
+      { type: reel ? 'navigate' : 'back_forward' },
+    ] as unknown as PerformanceEntryList;
+  document.documentElement.classList.remove('reel-on');
   const page = new DOMParser().parseFromString(html, 'text/html');
   document.body.innerHTML = page.body.innerHTML;
   before?.();

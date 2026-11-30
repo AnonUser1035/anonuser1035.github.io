@@ -25,14 +25,17 @@ export function renderSite({
 }: SiteOptions = {}): Record<string, string> {
   const css = styles(BASE_STYLES);
   const reload = dev ? RELOAD : '';
-  const homeScript = scripts(['strip', 'fidgets']);
+  // The usual page's script, without the reel, for the mockups.
+  const usualScript = scripts(['strip', 'fidgets']);
 
   return {
     'index.html': document({
       meta: { description: DESCRIPTION, path: '/' },
+      // Opens as the reel: scrolling prints the strip, then strip.js has it.
       body: home(now),
-      css: styles([...BASE_STYLES, 'fidgets']),
-      script: [homeScript, reload].join('\n').trim(),
+      css: styles([...BASE_STYLES, 'fidgets', 'reel']),
+      early: scripts(['reel-on']),
+      script: [scripts(['reel', 'strip', 'fidgets']), reload].join('\n').trim(),
       gaId,
     }),
     'talks/index.html': document({
@@ -59,6 +62,6 @@ export function renderSite({
     }),
     'sitemap.xml': sitemap(now),
     // Mockups under review, for the dev server only.
-    ...(dev ? mockPages(now, homeScript) : {}),
+    ...(dev ? mockPages(now, usualScript) : {}),
   };
 }

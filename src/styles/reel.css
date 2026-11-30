@@ -1,0 +1,68 @@
+/* ========================================
+   REEL (see src/client/reel.js)
+   Scrolling the page prints the strip. The name, strip and caption stay
+   pinned while the pen draws the trace; every beat is a scroll stop (the
+   script's pull, not CSS scroll snapping, so one wheel notch or a short
+   swipe moves exactly one beat). All of it waits for the script's .reel-on
+   (reel-on.js, in the head), so without script the page is the usual one.
+   ======================================== */
+
+:root {
+  /* Scrolling one beat's worth. */
+  --reel-step: clamp(240px, 40lvh, 440px);
+}
+
+.reel-stops,
+.reel-on .caption-hint {
+  display: none;
+}
+
+/* While it prints, the scroll is the only control. */
+.reel-on .strip-beat,
+.reel-on .strip-tick {
+  pointer-events: none;
+}
+
+.reel-on .page--reel {
+  padding-top: 0;
+}
+
+.reel-on .reel {
+  position: relative;
+}
+
+/* page.css's top spacing moves in here, so the pinned view never moves. */
+.reel-on .reel-view {
+  position: sticky;
+  top: 0;
+  padding-top: clamp(7vh, calc(7vh + (100vw - 480px) * 0.0662), 11vh);
+}
+
+.reel-on .reel-stops {
+  display: block;
+  height: calc(var(--n) * var(--reel-step));
+}
+
+.reel-on .reel-stop {
+  position: absolute;
+  top: calc(var(--k) * var(--reel-step));
+  left: 0;
+  width: 1px;
+  height: 1px;
+}
+
+/* The pen as it prints: a dot of its size at the trace's leading edge. */
+.reel-head {
+  fill: none;
+  stroke: var(--color-marker);
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  animation: strip-pulse 1.6s ease-in-out infinite;
+}
+
+/* Phones: the page scroll pans the strip, so it doesn't scroll sideways. */
+@media (max-width: 759.98px) {
+  .reel-on .strip-scroller {
+    overflow-x: hidden;
+  }
+}

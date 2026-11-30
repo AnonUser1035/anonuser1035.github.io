@@ -15,7 +15,7 @@
  * read once, from its label, with its position. Tab carries on into the
  * caption's links.
  */
-(() => {
+function startStrip() {
   const strip = document.querySelector('.strip');
   const box = document.querySelector('.caption-box');
   const current = document.querySelector('.caption-current');
@@ -250,6 +250,9 @@
     if (armed(beat)) go();
     else beat.addEventListener('animationend', go, { once: true });
   };
+  // The reel hands over still showing the beat it ended on.
+  const handed = Number(strip.dataset.shown ?? -1);
+  if (handed >= 0) show(handed);
   open();
   addEventListener('hashchange', () => {
     if (linked() >= 0) return open();
@@ -295,4 +298,11 @@
     }
     ride();
   }
-})();
+}
+// The reel (reel.js) has the strip until the reader has scrolled through
+// it; then this takes over.
+if (document.documentElement.classList.contains('reel-on')) {
+  addEventListener('reel:done', startStrip, { once: true });
+} else {
+  startStrip();
+}

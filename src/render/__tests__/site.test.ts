@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMAIL, NAME, PROFILES } from '../../data/content.ts';
+import { EMAIL, MILESTONES, NAME, PROFILES } from '../../data/content.ts';
 import { TALKS } from '../../data/talks.ts';
 import { SITE_URL } from '../../site.ts';
 import { jsonLd } from '../html.ts';
@@ -247,6 +247,31 @@ describe('build modes', () => {
     );
     expect(Object.keys(renderSite({ dev: true }))).toEqual(
       expect.arrayContaining(['mock/index.html', 'mock/a/index.html']),
+    );
+  });
+
+  it('opens the homepage as the reel, with a stop named for every beat', () => {
+    const stops = [...home.querySelectorAll('.reel-stop')];
+    expect(stops).toHaveLength(MILESTONES.length + 1);
+    expect(stops.slice(1).map((s) => s.id)).toEqual(
+      MILESTONES.map((m) => m.id),
+    );
+    expect(home.querySelector('.reel-view .strip')).not.toBeNull();
+    // Turned on from the head, before the page first renders, and only by
+    // script: without it the page is the usual one.
+    expect(home.querySelector('head script')?.textContent).toContain('reel-on');
+    expect(home.documentElement.classList).toHaveLength(0);
+    for (const page of [site['talks/index.html'], site['404.html']]) {
+      expect(page).not.toContain('reel');
+    }
+  });
+
+  it('leaves the reel out of the dev mockups', () => {
+    const mock = renderSite({ dev: true })['mock/a/index.html'];
+    expect(mock).toContain('strip-pen-hit');
+    // strip.js still asks whether the reel is on; nothing here turns it on.
+    expect(mock).not.toMatch(
+      /reel-(stop|view|head)|classList\.add\('reel-on'\)/,
     );
   });
 
