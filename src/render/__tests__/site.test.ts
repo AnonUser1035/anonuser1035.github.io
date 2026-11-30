@@ -241,6 +241,15 @@ describe('build modes', () => {
     }
   });
 
+  it('keeps the mockups to dev builds', () => {
+    expect(Object.keys(site).some((path) => path.startsWith('mock/'))).toBe(
+      false,
+    );
+    expect(Object.keys(renderSite({ dev: true }))).toEqual(
+      expect.arrayContaining(['mock/index.html', 'mock/a/index.html']),
+    );
+  });
+
   it('adds live reload to dev builds only', () => {
     const dev = renderSite({ dev: true });
     for (const page of ['index.html', 'talks/index.html', '404.html']) {

@@ -1,0 +1,133 @@
+/* ========================================
+   DEV-ONLY: the second-lead mocks (see second-lead.ts)
+   ======================================== */
+
+/* What this mock is, pinned to the bottom of the window. */
+.mock-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  padding: 10px 22px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--color-secondary);
+  background-color: var(--color-paper);
+  border-top: 1px solid var(--color-rule);
+}
+
+.mock-bar strong {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.mock-bar a {
+  margin-left: 0.4em;
+}
+
+body:has(.mock-bar) {
+  padding-bottom: 64px;
+}
+
+/* A and B: the printed lead name is the switch. A pointer cursor and a
+   navy hover are its only hints. */
+.mock--a .strip-print--lead,
+.mock--b .strip-print--lead {
+  z-index: 2;
+  margin: -8px -10px;
+  padding: 8px 10px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color 0.15s ease;
+}
+
+.mock--a .strip-print--lead:hover,
+.mock--b .strip-print--lead:hover {
+  color: var(--color-navy);
+}
+
+.mock-lead2 {
+  left: 0.8em;
+}
+
+.strip--fresh > .strip-svg .mock-trace {
+  visibility: hidden;
+}
+
+/* The aVR line under a caption. */
+.caption-second {
+  display: block;
+}
+
+.caption-lead {
+  margin-right: 0.3em;
+  font-size: 0.78125rem; /* 12.5px, the strip's printed marks */
+  font-style: normal;
+  letter-spacing: 0.02em;
+  color: var(--color-muted);
+}
+
+/* C: the aVR line waits for a held beat, then follows the retrace. */
+.mock--c .caption-current .caption-second {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    visibility 0s 0.2s;
+}
+
+.mock--c .mock-held .caption-current .caption-second {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.5s ease 0.45s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mock--c .caption-current .caption-second,
+  .mock--c .mock-held .caption-current .caption-second {
+    transition: none;
+  }
+}
+
+/* The index of mocks, with every draft side by side. */
+.mock-index p + p,
+.mock-index .paper-list {
+  margin-top: 1em;
+}
+
+.mock-drafts-title {
+  margin-top: 2.5em;
+}
+
+.mock-table-wrap > * {
+  max-width: 72rem;
+}
+
+.mock-drafts {
+  margin-top: 0.5em;
+  border-collapse: collapse;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.mock-drafts th {
+  padding: 0 1.2em 0.4em 0;
+  font-weight: 500;
+  text-align: left;
+}
+
+.mock-drafts td {
+  padding: 0.55em 1.2em 0.55em 0;
+  vertical-align: top;
+  border-top: 1px solid var(--color-rule);
+}
+
+.mock-drafts td:nth-child(2) {
+  color: var(--color-secondary);
+}
+
+.mock-date {
+  white-space: nowrap;
+  color: var(--color-navy);
+}

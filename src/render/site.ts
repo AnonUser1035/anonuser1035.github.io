@@ -1,5 +1,6 @@
 /** Every file the build writes, keyed by output path. */
 import { DESCRIPTION, NAME } from '../data/content.ts';
+import { mockPages } from '../mock/second-lead.ts';
 import { scripts, styles } from './assets.ts';
 import { document } from './html.ts';
 import { home, notFound, sitemap, talks } from './pages.ts';
@@ -24,13 +25,14 @@ export function renderSite({
 }: SiteOptions = {}): Record<string, string> {
   const css = styles(BASE_STYLES);
   const reload = dev ? RELOAD : '';
+  const homeScript = scripts(['strip', 'fidgets']);
 
   return {
     'index.html': document({
       meta: { description: DESCRIPTION, path: '/' },
       body: home(now),
       css: styles([...BASE_STYLES, 'fidgets']),
-      script: [scripts(['strip', 'fidgets']), reload].join('\n').trim(),
+      script: [homeScript, reload].join('\n').trim(),
       gaId,
     }),
     'talks/index.html': document({
@@ -56,5 +58,7 @@ export function renderSite({
       gaId,
     }),
     'sitemap.xml': sitemap(now),
+    // Mockups under review, for the dev server only.
+    ...(dev ? mockPages(now, homeScript) : {}),
   };
 }
