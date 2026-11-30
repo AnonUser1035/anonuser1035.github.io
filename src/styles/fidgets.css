@@ -89,6 +89,12 @@
   transition: none;
 }
 
+/* Its trace too: Chrome draws about a millimeter of it past an empty print
+   clip. (Only the strip's own; the torn sheet keeps its copy.) */
+.strip--fresh > .strip-svg .strip-ink {
+  visibility: hidden;
+}
+
 /* Year steps: years are clickable, above the beat under them. */
 .strip-tick {
   z-index: 1;
