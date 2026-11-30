@@ -95,7 +95,7 @@ export function strip() {
 
   return (
     '<div class="strip-frame"><div class="strip-scroller">' +
-    `<div class="strip" role="listbox" aria-orientation="horizontal" aria-label="Milestones on the rhythm strip" data-marker-y="${fixed(R_MARKER_Y)}" data-baseline="${BASELINE_MM}">` +
+    `<div class="strip" role="listbox" aria-orientation="horizontal" aria-label="Milestones on the rhythm strip" data-width="${STRIP_WIDTH_MM}" data-height="${STRIP_HEIGHT_MM}" data-marker-y="${fixed(R_MARKER_Y)}" data-baseline="${BASELINE_MM}">` +
     svg +
     '<span class="strip-print strip-print--lead" aria-hidden="true">II</span>' +
     '<span class="strip-print strip-print--speed" aria-hidden="true">25 mm/s · 10 mm/mV</span>' +

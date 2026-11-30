@@ -64,8 +64,37 @@ html:not(.reel-on) .rev[data-until] {
   }
 }
 
-/* The sign-off inks itself in (fidgets.css has the wipe) beside its
-   portrait, which fades up. */
+/* The sign-off inks itself in beside its portrait, which fades up: a
+   soft-edged wipe, like ink going down, the closing line after the
+   signature. */
+.signature,
+.dateline {
+  width: fit-content;
+}
+
+.signature.is-inking,
+.dateline.is-inking {
+  -webkit-mask: linear-gradient(90deg, #000 50%, transparent 60%) 0 0 / 220% 100% no-repeat;
+  mask: linear-gradient(90deg, #000 50%, transparent 60%) 0 0 / 220% 100% no-repeat;
+  animation: ink-wipe 1.2s cubic-bezier(0.45, 0.05, 0.35, 1) backwards;
+}
+
+.dateline.is-inking {
+  animation-duration: 1.6s;
+  animation-delay: 0.9s;
+}
+
+@keyframes ink-wipe {
+  from {
+    -webkit-mask-position: 120% 0;
+    mask-position: 120% 0;
+  }
+  to {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+}
+
 .rev-pending .signature,
 .rev-pending .dateline,
 .rev-pending .portrait {
@@ -122,6 +151,8 @@ li.rev-striking > a {
 
   .rev-writing .rev-w,
   .closing.rev-writing .portrait,
+  .signature.is-inking,
+  .dateline.is-inking,
   span.rev-striking,
   li.rev-striking > a {
     animation: none;

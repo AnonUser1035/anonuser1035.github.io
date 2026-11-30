@@ -14,7 +14,7 @@
  *
  * The reel's opening writes the letter's frame first, one piece per beat
  * (beats -4 to -2): the greeting, how to reach Ryan, and the signature,
- * which inks itself in as the re-ink egg does. A run straight through
+ * which inks itself in with a soft wipe. A run straight through
  * (reel-rushing on the root) shows each beat at once instead of writing it.
  *
  * While it writes, the reel holds off folding (reel-writing on the root,
@@ -35,6 +35,16 @@
     !(sheet instanceof HTMLElement)
   ) {
     return;
+  }
+  // The sign-off inks in with a wipe (drafts.css) that leaves no trace.
+  const signOff = /** @type {HTMLElement[]} */ ([
+    ...sheet.querySelectorAll('.signature, .dateline'),
+  ]);
+  for (const line of signOff) {
+    line.addEventListener('animationend', (event) => {
+      if (event.animationName === 'ink-wipe')
+        line.classList.remove('is-inking');
+    });
   }
   const PACE = 55; // ms between words as they're written
   const BRISK = 26; // the same, for the frame the opening writes
@@ -246,9 +256,9 @@
             wet.push(el);
             longest = Math.max(longest, words.get(el) ?? 0);
             if (inks(el)) {
-              for (const line of el.querySelectorAll('.signature, .dateline')) {
+              for (const line of signOff) {
                 line.classList.remove('is-inking');
-                void (/** @type {HTMLElement} */ (line).offsetWidth);
+                void line.offsetWidth;
                 line.classList.add('is-inking');
               }
             }
@@ -308,6 +318,7 @@
       word.replaceWith(...word.childNodes);
       parent?.normalize();
     }
+    for (const line of signOff) line.classList.remove('is-inking');
     root.classList.remove('reel-writing');
   });
   show(at);

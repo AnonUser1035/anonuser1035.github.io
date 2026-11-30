@@ -379,13 +379,8 @@ describe('the reel', () => {
     expect($('.strip-hold')).toBeNull();
   });
 
-  it('steps with the year labels and the arrow keys', () => {
-    scroll(3 * STEP);
-    const strip = $('.strip');
-    strip.dispatchEvent(new CustomEvent('strip:hold', { detail: 6 }));
-    expect(glides.at(-1)).toBe(7 * STEP);
-    strip.dispatchEvent(new CustomEvent('strip:hold', { detail: -1 }));
-    expect(glides).toHaveLength(1);
+  it('steps with the arrow keys', () => {
+    scroll(7 * STEP);
     beats()[6].dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
     );
@@ -482,6 +477,21 @@ describe('the reel’s opening', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('leaves the other scripts the paper’s size, whatever it films', () => {
+    // The close-up changes the viewBox; the pen dot's target (fidgets.js)
+    // still goes by the paper.
+    const strip = $('.strip');
+    const { width, height } = strip.dataset;
+    expect($('.strip-svg').getAttribute('viewBox')).not.toBe(
+      `0 0 ${width} ${height}`,
+    );
+    const penX = Number($('.strip-pen').getAttribute('cx'));
+    const share = (penX / Number(width)) * 100;
+    expect(share).toBeGreaterThan(50);
+    expect(share).toBeLessThan(100);
+    expect($('.strip-pen-hit').style.left).toBe(`${share}%`);
   });
 
   it('prints three beats close up, each writing part of the letter, then comes back to size', () => {

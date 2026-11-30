@@ -31,12 +31,14 @@ function startStrip() {
   const NS = 'http://www.w3.org/2000/svg';
   const MM_PER_SECOND = 25;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const svg = strip.querySelector('.strip-svg');
   const marks = strip.querySelector('.strip-marks');
   const ink = strip.querySelector('.strip-ink');
   const trace = strip.querySelector('.strip-trace');
   const defs = strip.querySelector('defs');
-  const height = (svg?.getAttribute('viewBox') ?? '').split(' ')[3];
+  // The paper's size in mm, from the markup: the reel's opening films the
+  // strip through its viewBox, so that isn't always the paper's.
+  const width = Number(strip.dataset.width);
+  const height = strip.dataset.height ?? '';
   const beats = /** @type {HTMLElement[]} */ ([
     ...strip.querySelectorAll('.strip-beat'),
   ]);
@@ -241,17 +243,15 @@ function startStrip() {
   const scroller = strip.parentElement;
   const reveal = strip.querySelector('.strip-reveal');
   const effect = reveal?.getAnimations?.()[0]?.effect;
-  const viewBox = svg?.getAttribute('viewBox');
   if (
     scroller &&
     reveal &&
     effect &&
-    viewBox &&
     scroller.scrollWidth > scroller.clientWidth
   ) {
     // The share of the strip's width that the trace prints across.
     const printed = Number(reveal.getAttribute('width'));
-    const share = printed / Number(viewBox.split(' ')[2]);
+    const share = printed / width;
     const end = 1;
     let frame = 0;
     const ride = () => {

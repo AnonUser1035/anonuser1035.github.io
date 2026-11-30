@@ -1,17 +1,7 @@
 /* ========================================
-   EASTER EGGS (homepage only; see src/client/fidgets.js)
-   The only hints are a pointer cursor or a small hover response.
+   EASTER EGG (homepage only; see src/client/fidgets.js)
+   The only hint is a small hover response.
    ======================================== */
-
-/* Ping */
-.strip-ping {
-  fill: none;
-  stroke: var(--color-marker);
-  stroke-width: 1.25px;
-  vector-effect: non-scaling-stroke;
-  transform-box: fill-box;
-  transform-origin: center;
-}
 
 /* Tear-off: an invisible target around the pen dot, armed once it appears;
    hovering gives the pen a soft halo. */
@@ -68,73 +58,4 @@
    clip. (Only the strip's own; the torn sheet keeps its copy.) */
 .strip--fresh > .strip-svg .strip-ink {
   visibility: hidden;
-}
-
-/* Year steps: years are clickable, above the beat under them. */
-.strip-tick {
-  z-index: 1;
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-.strip-torn .strip-tick {
-  pointer-events: none;
-}
-
-/* Re-ink: a soft-edged wipe, like ink going down; the closing line follows
-   the signature. */
-.signature,
-.dateline {
-  width: fit-content;
-  cursor: pointer;
-}
-
-.signature.is-inking,
-.dateline.is-inking {
-  -webkit-mask: linear-gradient(90deg, #000 50%, transparent 60%) 0 0 / 220% 100% no-repeat;
-  mask: linear-gradient(90deg, #000 50%, transparent 60%) 0 0 / 220% 100% no-repeat;
-  animation: ink-wipe 1.2s cubic-bezier(0.45, 0.05, 0.35, 1) backwards;
-}
-
-.dateline.is-inking {
-  animation-duration: 1.6s;
-  animation-delay: 0.9s;
-}
-
-@keyframes ink-wipe {
-  from {
-    -webkit-mask-position: 120% 0;
-    mask-position: 120% 0;
-  }
-  to {
-    -webkit-mask-position: 0 0;
-    mask-position: 0 0;
-  }
-}
-
-/* Fresh ink: the name turns the pen's crimson and dries back to ink. */
-.name-ink {
-  cursor: pointer;
-}
-
-.name-ink.is-fresh {
-  animation: fresh-ink 1.8s cubic-bezier(0.2, 0, 0.4, 1) backwards;
-}
-
-@keyframes fresh-ink {
-  from,
-  30% {
-    color: var(--color-marker);
-  }
-  to {
-    color: var(--color-ink);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .signature.is-inking,
-  .dateline.is-inking,
-  .name-ink.is-fresh {
-    animation: none;
-  }
 }

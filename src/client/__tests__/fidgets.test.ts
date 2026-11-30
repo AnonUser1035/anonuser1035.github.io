@@ -14,50 +14,19 @@ const pointer = (type: string, target: Element, init: PointerEventInit = {}) =>
 /** A pointer click (detail 1); keyboard activation has detail 0. */
 const click = (target: Element, detail = 1) =>
   target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
-const label = () => $('.caption-current .caption-label')?.textContent;
 
-describe('easter eggs', () => {
-  it('add no tab stops and stay hidden from screen readers', () => {
+describe('the easter egg', () => {
+  it('adds no tab stop and stays hidden from screen readers', () => {
     loadHome();
     const focusable = $$('.strip button, .strip [tabindex]');
     expect(focusable).toHaveLength(MILESTONES.length);
     expect(
       focusable.filter((el) => el.getAttribute('tabindex') === '0'),
     ).toHaveLength(1);
-    for (const el of $$('.strip-cal, .strip-pen-hit')) {
+    for (const el of $$('.strip-pen-hit')) {
       expect(el.tagName).toBe('SPAN');
       expect(el.getAttribute('aria-hidden')).toBe('true');
     }
-  });
-
-  it('ping only when the press lands on the dot, as the beat is held', () => {
-    const { animations } = loadHome();
-    pointer('pointerover', beat(3));
-    // jsdom puts every box at 0,0, so a press at 0,0 is on the dot.
-    pointer('pointerdown', beat(3), { clientX: 300, clientY: 300 });
-    click(beat(3));
-    expect($$('.strip-hold')).toHaveLength(1);
-    expect($$('.strip-ping')).toHaveLength(0);
-
-    // On the dot, but letting go: no ping.
-    pointer('pointerdown', beat(3), { clientX: 0, clientY: 0 });
-    click(beat(3));
-    expect($$('.strip-ping')).toHaveLength(0);
-
-    pointer('pointerdown', beat(3), { clientX: 0, clientY: 0 });
-    click(beat(3));
-    expect($$('.strip-ping')).toHaveLength(1);
-    for (const animation of animations) animation.finish();
-    expect($$('.strip-ping')).toHaveLength(0);
-    expect($$('.strip-hold')).toHaveLength(1);
-  });
-
-  it('ignore keyboard activation, which only holds the beat', () => {
-    loadHome();
-    pointer('pointerdown', beat(2), { clientX: 0, clientY: 0 });
-    click(beat(2), 0);
-    expect($$('.strip-hold')).toHaveLength(1);
-    expect($$('.strip-ping')).toHaveLength(0);
   });
 
   it('leave the signal’s size alone: no handle, the paper as printed', () => {
@@ -98,64 +67,33 @@ describe('easter eggs', () => {
     expect(prints.every((p) => p.playing)).toBe(true);
   });
 
-  it('re-ink the signature and the closing line together', () => {
+  it('leave everything else as it is: a clean slate for the pen', () => {
     loadHome();
-    const lines = [$('.signature'), $('.dateline')];
-    click(lines[1]);
-    expect(lines.every((l) => l.classList.contains('is-inking'))).toBe(true);
-    lines[0].dispatchEvent(new Event('animationend'));
-    expect(lines[0].classList.contains('is-inking')).toBe(false);
-  });
-
-  it('freshen the name in crimson ink and tear off the printout', () => {
-    const { animations } = loadHome();
-    const name = $('.name-ink');
-    expect(name.closest('h1')?.textContent).toBe('Ryan S. Bohluli');
-    click(name);
-    expect(name.classList.contains('is-fresh')).toBe(true);
-    const torn = $('.strip-torn');
-    expect(torn).not.toBeNull();
-    name.dispatchEvent(new Event('animationend'));
-    expect(name.classList.contains('is-fresh')).toBe(false);
-    animations.find((a) => a.target === torn)?.finish();
-    expect($('.strip-torn')).toBeNull();
-  });
-
-  it('step through a year’s milestones from its printed label', () => {
-    loadHome();
+    pointer('pointerover', beat(3));
+    // Holding and letting go on the dot: no ping.
+    pointer('pointerdown', beat(3), { clientX: 0, clientY: 0 });
+    click(beat(3));
+    click(beat(3));
     const tick = $$('.strip-tick').find((t) => t.textContent === '2025');
-    const steps = Array.from({ length: 5 }, () => {
-      click(tick as Element);
-      return label();
-    });
-    expect(steps).toEqual([
-      'May 2025.',
-      'Jun 2025.',
-      'Nov 2025.',
-      'Nov 2025.',
-      'May 2025.',
-    ]);
-    // Each step holds its beat, and the address stays as it was.
-    expect(beat(5).classList).toContain('strip-beat--held');
-    expect($$('.strip-beat--held')).toHaveLength(1);
-    expect(location.hash).toBe('');
+    click(tick as Element);
+    click($('.signature'));
+    click($('.name'));
+    expect($('.strip-ping, .strip-torn')).toBeNull();
+    expect($('.signature').classList.contains('is-inking')).toBe(false);
+    expect($('.name').innerHTML).toBe('Ryan S. Bohluli');
+    expect($$('.strip-beat--held')).toHaveLength(0);
   });
 
   it('respect reduced motion', () => {
     const { animations } = loadHome({ reducedMotion: true });
     pointer('pointerover', beat(3));
-    pointer('pointerdown', beat(3), { clientX: 0, clientY: 0 });
     click(beat(3));
-    click($('.signature'));
-    click($('.name-ink'));
     click($('.strip-pen-hit'));
     expect(animations).toHaveLength(0);
     // The beat is still held and marked, just without motion: with nothing
     // to print, the pen dot doesn't tear or let go.
     expect($$('.strip-hold')).toHaveLength(1);
     expect(beat(3).classList).toContain('strip-beat--held');
-    expect($('.signature').classList.contains('is-inking')).toBe(false);
-    expect($('.name-ink').classList.contains('is-fresh')).toBe(false);
     expect($('.strip-torn')).toBeNull();
   });
 });

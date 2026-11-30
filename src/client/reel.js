@@ -81,7 +81,7 @@
   ]);
   // One sizer per beat, after the hint's.
   const sizers = [...document.querySelectorAll('.caption-sizer')].slice(1);
-  const width = Number((svg.getAttribute('viewBox') ?? '').split(' ')[2]);
+  const width = Number(strip.dataset.width);
   const penX = Number(pen.getAttribute('cx'));
   const printable = Number(reveal.getAttribute('width'));
   /** @param {HTMLElement} el @param {string} key */
@@ -652,13 +652,6 @@
     const to = Math.max(0, Math.min(beats.length - 1, move(from)));
     focusNext = to;
     go(to);
-  });
-
-  // The eggs' year steps scroll to the beat. (A tear lets go with -1, which
-  // means nothing here: the scroll keeps its beat.)
-  strip.addEventListener('strip:hold', (event) => {
-    const index = /** @type {CustomEvent<number>} */ (event).detail;
-    if (!done && index >= 0) go(index);
   });
 
   // The opening (reel-intro on the root, from reel-on.js). Before the

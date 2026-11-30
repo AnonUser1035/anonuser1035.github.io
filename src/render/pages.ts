@@ -69,9 +69,7 @@ const reelStops = () =>
  *   mockups, which show the usual page.
  */
 export function home(now: Date, { reel = true } = {}): string {
-  const top =
-    `<h1 class="name column"><span class="name-ink">${esc(NAME)}</span></h1>` +
-    strip();
+  const top = `<h1 class="name column">${esc(NAME)}</h1>` + strip();
   const today = `${FOOTER}, ${dated(now)}`;
   // Signed off with a small mounted portrait beside the name and dateline.
   // In the reel the sign-off is the opening's last beat, and the dateline
