@@ -87,7 +87,9 @@
     paper.className = 'strip-torn-paper';
     paper.style.clipPath = sheetShape(line, false);
     const sheet = /** @type {SVGSVGElement} */ (svg.cloneNode(true));
-    for (const el of sheet.querySelectorAll('defs, .strip-pen, .strip-marks')) {
+    for (const el of sheet.querySelectorAll(
+      'defs, .strip-pen, .strip-marks, .strip-lift',
+    )) {
       el.remove();
     }
     // The pen's notes go with the old paper.

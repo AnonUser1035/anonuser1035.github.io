@@ -2,7 +2,7 @@
  * Lead II rhythm strip, one beat per milestone. All geometry is computed here
  * at build time; the inlined client script only moves the dot and caption.
  */
-import { HINT, MILESTONES, type Milestone } from '../data/content.ts';
+import { CUE, HINT, MILESTONES, type Milestone } from '../data/content.ts';
 import {
   BASELINE_MM,
   beats,
@@ -113,6 +113,8 @@ export function strip() {
     '<div class="caption-box column">' +
     '<p class="caption caption-current"></p>' +
     `<p class="caption caption-hint">${hintText}</p>` +
+    // The reel's cue to start (reel.js), in place of the hint.
+    `<p class="caption caption-cue">${esc(CUE)}</p>` +
     sizers +
     '</div>'
   );

@@ -49,10 +49,8 @@ describe('the easter egg', () => {
     expect(torn.querySelector('.strip-trace')?.hasAttribute('clip-path')).toBe(
       false,
     );
-    expect(
-      torn.querySelector('.strip-marker, .strip-pen, .strip-hold'),
-    ).toBeNull();
-    expect($('.strip-marker')).toBeNull();
+    expect(torn.querySelector('.strip-lift, .strip-pen')).toBeNull();
+    expect($('.strip-lift')?.getAttribute('visibility')).toBe('hidden');
     // The held beat goes with the old paper.
     expect(
       $$('.strip-hold, [id^="strip-hold-"], .strip-beat--held'),

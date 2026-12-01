@@ -134,9 +134,40 @@
   const head = document.createElementNS(NS, 'path');
   head.setAttribute('class', 'reel-head');
   ink.append(head);
-  const marker = document.createElementNS(NS, 'circle');
-  marker.setAttribute('class', 'strip-marker');
-  marker.setAttribute('r', '1');
+  // The shown beat stands out in heavier ink: a copy of the trace, clipped
+  // to the beat and to what the pen has printed (the trace's own clip).
+  // reel.js and strip.js share it.
+  const lift = (() => {
+    const found = strip.querySelector('.strip-lift');
+    if (found) return found;
+    const trace = strip.querySelector('.strip-trace');
+    const group = document.createElementNS(NS, 'g');
+    group.setAttribute('class', 'strip-lift');
+    group.setAttribute('clip-path', 'url(#strip-reveal)');
+    group.setAttribute('visibility', 'hidden');
+    const clip = document.createElementNS(NS, 'clipPath');
+    clip.id = 'strip-lift-clip';
+    const rect = document.createElementNS(NS, 'rect');
+    rect.setAttribute('y', '0');
+    rect.setAttribute('height', strip.dataset.height ?? '');
+    clip.append(rect);
+    const copy = document.createElementNS(NS, 'path');
+    copy.setAttribute('d', trace?.getAttribute('d') ?? '');
+    copy.setAttribute('clip-path', 'url(#strip-lift-clip)');
+    group.append(clip, copy);
+    trace?.after(group);
+    return group;
+  })();
+  /** @param {HTMLElement | undefined} beat The beat to lift, or none. */
+  const liftTo = (beat) => {
+    lift.setAttribute('visibility', beat ? 'visible' : 'hidden');
+    const rect = lift.querySelector('rect');
+    if (!beat || !rect) return;
+    // From its P wave to the end of its T wave, a little either side.
+    const from = Number(beat.dataset.p) - 0.4;
+    rect.setAttribute('x', String(from));
+    rect.setAttribute('width', String(Number(beat.dataset.t) + 0.4 - from));
+  };
 
   /** @type {(animation: Animation) => animation is CSSAnimation} */
   const isPrint = (animation) =>
@@ -194,21 +225,28 @@
     beats[shown]?.setAttribute('aria-selected', 'false');
     shown = index;
     const beat = beats[index];
+    liftTo(beat);
     if (!beat) {
-      marker.remove();
       current.textContent = '';
       return;
     }
     beat.setAttribute('aria-selected', 'true');
-    marker.setAttribute('cx', beat.dataset.x ?? '0');
-    marker.setAttribute('cy', strip.dataset.markerY ?? '0');
-    marks.append(marker);
     current.innerHTML = sizers[index].innerHTML;
   };
+  /**
+   * Before the first beat, once the opening has played, the caption says
+   * how to go on (reel-cue on the root).
+   */
+  const cue = () =>
+    root.classList.toggle(
+      'reel-cue',
+      selected < 0 && !done && (!opening || opening.phase === 'done'),
+    );
   /** The beat the scroll is on: it holds the caption and the tab stop. */
   const select = (/** @type {number} */ index) => {
     beats[selected]?.classList.remove('strip-beat--held');
     selected = index;
+    cue();
     const beat = beats[index];
     if (beat) {
       beat.classList.add('strip-beat--held');
@@ -744,6 +782,7 @@
     root.classList.remove('reel-intro', 'reel-intro-set');
     measure();
     pan(Math.min(headAt(scrollY), printed));
+    cue();
   };
   const roll = (/** @type {number} */ now) => {
     const o = opening;
@@ -818,5 +857,6 @@
   addEventListener('resize', measure);
   new ResizeObserver(measure).observe(view);
   print();
+  cue();
   measure();
 })();

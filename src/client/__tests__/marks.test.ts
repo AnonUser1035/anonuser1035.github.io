@@ -54,9 +54,9 @@ const numbers = (says: string) =>
   [...says.matchAll(/\d*\.?\d+/g)].map((m) => Number(m[0]));
 
 const FAMILIES = {
-  p: ['circleP', 'nameP', 'pr'],
-  qrs: ['qrs', 'nameR', 'nameAll'],
-  t: ['circleT', 'qt', 'nameT'],
+  p: ['circleP', 'nameP', 'pr', 'marchP'],
+  qrs: ['qrs', 'nameR', 'nameAll', 'circleR', 'checked'],
+  t: ['circleT', 'qt', 'nameT', 'st'],
   rhythm: ['rr', 'rate', 'rule300'],
 };
 
@@ -123,23 +123,22 @@ describe('pen marks', () => {
 
   it('write only true numbers, measured from the trace', () => {
     vi.spyOn(Math, 'random').mockImplementation(seeded(20261130));
-    // One click on two parts of every beat, a page each pair of parts, so
-    // the notes stay under the 40 the paper holds.
+    // Two clicks on one part of every beat, a page for each part, so the
+    // notes stay under the 40 the paper holds.
     const all: SVGGElement[] = [];
-    for (const parts of [
-      ['p', 'qrs'],
-      ['t', 'rhythm'],
-    ]) {
+    for (const part of ['p', 'qrs', 't', 'rhythm']) {
       loadHome();
       paper();
       timing.forEach((beatTiming, i) => {
         const wave = waves(beatTiming);
         const r = toX(beatTiming.r);
-        if (parts.includes('p')) at(i, toX(wave.pPeak), 19);
-        if (parts.includes('qrs')) at(i, r, 14);
-        if (parts.includes('t')) at(i, toX(wave.tPeak), 18);
-        // Above the peaks, before this beat's R: the interval into it.
-        if (parts.includes('rhythm')) at(i, r - 4, 3);
+        for (let k = 0; k < 2; k++) {
+          if (part === 'p') at(i, toX(wave.pPeak), 19);
+          if (part === 'qrs') at(i, r, 14);
+          if (part === 't') at(i, toX(wave.tPeak), 18);
+          // Above the peaks, before this beat's R: the interval into it.
+          if (part === 'rhythm') at(i, r - 4, 3);
+        }
       });
       all.push(...notes());
     }
@@ -184,7 +183,7 @@ describe('pen marks', () => {
         }
         default:
           // Circles and names say only the waves' names.
-          expect(says).toMatch(/^[PQRST]?( \/ [PQRST])*$/);
+          expect(says).toMatch(/^(ST|[PQRST])?( \/ [PQRST])*$/);
       }
     }
     // The rhythm speeds up: 76 at the start, 107 by now.

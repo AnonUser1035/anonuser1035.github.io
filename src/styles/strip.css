@@ -61,11 +61,13 @@
     strip-pulse 1.6s ease-in-out infinite;
 }
 
-.strip-marker {
-  fill: var(--color-marker);
-  stroke: var(--color-strip-paper);
-  stroke-width: 4px; /* half sits under the fill: a 2px ring */
-  paint-order: stroke;
+/* The shown beat (hovered, focused, held, or the reel's) in heavier ink. */
+.strip-lift path {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 
@@ -160,7 +162,7 @@
   }
 }
 
-/* The selection dot is the focus indicator. */
+/* The shown beat's heavier ink is the focus indicator. */
 .strip-beat:focus {
   outline: none;
 }

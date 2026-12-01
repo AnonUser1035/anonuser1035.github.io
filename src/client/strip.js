@@ -1,7 +1,7 @@
 // @ts-check
 /*
- * Rhythm strip selection. Hover, focus or tap shows a beat: the dot moves to
- * its R peak and the caption shows its milestone. Leaving the strip and its
+ * Rhythm strip selection. Hover, focus or tap shows a beat: it stands out
+ * in heavier ink and the caption shows its milestone. Leaving the strip and its
  * caption, tabbing past them, or tapping elsewhere brings back the hint.
  *
  * Clicking a beat (or tapping it, or Enter) holds it: the caption stays
@@ -29,7 +29,6 @@ function startStrip() {
     return;
   }
   const NS = 'http://www.w3.org/2000/svg';
-  const marks = strip.querySelector('.strip-marks');
   // The paper's width in mm, from the markup: the reel's opening films the
   // strip through its viewBox, so that isn't always the paper's.
   const width = Number(strip.dataset.width);
@@ -38,9 +37,40 @@ function startStrip() {
   ]);
   // The hint first, then one sizer per beat.
   const sizers = document.querySelectorAll('.caption-sizer');
-  const marker = document.createElementNS(NS, 'circle');
-  marker.setAttribute('class', 'strip-marker');
-  marker.setAttribute('r', '1');
+  // The shown beat stands out in heavier ink: a copy of the trace, clipped
+  // to the beat and to what the pen has printed (the trace's own clip).
+  // reel.js and strip.js share it.
+  const lift = (() => {
+    const found = strip.querySelector('.strip-lift');
+    if (found) return found;
+    const trace = strip.querySelector('.strip-trace');
+    const group = document.createElementNS(NS, 'g');
+    group.setAttribute('class', 'strip-lift');
+    group.setAttribute('clip-path', 'url(#strip-reveal)');
+    group.setAttribute('visibility', 'hidden');
+    const clip = document.createElementNS(NS, 'clipPath');
+    clip.id = 'strip-lift-clip';
+    const rect = document.createElementNS(NS, 'rect');
+    rect.setAttribute('y', '0');
+    rect.setAttribute('height', strip.dataset.height ?? '');
+    clip.append(rect);
+    const copy = document.createElementNS(NS, 'path');
+    copy.setAttribute('d', trace?.getAttribute('d') ?? '');
+    copy.setAttribute('clip-path', 'url(#strip-lift-clip)');
+    group.append(clip, copy);
+    trace?.after(group);
+    return group;
+  })();
+  /** @param {HTMLElement | undefined} beat The beat to lift, or none. */
+  const liftTo = (beat) => {
+    lift.setAttribute('visibility', beat ? 'visible' : 'hidden');
+    const rect = lift.querySelector('rect');
+    if (!beat || !rect) return;
+    // From its P wave to the end of its T wave, a little either side.
+    const from = Number(beat.dataset.p) - 0.4;
+    rect.setAttribute('x', String(from));
+    rect.setAttribute('width', String(Number(beat.dataset.t) + 0.4 - from));
+  };
   let shown = -1;
   let held = -1;
   // The reel's last beat was its own kind of held.
@@ -62,16 +92,13 @@ function startStrip() {
     beats[shown]?.setAttribute('aria-selected', 'false');
     shown = index;
     const beat = beats[index];
+    liftTo(beat);
     if (!beat) {
-      marker.remove();
       current.textContent = '';
       hint.hidden = false;
       return;
     }
     beat.setAttribute('aria-selected', 'true');
-    marker.setAttribute('cx', beat.dataset.x ?? '0');
-    marker.setAttribute('cy', strip.dataset.markerY ?? '0');
-    marks?.append(marker);
     current.innerHTML = sizers[index + 1].innerHTML;
     hint.hidden = true;
   };

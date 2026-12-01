@@ -81,12 +81,12 @@ function startMarks() {
    */
   /** @returns {Hand} */
   const hand = () => ({
-    h: rnd(2.2, 2.6), // cap height, mm
-    slant: rnd(0.12, 0.3),
-    tilt: rnd(-0.05, 0.05), // radians
-    shake: rnd(0.02, 0.04), // share of the cap height
-    speed: rnd(36, 56), // mm/s with the pen down
-    width: rnd(0.24, 0.3), // mm
+    h: rnd(2.2, 2.7), // cap height, mm
+    slant: rnd(0.06, 0.34),
+    tilt: rnd(-0.08, 0.08), // radians
+    shake: rnd(0.035, 0.065), // share of the cap height
+    speed: rnd(36, 60), // mm/s with the pen down
+    width: rnd(0.22, 0.32), // mm
   });
 
   /**
@@ -218,8 +218,22 @@ function startMarks() {
    * A figure (mm), drawn with a slightly unsteady hand.
    * @param {Note} n @param {Pt[][]} runs @param {number} [unsteady] mm
    */
-  const draw = (n, runs, unsteady = 0.1) => {
-    const drawn = shake(runs, ([x, y]) => [
+  const draw = (n, runs, unsteady = 0.14) => {
+    // Straight lines bow a little, the way a hand draws them.
+    const bowed = runs.map((run) => {
+      if (run.length !== 2) return run;
+      const [[x0, y0], [x1, y1]] = run;
+      const long = Math.hypot(x1 - x0, y1 - y0);
+      if (long < 1) return run;
+      const bow = rnd(-1, 1) * Math.min(0.3, long * 0.05);
+      /** @type {Pt} */
+      const mid = [
+        (x0 + x1) / 2 - ((y1 - y0) / long) * bow,
+        (y0 + y1) / 2 + ((x1 - x0) / long) * bow,
+      ];
+      return [run[0], mid, run[1]];
+    });
+    const drawn = shake(bowed, ([x, y]) => [
       x + rnd(-unsteady, unsteady),
       y + rnd(-unsteady, unsteady),
     ]);
@@ -246,22 +260,43 @@ function startMarks() {
     ];
     const jitter = () => rnd(-1, 1) * by.shake * h;
     let along = 0;
+    let wander = 0;
     for (const ch of str) {
-      const size = unit * rnd(0.92, 1.06);
-      const lift = rnd(-0.05, 0.05) * h;
+      const size = unit * rnd(0.88, 1.1);
+      wander += rnd(-0.05, 0.05) * h;
+      const lift = wander + rnd(-0.06, 0.06) * h;
+      const turn = rnd(-0.09, 0.09);
+      const lean = by.slant + rnd(-0.07, 0.07);
       const glyph = (GLYPHS[ch] ?? []).map(runsOf);
       const at = along;
       const moved = shake(glyph.flat(), ([gx, gy]) => {
-        const ly = (gy - 20) * size + lift + jitter();
-        return place(at + gx * size - ly * by.slant + jitter(), ly);
+        const lx = gx * size;
+        const ly = (gy - 20) * size;
+        const up = lx * Math.sin(turn) + ly * Math.cos(turn) + lift + jitter();
+        return place(
+          at + lx * Math.cos(turn) - ly * Math.sin(turn) - up * lean + jitter(),
+          up,
+        );
       });
       // Back into strokes: each stroke's runs, in order.
       let k = 0;
       for (const runs of glyph) {
-        n.strokes.push(stroke(moved.slice(k, k + runs.length), true));
+        const parts = moved.slice(k, k + runs.length);
+        const end = parts[parts.length - 1];
+        if (end.length > 1 && chance(0.3)) {
+          const [px, py] = end[end.length - 2];
+          const [ex, ey] = end[end.length - 1];
+          const long = Math.hypot(ex - px, ey - py) || 1;
+          const flick = rnd(0.05, 0.12) * h;
+          parts[parts.length - 1] = [
+            ...end,
+            [ex + ((ex - px) / long) * flick, ey + ((ey - py) / long) * flick],
+          ];
+        }
+        n.strokes.push(stroke(parts, true));
         k += runs.length;
       }
-      along += advance(ch) * unit;
+      along += (advance(ch) + rnd(-1.2, 1.2)) * unit;
     }
     // Only the p in bpm reaches below the baseline.
     const below = (str.includes('p') ? 0.25 : 0.05) * h;
@@ -273,25 +308,33 @@ function startMarks() {
           place(0, below),
           place(w, below),
         ],
-        0.35,
+        0.45,
       ),
     );
     n.says.push(str);
   };
 
   /**
-   * A loose loop around a wave: where it starts, how far round it goes and
-   * whether it closes are never the same twice.
+   * A loop around a wave: once round or not quite (loop), twice (double),
+   * with a tail flicked off the end (lasso), or bumpy like a cloud
+   * (scallop). Where it starts, its tilt and its wobble change every time.
    * @param {Note} n @param {number} cx @param {number} cy @param {number} rx @param {number} ry
+   * @param {string} style
    */
-  const loop = (n, cx, cy, rx, ry) => {
-    const turns = chance(0.25) ? rnd(0.86, 0.95) : rnd(1.05, 1.3);
+  const loop = (n, cx, cy, rx, ry, style) => {
+    let turns = chance(0.25) ? rnd(0.84, 0.95) : rnd(1.05, 1.3);
+    if (style === 'double') turns = rnd(1.75, 2.25);
+    if (style === 'lasso' || style === 'scallop') turns = rnd(1, 1.12);
     const way = chance(0.8) ? -1 : 1; // mostly anticlockwise
     const start = rnd(0, 2 * Math.PI);
-    const tilt = rnd(-0.3, 0.3);
-    const drift = rnd(-0.14, 0.14);
+    const tilt = rnd(-0.35, 0.35);
+    const drift =
+      style === 'double'
+        ? rnd(0.18, 0.32) * (chance(0.5) ? -1 : 1)
+        : rnd(-0.18, 0.18);
     const wobble = [rnd(0, 6.3), rnd(0, 6.3)];
-    const steps = Math.ceil(turns * 30);
+    const bumps = style === 'scallop' ? Math.round(rnd(6, 9)) : 0;
+    const steps = Math.ceil(turns * (bumps ? 72 : 32));
     /** @type {Pt[]} */
     const points = [];
     for (let k = 0; k <= steps; k++) {
@@ -300,8 +343,9 @@ function startMarks() {
       const r =
         1 +
         drift * u +
-        0.04 * Math.sin(2 * a + wobble[0]) +
-        0.03 * Math.sin(3 * a + wobble[1]);
+        0.06 * Math.sin(2 * a + wobble[0]) +
+        0.045 * Math.sin(3 * a + wobble[1]) +
+        (bumps ? 0.13 * Math.abs(Math.sin((bumps * a) / 2)) : 0);
       const ex = rx * r * Math.cos(a);
       const ey = ry * r * Math.sin(a);
       points.push([
@@ -309,7 +353,111 @@ function startMarks() {
         cy + ex * Math.sin(tilt) + ey * Math.cos(tilt),
       ]);
     }
-    draw(n, [points], 0.02);
+    if (style === 'lasso') {
+      const [ex, ey] = points[points.length - 1];
+      const d = Math.hypot(ex - cx, ey - cy) || 1;
+      const [ux, uy] = [(ex - cx) / d, (ey - cy) / d];
+      const long = rnd(0.9, 1.7);
+      const curl = rnd(-0.3, 0.3);
+      points.push(
+        [ex + ux * long * 0.5 - uy * curl, ey + uy * long * 0.5 + ux * curl],
+        [ex + ux * long, ey + uy * long],
+      );
+    }
+    draw(n, [points], 0.03);
+  };
+  /**
+   * A rough box: soft corners, a little crooked, closing past its start.
+   * @param {Note} n @param {number} cx @param {number} cy @param {number} rx @param {number} ry
+   */
+  const boxed = (n, cx, cy, rx, ry) => {
+    const w = rx * rnd(0.95, 1.1);
+    const h = ry * rnd(0.85, 1);
+    /** @type {Pt[]} */
+    const corners = [
+      [-w, -h],
+      [w, -h],
+      [w, h],
+      [-w, h],
+    ];
+    if (chance(0.5)) corners.reverse();
+    const first = Math.floor(Math.random() * 4);
+    const tilt = rnd(-0.12, 0.12);
+    const off = () => rnd(-0.18, 0.18);
+    /** @type {Pt[]} */
+    const points = [];
+    for (let j = 0; j < 5; j++) {
+      const [ax, ay] = corners[(first + j) % 4];
+      const [bx, by] = corners[(first + j + 1) % 4];
+      points.push([
+        ax + (bx - ax) * 0.14 + off(),
+        ay + (by - ay) * 0.14 + off(),
+      ]);
+      // The last edge only part way: past where it started.
+      const far = j < 4 ? 0.86 : rnd(0.3, 0.5);
+      points.push([ax + (bx - ax) * far + off(), ay + (by - ay) * far + off()]);
+    }
+    draw(n, [
+      points.map(([x, y]) => [
+        cx + x * Math.cos(tilt) - y * Math.sin(tilt),
+        cy + x * Math.sin(tilt) + y * Math.cos(tilt),
+      ]),
+    ]);
+  };
+  /**
+   * A wave set off between parentheses.
+   * @param {Note} n @param {number} cx @param {number} cy @param {number} rx @param {number} ry
+   */
+  const parens = (n, cx, cy, rx, ry) => {
+    for (const side of [-1, 1]) {
+      const x = cx + side * rx * rnd(0.8, 1);
+      draw(n, [
+        [
+          [x, cy - ry * rnd(0.85, 1)],
+          [x + side * rnd(0.35, 0.6) * rx, cy + rnd(-0.2, 0.2)],
+          [x, cy + ry * rnd(0.85, 1)],
+        ],
+      ]);
+    }
+  };
+  /**
+   * Something drawn around a wave, a different way each time.
+   * @param {Note} n @param {number} cx @param {number} cy @param {number} rx @param {number} ry
+   */
+  const ring = (n, cx, cy, rx, ry) => {
+    const style = pick([
+      'loop',
+      'loop',
+      'double',
+      'lasso',
+      'scallop',
+      'box',
+      'parens',
+    ]);
+    if (style === 'box') boxed(n, cx, cy, rx, ry);
+    else if (style === 'parens') parens(n, cx, cy, rx, ry);
+    else loop(n, cx, cy, rx, ry, style);
+  };
+  /**
+   * A small asterisk, as a reader marks out each P wave.
+   * @param {Note} n @param {number} x @param {number} y @param {number} size
+   */
+  const asterisk = (n, x, y, size) => {
+    const spin = rnd(0, Math.PI);
+    for (let k = 0; k < 3; k++) {
+      const a = spin + (k * Math.PI) / 3 + rnd(-0.15, 0.15);
+      const [dx, dy] = [Math.cos(a) * size, Math.sin(a) * size];
+      draw(
+        n,
+        [
+          [
+            [x - dx, y - dy],
+            [x + dx, y + dy],
+          ],
+        ],
+        0.05,
+      );
+    }
   };
   /**
    * An arrow from one point to another, slightly bowed.
@@ -481,7 +629,7 @@ function startMarks() {
       const rx = (x1 - x0) / 2 + rnd(0.6, 1);
       const ry = (BASE - top) / 2 + rnd(0.8, 1.3);
       const cy = (top + BASE) / 2 - rnd(0, 0.3);
-      loop(n, cx + rnd(-0.15, 0.15), cy, rx, ry);
+      ring(n, cx + rnd(-0.15, 0.15), cy, rx, ry);
       if (where === 'over') write(n, name, cx, cy - ry - 0.5, by);
       if (where === 'left') write(n, name, cx - rx - 0.5, cy - ry * 0.3, by, 1);
       if (where === 'right')
@@ -523,7 +671,7 @@ function startMarks() {
         const y = away > 0 ? below : above;
         const reach = bracket(n, x0, x1, y, -away);
         const x = align === 0.5 ? (x0 + x1) / 2 : align ? x1 : x0;
-        const baseline = away > 0 ? y + reach + 0.5 + by.h : y - reach - 0.5;
+        const baseline = away > 0 ? y + reach + 0.9 + by.h : y - reach - 0.9;
         write(n, says, x, baseline, by, align);
       },
     );
@@ -548,10 +696,58 @@ function startMarks() {
   const KINDS = {
     circleP: (g, _, by) => circled('P', g.pPeak, P_Y, g.p, g.pEnd, by),
     nameP: (g, _, by) => named('P', g.pPeak, P_Y, by),
+    // Marching out the P waves: a mark over this beat's and its neighbors'.
+    marchP: (_, i) =>
+      each(['asterisks', 'ticks'], (how, n) => {
+        const size = rnd(0.45, 0.65);
+        const y = P_Y - rnd(1, 1.5);
+        for (const g of geo.slice(Math.max(0, i - 1), i + 2)) {
+          const x = g.pPeak + rnd(-0.15, 0.15);
+          if (how === 'asterisks') asterisk(n, x, y + rnd(-0.2, 0.2), size);
+          else
+            draw(
+              n,
+              [
+                [
+                  [x + rnd(-0.1, 0.1), y - 0.9],
+                  [x, y + 0.2],
+                ],
+              ],
+              0.05,
+            );
+        }
+      }),
     pr: (g, _, by) =>
       measured('PR', g.p, g.on, BASE + rnd(1.3, 1.7), P_Y - rnd(0.8, 1.2), by),
     qrs: (g, _, by) =>
       measured('QRS', g.on, g.off, S_Y + rnd(1, 1.4), TOP - rnd(0.8, 1.2), by),
+    circleR: (g, _, by) =>
+      each(['tip', 'whole', 'tip R', 'whole R'], (what, n) => {
+        const tip = what.startsWith('tip');
+        const cx = tip ? g.x + rnd(-0.1, 0.2) : (g.on + g.off) / 2;
+        const cy = tip ? TOP + rnd(1.2, 1.8) : (TOP + S_Y) / 2 + rnd(-0.3, 0.3);
+        const rx = tip ? rnd(0.9, 1.3) : (g.off - g.on) / 2 + rnd(0.7, 1.1);
+        const ry = tip ? rnd(1.6, 2.4) : (S_Y - TOP) / 2 + rnd(0.6, 1);
+        ring(n, cx, cy, rx, ry);
+        if (what.endsWith('R'))
+          write(n, 'R', cx + rx + 0.5, cy - ry * 0.4, by, 0);
+      }),
+    checked: (g) =>
+      each([0, -1.4, 1.4], (side, n) => {
+        const size = rnd(0.8, 1.25);
+        const x = g.x + side;
+        const y = TOP - rnd(1, 1.6);
+        /** @type {Pt} */
+        const low = [x - 0.15 * size, y];
+        draw(
+          n,
+          [
+            [[x - 0.7 * size, y - 0.75 * size], low],
+            [low, [x + 1.1 * size, y - 1.9 * size]],
+          ],
+          0.08,
+        );
+      }),
     nameR: (g, _, by) =>
       each(['right', 'left', 'over'], (where, n) => {
         const y = TOP + by.h + rnd(0.3, 1);
@@ -577,6 +773,20 @@ function startMarks() {
     qt: (g, _, by) =>
       measured('QT', g.on, g.t, S_Y + rnd(1.1, 1.6), TOP - rnd(0.8, 1.2), by),
     nameT: (g, _, by) => named('T', g.tPeak, T_Y, by),
+    // The ST segment, from the QRS's end to the T wave.
+    st: (g, _, by) =>
+      each(['below', 'arrow'], (how, n) => {
+        const x = (g.off + g.tStart) / 2;
+        if (how === 'below') {
+          const y = BASE + rnd(1.2, 1.6);
+          const reach = bracket(n, g.off, g.tStart, y, -1);
+          write(n, 'ST', x, y + reach + 0.9 + by.h, by);
+        } else {
+          const y = T_Y - rnd(2.6, 3.4);
+          write(n, 'ST', x + rnd(0.6, 1.2), y, by, 0);
+          arrow(n, x + 0.6, y + 0.5, x, BASE - 0.5);
+        }
+      }),
     rr: (_, i, by) => {
       const [a, b] = pair(i);
       const v = sec(b.x - a.x);
@@ -593,7 +803,7 @@ function startMarks() {
           n,
           says,
           (a.x + b.x) / 2,
-          toward < 0 ? far - 0.5 : far + 0.6 + by.h,
+          toward < 0 ? far - 0.9 : far + 0.9 + by.h,
           by,
         );
       });
@@ -633,9 +843,9 @@ function startMarks() {
   };
   /** What a click on each part of a beat can mark. */
   const FAMILIES = {
-    p: ['circleP', 'nameP', 'pr'],
-    qrs: ['qrs', 'nameR', 'nameAll'],
-    t: ['circleT', 'qt', 'nameT'],
+    p: ['circleP', 'nameP', 'pr', 'marchP'],
+    qrs: ['qrs', 'nameR', 'nameAll', 'circleR', 'checked'],
+    t: ['circleT', 'qt', 'nameT', 'st'],
     rhythm: ['rr', 'rate', 'rule300'],
   };
   /** @typedef {keyof typeof FAMILIES} Family */

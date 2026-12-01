@@ -13,8 +13,21 @@
 }
 
 .reel-stops,
-.reel-on .caption-hint {
+.reel-on .caption-hint,
+.caption-cue {
   display: none;
+}
+
+/* Once the opening has played, before the first beat: how to go on. */
+.reel-cue .caption-cue {
+  display: block;
+  animation: reel-cue 0.6s ease-out backwards;
+}
+
+@keyframes reel-cue {
+  from {
+    opacity: 0;
+  }
 }
 
 /* While it prints, the scroll is the only control. */

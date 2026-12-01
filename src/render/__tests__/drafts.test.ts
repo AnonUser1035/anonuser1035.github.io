@@ -43,7 +43,6 @@ describe('the letter as it was', () => {
         'freshman',
         'sophomore',
         'junior',
-        'I play rugby for Hopkins.',
         'training as',
       ]),
     );

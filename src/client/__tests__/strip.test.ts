@@ -9,7 +9,14 @@ const geometry = buildStrip(MILESTONES.length);
 
 const live = () => document.querySelector('.caption-current');
 const hint = () => document.querySelector('.caption-hint') as HTMLElement;
-const marker = () => document.querySelector('.strip-marker');
+/** The beat in heavier ink, if one is shown. */
+const lifted = () => {
+  const lift = document.querySelector('.strip-lift');
+  return lift?.getAttribute('visibility') === 'visible' ? lift : null;
+};
+/** Where the heavier ink starts, mm. */
+const liftedFrom = () =>
+  Number(document.querySelector('.strip-lift rect')?.getAttribute('x'));
 const trace = () => document.querySelector('.strip-trace')?.getAttribute('d');
 const strip = () => document.querySelector('.strip') as HTMLElement;
 const beatButtons = () => [
@@ -45,7 +52,7 @@ describe('rhythm strip', () => {
     expect(hint().hidden).toBe(false);
     expect(hint().textContent).toContain(HINT.text);
     expect(live()?.textContent).toBe('');
-    expect(marker()).toBeNull();
+    expect(lifted()).toBeNull();
   });
 
   it.each([
@@ -60,17 +67,14 @@ describe('rhythm strip', () => {
       (el: Element) =>
         el.dispatchEvent(new MouseEvent('click', { bubbles: true })),
     ],
-  ])('moves only the dot and caption on %s', (_, act) => {
+  ])('lifts only the beat and moves the caption on %s', (_, act) => {
     const before = trace();
     beatButtons().forEach((button, i) => {
       act(button);
       expect(live()?.textContent).toBe(caption(i));
       expect(hint().hidden).toBe(true);
-      expect(Number(marker()?.getAttribute('cx'))).toBeCloseTo(
-        geometry.beats[i].x,
-        3,
-      );
-      expect(marker()?.getAttribute('cy')).toBe('7');
+      expect(lifted()).not.toBeNull();
+      expect(liftedFrom()).toBeCloseTo(Number(button.dataset.p) - 0.4, 3);
       expect(button.getAttribute('aria-selected')).toBe('true');
       expect(
         beatButtons().filter((b) => b.getAttribute('aria-selected') === 'true'),
@@ -122,11 +126,11 @@ describe('rhythm strip', () => {
 
   it('returns to the hint when the pointer leaves the strip', () => {
     pointer('pointerover', beatButtons()[3]);
-    expect(marker()).not.toBeNull();
+    expect(lifted()).not.toBeNull();
     strip().dispatchEvent(
       new PointerEvent('pointerleave', { pointerType: 'mouse' }),
     );
-    expect(marker()).toBeNull();
+    expect(lifted()).toBeNull();
     expect(hint().hidden).toBe(false);
   });
 
@@ -135,16 +139,16 @@ describe('rhythm strip', () => {
     document.body.append(after);
     const last = beatButtons().at(-1) as HTMLButtonElement;
     last.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-    expect(marker()).not.toBeNull();
+    expect(lifted()).not.toBeNull();
     last.dispatchEvent(
       new FocusEvent('focusout', { bubbles: true, relatedTarget: after }),
     );
-    expect(marker()).toBeNull();
+    expect(lifted()).toBeNull();
   });
 
   it('ignores touch pointers entering a beat, so drag-scrolling keeps the hint', () => {
     pointer('pointerover', beatButtons()[0], 'touch');
-    expect(marker()).toBeNull();
+    expect(lifted()).toBeNull();
   });
 
   it('returns to the hint on a tap outside the strip, but not a scroll', () => {
@@ -156,10 +160,10 @@ describe('rhythm strip', () => {
     pointer('pointerdown', document.body, 'touch');
     pointer('pointercancel', document.body, 'touch');
     pointer('pointerup', document.body, 'touch');
-    expect(marker()).not.toBeNull();
+    expect(lifted()).not.toBeNull();
     pointer('pointerdown', document.body, 'touch');
     pointer('pointerup', document.body, 'touch');
-    expect(marker()).toBeNull();
+    expect(lifted()).toBeNull();
     expect(location.hash).toBe('');
   });
 
@@ -168,7 +172,7 @@ describe('rhythm strip', () => {
     expect(live()?.textContent).toBe(caption(4));
     expect(location.hash).toBe('');
     strip().dispatchEvent(new CustomEvent('strip:hold', { detail: -1 }));
-    expect(marker()).toBeNull();
+    expect(lifted()).toBeNull();
   });
 
   it('keeps each beat unselectable until the pen has drawn its R peak', () => {
@@ -220,8 +224,8 @@ describe('holding a beat', () => {
     expect(live()?.textContent).toBe(caption(5));
     leave(strip(), null);
     expect(live()?.textContent).toBe(caption(2));
-    expect(Number(marker()?.getAttribute('cx'))).toBeCloseTo(
-      geometry.beats[2].x,
+    expect(liftedFrom()).toBeCloseTo(
+      Number(beatButtons()[2].dataset.p) - 0.4,
       3,
     );
     const link = live()?.querySelector('a');
@@ -247,7 +251,7 @@ describe('holding a beat', () => {
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
     );
     expect(held()).toHaveLength(0);
-    expect(marker()).toBeNull();
+    expect(lifted()).toBeNull();
     // The pen hears of each change of hold, once.
     expect(changes).toEqual([6, -1]);
   });
@@ -286,7 +290,7 @@ describe('holding a beat', () => {
     expect(live()?.textContent).toBe(caption(13));
     // Leaving the caption for the page goes back to the hint.
     leave(box(), after);
-    expect(marker()).toBeNull();
+    expect(lifted()).toBeNull();
     expect(hint().hidden).toBe(false);
     // A click in the caption keeps a held beat; one on the page lets go.
     click(beatButtons()[13]);

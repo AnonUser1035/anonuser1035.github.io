@@ -152,8 +152,9 @@ describe('the reel', () => {
     expect(label()).toBe(`${MILESTONES[3].label}.`);
     expect(beats()[3].getAttribute('aria-selected')).toBe('true');
     expect(beats()[3].tabIndex).toBe(0);
-    expect(Number($('.strip-marker').getAttribute('cx'))).toBeCloseTo(
-      geometry.beats[3].x,
+    expect($('.strip-lift').getAttribute('visibility')).toBe('visible');
+    expect(Number($('.strip-lift rect').getAttribute('x'))).toBeCloseTo(
+      Number(beats()[3].dataset.p) - 0.4,
       3,
     );
     // A third of the way on, the pen is short of the next R peak; by two
@@ -215,12 +216,11 @@ describe('the reel', () => {
       'Written in Baltimore, MD, April 2026',
     );
     expect(document.querySelector('.rev-fresh')).toBeNull();
-    // Back to May 2025: the rugby line has just become the company, dry.
+    // Back to May 2025: the company has just joined the rugby line, dry.
     scroll(6 * STEP);
     rest();
     expect(shown()).toContain(
-      // (The space between them is a margin.)
-      '[I play rugby for Hopkins.]Three of my rugby teammates',
+      'I play rugby for Hopkins. Three of my teammates and I started',
     );
     expect(shown()).not.toContain('Selected work');
     expect(shown()).not.toContain('EMT');

@@ -130,6 +130,10 @@ export const HINT = {
   phone: 'Drag back for earlier years.',
 };
 
+/** Where the caption goes, once the reel's opening has played and before
+ * the first beat. */
+export const CUE = 'Scroll to continue.';
+
 export interface SelectedWork {
   title: string;
   href: string;
@@ -178,7 +182,7 @@ const CONTACT = `The best way to reach me is [${EMAIL}](mailto:${EMAIL}). I’m 
 
 export const LETTER: LetterBlock[] = [
   'I grew up in Dallas, and I’m now a neuroscience senior at Johns Hopkins. In the [Thakor Lab](https://neuroengineering.bme.jhu.edu/), I research whether focused ultrasound can help regulate blood pressure after a spinal cord injury.',
-  'Three of my rugby teammates and I started [Neuro Safety Systems](https://neurosafetysystems.com/). We’re building wearables that can tell when a driver is getting drowsy. [Here’s how we started](https://engineering.jhu.edu/magazine/inquiring-minds/change-agents/fighting-fatigue-on-the-road/), written by Johns Hopkins Engineering.',
+  'I play rugby for Hopkins. Three of my teammates and I started [Neuro Safety Systems](https://neurosafetysystems.com/). We’re building wearables that can tell when a driver is getting drowsy. [Here’s how we started](https://engineering.jhu.edu/magazine/inquiring-minds/change-agents/fighting-fatigue-on-the-road/), written by Johns Hopkins Engineering.',
   'I’m Iranian American, and at Hopkins I helped bring back the Iranian Cultural Society. I also volunteer at Gandomak, a Farsi language school.',
   'In Baltimore County, I’m an EMT with the Arbutus Volunteer Fire Department. I’m applying to medical school because I want to care for patients and let what I learn from them shape what I study and build.',
   {
@@ -234,7 +238,7 @@ export interface Draft {
  * A milestone left out leaves the letter as it was.
  *
  * Keep the movement meaningful: change a line where it grows into
- * something (rugby into the company, the year in school), and don't add
+ * something (the year in school, one lab into the next), and don't add
  * anything only to take it out again.
  */
 export const DRAFTS: Record<string, Draft> = {
@@ -289,11 +293,11 @@ export const DRAFTS: Record<string, Draft> = {
   'neuro-safety-systems': {
     changes: [
       {
-        cut: 'I play rugby for Hopkins.',
+        after: 'I play rugby for Hopkins.',
         // The story of how it started came out later (November 2026), but
         // it belongs with the line it tells.
         write:
-          'Three of my rugby teammates and I started [Neuro Safety Systems](https://neurosafetysystems.com/). We’re building wearables that can tell when a driver is getting drowsy. [Here’s how we started](https://engineering.jhu.edu/magazine/inquiring-minds/change-agents/fighting-fatigue-on-the-road/), written by Johns Hopkins Engineering.',
+          ' Three of my teammates and I started [Neuro Safety Systems](https://neurosafetysystems.com/). We’re building wearables that can tell when a driver is getting drowsy. [Here’s how we started](https://engineering.jhu.edu/magazine/inquiring-minds/change-agents/fighting-fatigue-on-the-road/), written by Johns Hopkins Engineering.',
       },
     ],
   },
