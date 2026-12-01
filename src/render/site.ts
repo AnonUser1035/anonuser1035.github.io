@@ -26,7 +26,7 @@ export function renderSite({
   const css = styles(BASE_STYLES);
   const reload = dev ? RELOAD : '';
   // The usual page's script, without the reel, for the mockups.
-  const usualScript = scripts(['strip', 'marks', 'fidgets']);
+  const usualScript = scripts(['caption', 'strip', 'marks', 'fidgets']);
 
   return {
     'index.html': document({
@@ -35,7 +35,10 @@ export function renderSite({
       body: home(now),
       css: styles([...BASE_STYLES, 'marks', 'fidgets', 'reel', 'drafts']),
       early: scripts(['reel-on']),
-      script: [scripts(['drafts', 'reel', 'strip', 'marks', 'fidgets']), reload]
+      script: [
+        scripts(['caption', 'drafts', 'reel', 'strip', 'marks', 'fidgets']),
+        reload,
+      ]
         .join('\n')
         .trim(),
       gaId,

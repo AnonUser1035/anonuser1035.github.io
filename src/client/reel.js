@@ -223,6 +223,23 @@
   const indexOf = (target) =>
     beats.indexOf(/** @type {HTMLElement} */ (target));
 
+  const cueText = box.querySelector('.caption-cue');
+  /**
+   * Writes the caption in, a word at a time (caption.js): the shown beat's,
+   * the cue, or none. From the fold on, strip.js has it.
+   */
+  const caption = () => {
+    if (done) return;
+    const from =
+      shown >= 0
+        ? sizers[shown]
+        : root.classList.contains('reel-cue')
+          ? cueText
+          : null;
+    box.dispatchEvent(
+      new CustomEvent('caption:show', { detail: { from, pace: 'write' } }),
+    );
+  };
   /** @param {number} index Beat to show in the caption, or -1 for none. */
   const show = (index) => {
     if (index === shown) return;
@@ -230,22 +247,20 @@
     shown = index;
     const beat = beats[index];
     liftTo(beat);
-    if (!beat) {
-      current.textContent = '';
-      return;
-    }
-    beat.setAttribute('aria-selected', 'true');
-    current.innerHTML = sizers[index].innerHTML;
+    beat?.setAttribute('aria-selected', 'true');
+    caption();
   };
   /**
    * Before the first beat, once the opening has played, the caption says
    * how to go on (reel-cue on the root).
    */
-  const cue = () =>
+  const cue = () => {
     root.classList.toggle(
       'reel-cue',
       selected < 0 && !done && (!opening || opening.phase === 'done'),
     );
+    caption();
+  };
   /** The beat the scroll is on: it holds the caption and the tab stop. */
   const select = (/** @type {number} */ index) => {
     beats[selected]?.classList.remove('strip-beat--held');
@@ -720,7 +735,7 @@
   const INTRO_SPAN = 34; // mm of paper across the screen, at least
   const PULL = 1500; // ms for the paper to come back to size
   const SKIP = 400; // ms for it to come back when skipped
-  const FRAME = 3; // beats: the greeting, the contact line, the signature
+  const FRAME = 2; // beats that write: the greeting, then the contact line
   const usual = { s: 0, cx: 0, y: 0, h: Number(viewBox.split(' ')[3]) };
   let sizes = { s0: 1, s1: 1, shown: 1 };
   /** The paper's usual scale and the opening's (px/mm), and its width. */

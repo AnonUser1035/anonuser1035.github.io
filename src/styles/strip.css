@@ -190,6 +190,30 @@
   visibility: hidden;
 }
 
+/* Written a word at a time, and erased the same way (src/client/caption.js).
+   The copy being erased sits over the new caption until it's gone. */
+.caption .cw {
+  transition: opacity 0.16s ease-out;
+}
+
+.caption .cw.is-blank {
+  opacity: 0;
+}
+
+.caption-ghost {
+  pointer-events: none;
+}
+
+.caption--ink {
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption .cw {
+    transition: none;
+  }
+}
+
 .caption-label {
   font-style: normal;
   color: var(--color-navy);

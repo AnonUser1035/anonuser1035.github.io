@@ -11,7 +11,7 @@ import {
 } from '../data/content.ts';
 import { AUTHOR_KEY, TALKS, type Talk } from '../data/talks.ts';
 import { SITE_URL } from '../site.ts';
-import { datelines, draftLetter, FRAME, when } from './drafts.ts';
+import { draftLetter, SIGN_OFF, when } from './drafts.ts';
 import { esc, inline, jsonLd } from './html.ts';
 import { strip } from './strip.ts';
 
@@ -72,16 +72,15 @@ export function home(now: Date, { reel = true } = {}): string {
   const top = `<h1 class="name column">${esc(NAME)}</h1>` + strip();
   const today = `${FOOTER}, ${dated(now)}`;
   // Signed off with a small mounted portrait beside the name and dateline.
-  // In the reel the sign-off is the opening's last beat, and the dateline
-  // carries the line for every beat.
+  // In the reel the sign-off waits for the last beat, Now.
   const closing = (reel = false) =>
     (reel
-      ? `<footer class="closing column rev"${when('from', FRAME.closing)}>`
+      ? `<footer class="closing column rev"${when('from', SIGN_OFF)}>`
       : '<footer class="closing column">') +
     '<div class="sign-off">' +
     `<img class="portrait" src="/images/portrait-small.jpg" width="120" height="150" alt="Portrait of ${esc(NAME)}" loading="lazy" decoding="async">` +
     `<div><p class="signature">${esc(SIGNATURE)}</p>` +
-    `<p class="dateline"${reel ? ` data-dates="${esc(JSON.stringify(datelines(today)))}"` : ''}>${esc(today)}</p></div>` +
+    `<p class="dateline">${esc(today)}</p></div>` +
     '</div></footer>';
   if (!reel) {
     const letter =
