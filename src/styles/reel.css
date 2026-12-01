@@ -54,7 +54,8 @@
 
 /* While it prints, the scroll is the only control. */
 .reel-on .strip-beat,
-.reel-on .strip-tick {
+.reel-on .strip-tick,
+.reel-on .strip-pen-hit {
   pointer-events: none;
 }
 

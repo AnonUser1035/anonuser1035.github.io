@@ -3,14 +3,14 @@
    The only hint is a small hover response.
    ======================================== */
 
-/* Tear-off: an invisible target around the pen dot, armed once it appears;
+/* Tear-off: an invisible target over the blank paper past the pen, from
+   just before the dot to the right edge, armed once the pen appears;
    hovering gives the pen a soft halo. */
 .strip-pen-hit {
   position: absolute;
-  width: 44px;
-  height: 44px;
-  translate: -50% -50%;
-  border-radius: 50%;
+  top: 0;
+  right: 0;
+  bottom: 0;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   animation: strip-arm 0s both;

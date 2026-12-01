@@ -497,15 +497,15 @@ describe('the reel’s opening', () => {
   });
 
   it('leaves the other scripts the paper’s size, whatever it films', () => {
-    // The close-up changes the viewBox; the pen dot's target (fidgets.js)
-    // still goes by the paper.
+    // The close-up changes the viewBox; the tear-off's target (fidgets.js)
+    // still goes by the paper: from a millimeter before the pen dot.
     const strip = $('.strip');
     const { width, height } = strip.dataset;
     expect($('.strip-svg').getAttribute('viewBox')).not.toBe(
       `0 0 ${width} ${height}`,
     );
     const penX = Number($('.strip-pen').getAttribute('cx'));
-    const share = (penX / Number(width)) * 100;
+    const share = ((penX - 1) / Number(width)) * 100;
     expect(share).toBeGreaterThan(50);
     expect(share).toBeLessThan(100);
     expect($('.strip-pen-hit').style.left).toBe(`${share}%`);

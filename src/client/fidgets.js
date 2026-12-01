@@ -3,8 +3,9 @@
  * Easter egg. Nothing announces it: a soft halo on hover is the only hint.
  * It's pointer-only, so it adds no tab stop and screen readers skip it.
  *
- * - Tear-off: click the pen dot; the printout tears away, with every note
- *   written on it (marks.js), and fresh paper prints.
+ * - Tear-off: click the blank paper at the strip's right end, from just
+ *   before the pen dot; the printout tears away, with every note written
+ *   on it (marks.js), and fresh paper prints.
  */
 (() => {
   const strip = document.querySelector('.strip');
@@ -17,9 +18,9 @@
   // The paper's size in mm (the reel's opening films it through the
   // viewBox, so that can't be trusted while it plays).
   const width = Number(strip.dataset.width);
-  const height = Number(strip.dataset.height);
   const penX = Number(pen.getAttribute('cx'));
-  const penY = Number(pen.getAttribute('cy'));
+  /** mm of the trace before the pen dot that the tear target covers. */
+  const PEN_REACH = 1;
 
   /** @param {number} mm */
   const pct = (mm) => `${(mm / width) * 100}%`;
@@ -156,11 +157,12 @@
       tearing = false;
     };
   };
+  // The target: the paper the pen hasn't reached, from a millimeter
+  // before the pen dot to the strip's right edge, top to bottom.
   const penHit = document.createElement('span');
   penHit.className = 'strip-pen-hit';
   penHit.setAttribute('aria-hidden', 'true');
-  penHit.style.left = pct(penX);
-  penHit.style.top = `${(penY / height) * 100}%`;
+  penHit.style.left = pct(penX - PEN_REACH);
   penHit.style.animationDelay = pen.style.animationDelay;
   penHit.addEventListener('click', tearOff);
   strip.append(penHit);
