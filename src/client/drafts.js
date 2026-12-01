@@ -174,8 +174,28 @@
     // into view (clear of the fade), so what was just written stays too.
     const clear = Math.min(shift, FADE);
     if (top - shift >= clear && bottom - shift <= room) return shift;
-    const y = top - shift < clear ? top - FADE - 8 : bottom - room;
-    return Math.max(0, Math.round(Math.min(y, top - FADE - 8)));
+    const most = top - FADE - 8;
+    const y = Math.min(top - shift < clear ? most : bottom - room, most);
+    return Math.max(0, Math.round(onLine(y, most, base)));
+  };
+  /**
+   * Moves a cut at `y` (px down the sheet) off the middle of a line: past
+   * it if that stays within `most`, else to its top. A line cut through
+   * reads as a slice; a whole line fading reads as a fade.
+   * @param {number} y @param {number} most @param {number} base
+   */
+  const onLine = (y, most, base) => {
+    const range = document.createRange();
+    if (typeof range.getClientRects !== 'function') return y;
+    for (const block of sheet.querySelectorAll('p, li')) {
+      range.selectNodeContents(block);
+      for (const rect of range.getClientRects()) {
+        const top = rect.top - base;
+        const bottom = rect.bottom - base;
+        if (top < y && y < bottom) return bottom <= most ? bottom : top;
+      }
+    }
+    return y;
   };
   /** The pieces a beat writes or strikes. */
   const changes = (/** @type {number} */ beat) =>

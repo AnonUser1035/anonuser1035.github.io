@@ -198,9 +198,21 @@ function startStrip() {
     }
   });
 
-  // The reel hands over still showing the beat it ended on.
+  // The reel hands over still showing the beat it ended on. Once the page
+  // has settled, the caption goes back to the hint, so the strip invites a
+  // click, unless the reader has already found it.
   const handed = Number(strip.dataset.shown ?? -1);
-  if (handed >= 0) show(handed);
+  if (handed >= 0) {
+    show(handed);
+    setTimeout(() => {
+      const busy =
+        held >= 0 ||
+        strip.matches(':hover') ||
+        box.matches(':hover') ||
+        within(document.activeElement);
+      if (shown === handed && !busy) show(-1);
+    }, 1600);
+  }
 
   // Phones: the strip sits in a sideways scroller that opens on the most
   // recent beats. While the trace prints, the paper runs under a pen that

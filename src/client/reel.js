@@ -38,6 +38,9 @@
   const strip = document.querySelector('.strip');
   const box = document.querySelector('.caption-box');
   const current = document.querySelector('.caption-current');
+  // Says each beat for screen readers as the reel reaches it, while the
+  // reel runs; the usual page has no live region.
+  const say = document.querySelector('.reel-say');
   const view = document.querySelector('.reel-view');
   const scroller = strip?.parentElement;
   const svg = strip?.querySelector('.strip-svg');
@@ -48,6 +51,7 @@
   const reveal = strip?.querySelector('.strip-reveal');
   // Left off (the reader came back): the usual page, and strip.js has it.
   if (!root.classList.contains('reel-on')) return;
+  say?.setAttribute('aria-live', 'polite');
   if (
     !(strip instanceof HTMLElement) ||
     !(box instanceof HTMLElement) ||
@@ -254,6 +258,7 @@
       beat.tabIndex = 0;
     }
     show(index);
+    if (say) say.textContent = beat && !done ? sizers[index].textContent : '';
     if (!done) dispatchEvent(new CustomEvent('reel:beat', { detail: index }));
   };
   /** The letter is still writing a beat's changes (drafts.js). */
@@ -392,6 +397,7 @@
     const y = scrollY;
     const before = at(letter);
     root.classList.remove('reel-on');
+    say?.remove();
     scrollTo({ top: y - (before - at(letter)), behavior: 'auto' });
     // From here on the Back button returns to where the reader left off.
     history.scrollRestoration = 'auto';

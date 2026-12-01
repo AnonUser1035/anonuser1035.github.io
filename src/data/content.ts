@@ -131,8 +131,11 @@ export const HINT = {
 };
 
 /** Where the caption goes, once the reel's opening has played and before
- * the first beat. */
-export const CUE = 'Scroll to continue.';
+ * the first beat. Touch screens get `touch`. */
+export const CUE = {
+  text: 'Scroll to continue.',
+  touch: 'Swipe to continue.',
+};
 
 export interface SelectedWork {
   title: string;

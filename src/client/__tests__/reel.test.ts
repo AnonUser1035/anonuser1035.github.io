@@ -132,8 +132,14 @@ describe('the reel', () => {
     vi.useRealTimers();
   });
 
-  it('opens on the calibration pulse with the pen waiting and no caption', () => {
+  it('opens with the pen waiting and a cue to scroll in place of a caption', () => {
     expect(document.documentElement.classList).toContain('reel-on');
+    // The cue, with the touch screen's wording beside it for CSS to pick.
+    expect(document.documentElement.classList).toContain('reel-cue');
+    expect($('.caption-cue .cue-scroll').textContent).toBe(
+      'Scroll to continue.',
+    );
+    expect($('.caption-cue .cue-swipe').textContent).toBe('Swipe to continue.');
     // A reload starts over from the top rather than landing mid-way.
     expect(history.scrollRestoration).toBe('manual');
     expect(label()).toBe('');
@@ -150,6 +156,12 @@ describe('the reel', () => {
   it('prints each beat as the page scrolls to it and brings up its caption', () => {
     scroll(4 * STEP);
     expect(label()).toBe(`${MILESTONES[3].label}.`);
+    // The cue goes once there's a beat to read.
+    expect(document.documentElement.classList).not.toContain('reel-cue');
+    // Screen readers hear the beat the reel has reached.
+    const say = $('.reel-say');
+    expect(say.getAttribute('aria-live')).toBe('polite');
+    expect(say.textContent).toMatch(new RegExp(`^${MILESTONES[3].label}\\. `));
     expect(beats()[3].getAttribute('aria-selected')).toBe('true');
     expect(beats()[3].tabIndex).toBe(0);
     expect($('.strip-lift').getAttribute('visibility')).toBe('visible');
@@ -403,8 +415,13 @@ describe('the reel', () => {
     expect(glides).toEqual([0]);
     expect($('.reel-head')).toBeNull();
     expect(paper().currentTime).toBe(3400);
-    // strip.js has the strip, still showing the beat the reel ended on.
+    // strip.js has the strip, still showing the beat the reel ended on,
+    // until the page settles: then the hint invites a click.
     expect(label()).toBe(`${MILESTONES.at(-1)?.label}.`);
+    expect($('.reel-say')).toBeNull();
+    vi.advanceTimersByTime(1700);
+    expect(label()).toBe('');
+    expect($('.caption-hint').hidden).toBe(false);
     const strip = $('.strip');
     beats()[2].dispatchEvent(
       new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
@@ -509,8 +526,11 @@ describe('the reel’s opening', () => {
     );
     expect($('.lead').classList).not.toContain('rev-on');
     expect($('.closing').classList).not.toContain('rev-on');
+    // No cue to scroll while the opening plays.
+    expect(root.classList).not.toContain('reel-cue');
     flush();
     expect(root.classList).not.toContain('reel-intro');
+    expect(root.classList).toContain('reel-cue');
     expect(svg.getAttribute('viewBox')).toBe('0 0 250 30');
     expect($('.strip').style.height).toBe('');
     vi.advanceTimersByTime(5000);

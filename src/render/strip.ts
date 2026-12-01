@@ -114,7 +114,7 @@ export function strip() {
     '<p class="caption caption-current"></p>' +
     `<p class="caption caption-hint">${hintText}</p>` +
     // The reel's cue to start (reel.js), in place of the hint.
-    `<p class="caption caption-cue">${esc(CUE)}</p>` +
+    `<p class="caption caption-cue"><span class="cue-scroll">${esc(CUE.text)}</span><span class="cue-swipe">${esc(CUE.touch)}</span></p>` +
     sizers +
     '</div>'
   );

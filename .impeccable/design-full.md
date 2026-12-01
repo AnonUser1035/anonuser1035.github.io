@@ -12,6 +12,7 @@ colors:
   grid-minor: 'rgb(204 70 98 / 0.13)'
   grid-major: 'rgb(204 70 98 / 0.3)'
   marker: '#c1121f'
+  pen: '#1f3fa3'
   paper-dark: '#121419'
   ink-dark: '#e7e8ec'
   secondary-dark: '#c0c3ca'
@@ -22,6 +23,7 @@ colors:
   grid-minor-dark: 'rgb(236 120 140 / 0.1)'
   grid-major-dark: 'rgb(236 120 140 / 0.24)'
   marker-dark: '#f0505a'
+  pen-dark: '#86a6ff'
 typography:
   display:
     fontFamily: "Newsreader, Georgia, 'Times New Roman', serif"
@@ -92,9 +94,8 @@ components:
     textColor: '{colors.navy}'
   strip:
     backgroundColor: '{colors.strip-paper}'
-  strip-marker:
-    backgroundColor: '{colors.marker}'
-    size: '2mm'
+  pen-mark:
+    textColor: '{colors.pen}'
   caption:
     textColor: '{colors.secondary}'
     typography: '{typography.caption}'
@@ -152,12 +153,13 @@ Light by default; dark follows `prefers-color-scheme` only. All colors are token
 
 ### Accents
 
-- **Marker** (`#c1121f`, dark `#f0505a`): the selection dot and the pulsing pen at the end of the trace. The favicon's full stop is the same pen. The only other crimson is the name's fresh ink for a moment after it's clicked.
+- **Marker** (`#c1121f`, dark `#f0505a`): the pulsing pen at the end of the trace and what it has just written: the held beat's wet pen marks and the reel's fresh edits to the letter. The favicon's full stop is the same pen.
+- **Pen** (`#1f3fa3`, dark `#86a6ff`): the reader's dry pen marks on the strip, a navy bluer and brighter than the printed years so notes never read as part of the printout.
 - **Navy** (`#23406e`, dark `#a4bae6`): link hover and focus, year labels under the strip, and the date at the start of a caption.
 
 ### Named Rules
 
-**The Crimson Rule.** Crimson means "this beat" or "the pen". Never use it for text, links or decoration. The one exception is the name easter egg: clicked, the name turns crimson as if the pen had just written it, then dries back to ink.
+**The Crimson Rule.** Crimson means "the pen": the pen dot, the held beat's wet marks, and the letter's fresh edits while the reel writes them, all drying to ink or Pen navy. Never use it for links or decoration. The shown beat (hovered, focused, held, or the reel's) is marked by heavier ink, not color.
 
 **The Ink Trace Rule.** The waveform is ink in both themes. A colored trace reads as a monitor screenshot, not a printed strip.
 
@@ -246,7 +248,7 @@ Flat. No shadows, no lifted surfaces, no rounded containers. Separation comes fr
 
 - **Do** keep the strip anatomically accurate and keep `src/lib/__tests__/ecg.test.ts` passing.
 - **Do** fold related moments into one caption rather than adding a sixteenth beat.
-- **Do** keep crimson for the marker and pen, and the trace in ink.
+- **Do** keep crimson for the pen and what it has just written, dry pen marks in Pen navy, and the trace in ink.
 - **Do** set everything in Newsreader, using size, italics and Secondary for hierarchy.
 - **Do** keep captions in the reserved grid cell so selection never shifts the layout.
 - **Do** clear WCAG AA in both themes.
@@ -256,5 +258,5 @@ Flat. No shadows, no lifted surfaces, no rounded containers. Separation comes fr
 - **Don't** add navigation, buttons, cards, icons, badges, section headings, monospace type or a theme toggle.
 - **Don't** add shadows, rounded containers, gradients or tinted panels. The page is paper.
 - **Don't** use em dashes anywhere in the copy (a test enforces this).
-- **Don't** color the waveform, animate anything besides the print reveal and pen, or move the letter when a beat is selected.
+- **Don't** color the waveform, animate anything besides the pen's work (the print, the letter it writes, its marks), or move the letter when a beat is selected.
 - **Don't** let the page scroll sideways on phones; only the strip scrolls.

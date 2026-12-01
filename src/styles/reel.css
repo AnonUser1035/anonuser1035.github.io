@@ -18,10 +18,32 @@
   display: none;
 }
 
-/* Once the opening has played, before the first beat: how to go on. */
+/* Once the opening has played, before the first beat: how to go on, in
+   ink, since it's the one instruction. */
 .reel-cue .caption-cue {
   display: block;
+  color: var(--color-ink);
   animation: reel-cue 0.6s ease-out backwards;
+}
+
+.cue-swipe {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .cue-scroll {
+    display: none;
+  }
+
+  .cue-swipe {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel-cue .caption-cue {
+    animation: none;
+  }
 }
 
 @keyframes reel-cue {

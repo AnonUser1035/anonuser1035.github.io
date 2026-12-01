@@ -100,7 +100,10 @@ export function home(now: Date, { reel = true } = {}): string {
     jsonLd(person) +
     `<div class="reel"><div class="reel-view">${top}` +
     `<div class="reel-letter"><div class="reel-sheet">${letter}</div></div>` +
-    `</div>${reelStops()}</div></main>`
+    // The reel says each beat as it reaches it (reel.js, which makes this a
+    // live region while the reel runs): the caption isn't one, so the
+    // strip's beats are read once, by label.
+    `</div>${reelStops()}<p class="visually-hidden reel-say"></p></div></main>`
   );
 }
 

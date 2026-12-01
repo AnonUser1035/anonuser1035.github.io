@@ -65,7 +65,7 @@
 .strip-lift path {
   fill: none;
   stroke: var(--color-ink);
-  stroke-width: 2.5px;
+  stroke-width: 3px;
   stroke-linejoin: round;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
