@@ -6,7 +6,9 @@
  *
  * Coming back with the Back button skips the reel: the reader gets the usual
  * page where they left it, not the introduction again. A reload or a new
- * visit starts the reel from the top.
+ * visit starts the reel from the top, with its opening (reel-intro) unless
+ * the reader prefers reduced motion; it's turned on here too so the first
+ * paint already shows the paper blown up.
  */
 (() => {
   const entry = /** @type {PerformanceNavigationTiming | undefined} */ (
@@ -14,5 +16,11 @@
   );
   const back = entry?.type === 'back_forward';
   history.scrollRestoration = back ? 'auto' : 'manual';
-  if (!back) document.documentElement.classList.add('reel-on');
+  if (back) return;
+  const root = document.documentElement;
+  root.classList.add('reel-on');
+  // The opening plays every time, unless the reader prefers reduced motion.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    root.classList.add('reel-intro');
+  }
 })();

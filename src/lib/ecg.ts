@@ -7,10 +7,13 @@
  * positions.
  *
  * The waveform is a sum of simple components per beat (P, q, R, s, T) with
- * exactly isoelectric PR, ST and TP segments. The drawn trace adds a faint,
- * fixed recording noise between beats; it is zero on the calibration pulse
- * and near every QRS, so peaks and intervals are untouched. See the expected
- * measurements in `src/lib/__tests__/ecg.test.ts`.
+ * exactly isoelectric PR, ST and TP segments. The signal runs on from three
+ * beats before the strip starts (the lead-in, which the reel's opening
+ * prints), so the strip opens on the tail of the last one's T wave, like a
+ * strip cut from a longer recording. The drawn trace adds a faint, fixed
+ * recording noise between beats; it is zero near every QRS, so peaks and
+ * intervals are untouched. See the expected measurements in
+ * `src/lib/__tests__/ecg.test.ts`.
  */
 
 // Paper and scale
@@ -20,11 +23,6 @@ export const STRIP_SECONDS = 10;
 export const STRIP_WIDTH_MM = STRIP_SECONDS * MM_PER_SECOND; // 250
 export const STRIP_HEIGHT_MM = 30;
 export const BASELINE_MM = 20;
-
-// Calibration pulse: 1 mV for 200 ms
-export const CAL_START = 0.2;
-export const CAL_END = 0.4;
-export const CAL_MV = 1;
 
 // Rhythm: sinus, accelerating along a logistic curve
 const FIRST_R = 0.85;
@@ -47,6 +45,8 @@ const QRS_ONSET = -0.035;
 const Q = { mu: -0.024, sigma: 0.006, mv: -0.14 };
 const R = { mu: 0, sigma: 0.0085, mv: 1.3 };
 const S = { mu: 0.026, sigma: 0.0075, mv: -0.22 };
+/** The QRS ends where the S wave is back within 0.01 mV of the baseline. */
+const QRS_OFFSET = S.mu + 2.5 * S.sigma;
 /** Gaussians are applied within this many sigmas of their center, 0 beyond. */
 const GAUSS_CUTOFF = 6;
 
@@ -72,10 +72,15 @@ const NOISE_MV = 0.009; // standard deviation
 const NOISE_LIMIT_MV = 0.03;
 const NOISE_CORRELATION = 0.5;
 const NOISE_SEED = 20261126;
-const NOISE_START = 0.45; // after the calibration pulse
-const NOISE_FADE_IN = 0.1;
+const NOISE_START = 0; // fading in from where the strip starts
+const NOISE_FADE_IN = 0.6; // slowly, so the blown-up start of the strip stays clean
 const NOISE_QUIET = 0.035; // seconds either side of an R peak with no noise
 const NOISE_FADE = 0.035;
+
+// The lead-in: beats before the strip starts, at its first beats' pace.
+const LEAD_IN_BEATS = 3;
+/** Seconds of flat line before the lead-in's first P wave. */
+const LEAD_IN_FLAT = 0.35;
 
 /** Hit area padding before the first P wave, in seconds. */
 const FIRST_HIT_LEAD = 0.1;
@@ -122,6 +127,12 @@ function sumRR(intervals: number, center: number): number {
  * strip at 10 seconds and the final T wave before the end of the trace.
  */
 export function rrIntervals(count: number): number[] {
+  const center = rrCenter(count);
+  return Array.from({ length: count - 1 }, (_, k) => logisticRR(k + 1, center));
+}
+
+/** The midpoint of the rhythm's curve for a strip of `count` beats. */
+function rrCenter(count: number): number {
   if (!Number.isInteger(count) || count < 2) {
     throw new Error(`Rhythm strip needs at least 2 beats, got ${count}.`);
   }
@@ -148,8 +159,7 @@ export function rrIntervals(count: number): number[] {
       else hi = center;
     }
   }
-
-  return Array.from({ length: intervals }, (_, k) => logisticRR(k + 1, center));
+  return center;
 }
 
 function tWindow(rr: number): { start: number; end: number; duration: number } {
@@ -196,6 +206,34 @@ function gaussian(
   return Math.abs(z) > GAUSS_CUTOFF ? 0 : mv * Math.exp(-0.5 * z * z);
 }
 
+/** Where a beat's waves are, in seconds, for the pen's marks. */
+export interface Waves {
+  pPeak: number;
+  pEnd: number;
+  qrsOnset: number;
+  qrsOffset: number;
+  tStart: number;
+  tPeak: number;
+}
+
+/**
+ * The landmarks a reader marks on a beat: the P wave's peak and end, the
+ * QRS's onset and end, and the T wave's start and peak (its P onset and T
+ * end are `pStart` and `tEnd`). PR is 0.16 s, QRS 0.08 s, and QT is
+ * 0.38 s times the square root of the beat's RR.
+ */
+export function waves(beat: Beat): Waves {
+  const t = tWindow(beat.rr);
+  return {
+    pPeak: beat.r + P_START + P_DURATION / 2,
+    pEnd: beat.r + P_START + P_DURATION,
+    qrsOnset: beat.r + QRS_ONSET,
+    qrsOffset: beat.r + QRS_OFFSET,
+    tStart: beat.r + t.start,
+    tPeak: beat.r + t.start + T_MODE * t.duration,
+  };
+}
+
 /** Voltage (mV) of one beat at time d relative to its R peak. */
 export function beatVoltage(d: number, rr: number): number {
   let v = 0;
@@ -214,10 +252,36 @@ export function beatVoltage(d: number, rr: number): number {
   return v;
 }
 
-/** Voltage (mV) of the whole strip at time t, calibration pulse included. */
+/**
+ * The beats before the strip starts: its rhythm's curve run backwards, so
+ * they're a little slower, about 57 to 67 bpm. The reel's opening prints
+ * them, and the strip opens just after the last one's R peak, on its T wave.
+ */
+export function leadIn(strip: readonly Beat[]): Beat[] {
+  const center = rrCenter(strip.length);
+  const lead: Beat[] = [];
+  let r = strip[0].r;
+  for (let k = 0; k < LEAD_IN_BEATS; k += 1) {
+    r -= logisticRR(-k, center); // the interval before the next beat
+    const rr = logisticRR(-k - 1, center); // and the one before this
+    lead.unshift({
+      r,
+      rr,
+      pStart: r + P_START,
+      tEnd: r + tWindow(rr).end,
+      hitStart: r,
+      hitEnd: r,
+    });
+  }
+  return lead;
+}
+
+/** Voltage (mV) at time t: the strip's beats, and the lead-in's. */
 export function voltage(t: number, strip: readonly Beat[]): number {
-  let v = t >= CAL_START && t < CAL_END ? CAL_MV : 0;
-  for (const beat of strip) v += beatVoltage(t - beat.r, beat.rr);
+  let v = 0;
+  for (const beat of [...leadIn(strip), ...strip]) {
+    v += beatVoltage(t - beat.r, beat.rr);
+  }
   return v;
 }
 
@@ -251,8 +315,8 @@ const smoothstep = (x: number): number =>
   x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 
 /**
- * Recording noise (mV) at time t: zero on the calibration pulse and within
- * 35 ms of every R peak, fading in over the next 35 ms.
+ * Recording noise (mV) at time t: fading in over the strip's first 600 ms,
+ * and zero within 35 ms of every R peak, fading in over the next 35 ms.
  */
 export function noise(t: number, strip: readonly Beat[]): number {
   let envelope = smoothstep((t - NOISE_START) / NOISE_FADE_IN);
@@ -268,9 +332,9 @@ export function noise(t: number, strip: readonly Beat[]): number {
 }
 
 /**
- * Sample the trace from 0 to TRACE_END: every 2 ms, every 0.5 ms within 50 ms
- * of each R peak, and exact vertical edges on the calibration pulse. Pass
- * `noisy` for the drawn trace; measurements use the clean waveform.
+ * Sample the trace from 0 to TRACE_END: every 2 ms, and every 0.5 ms within
+ * 50 ms of each R peak. Pass `noisy` for the drawn trace; measurements use
+ * the clean waveform.
  */
 export function sampleTrace(
   strip: readonly Beat[],
@@ -287,24 +351,11 @@ export function sampleTrace(
     for (let k = -fine; k <= fine; k += 1) times.push(r + k * FINE_STEP);
   }
 
-  const edges = [CAL_START, CAL_END];
-  const sorted = times
+  return times
     .filter((t) => t >= 0 && t <= TRACE_END)
-    .filter((t) => edges.every((e) => Math.abs(t - e) > 1e-9))
     .sort((a, b) => a - b)
-    .filter((t, i, all) => i === 0 || t - all[i - 1] > 1e-9);
-
-  const samples: Sample[] = [];
-  let edge = 0;
-  for (const t of sorted) {
-    while (edge < edges.length && edges[edge] < t) {
-      const e = edges[edge];
-      samples.push([e, at(e - 1e-9)], [e, at(e)]);
-      edge += 1;
-    }
-    samples.push([t, at(t)]);
-  }
-  return samples;
+    .filter((t, k, all) => k === 0 || t - all[k - 1] > 1e-9)
+    .map((t): Sample => [t, at(t)]);
 }
 
 type Point = [x: number, y: number];
@@ -375,16 +426,16 @@ function pair(dx: number, dy: number): string {
  */
 export function tracePath(strip: readonly Beat[]): string {
   const samples = sampleTrace(strip, { noisy: true });
-  const points: Point[] = samples.map(([t, v]) => [toX(t), toY(v)]);
-
   const keep = new Set<number>();
   samples.forEach(([t], k) => {
     if (strip.some((beat) => Math.abs(t - beat.r) < 1e-9)) keep.add(k);
-    if (Math.abs(t - CAL_START) < 1e-9 || Math.abs(t - CAL_END) < 1e-9) {
-      keep.add(k);
-    }
   });
+  return pathData(samples, keep);
+}
 
+/** Samples as compact relative path data, keeping the flagged points. */
+function pathData(samples: readonly Sample[], keep: Set<number>): string {
+  const points: Point[] = samples.map(([t, v]) => [toX(t), toY(v)]);
   const rounded = simplify(points, SIMPLIFY_MM, keep).map(
     ([x, y]) => [Math.round(x * 1000), Math.round(y * 1000)] as Point,
   );
@@ -399,21 +450,68 @@ export function tracePath(strip: readonly Beat[]): string {
   return path;
 }
 
-/** Grid lines: minor every 1 mm, major every 5 mm, as two path strings. */
-export function gridPaths(): { minor: string; major: string } {
+/**
+ * Grid lines: minor every 1 mm, major every 5 mm, as two path strings,
+ * from `from` to `to` mm along the paper (the strip by default).
+ */
+export function gridPaths(
+  from = 0,
+  to = STRIP_WIDTH_MM,
+): { minor: string; major: string } {
   let minor = '';
   let major = '';
-  for (let x = 0; x <= STRIP_WIDTH_MM; x += 1) {
+  for (let x = from; x <= to; x += 1) {
     const line = `M${x} 0V${STRIP_HEIGHT_MM}`;
     if (x % 5 === 0) major += line;
     else minor += line;
   }
   for (let y = 0; y <= STRIP_HEIGHT_MM; y += 1) {
-    const line = `M0 ${y}H${STRIP_WIDTH_MM}`;
+    const line = `M${from} ${y}H${to}`;
     if (y % 5 === 0) major += line;
     else minor += line;
   }
   return { minor, major };
+}
+
+export interface IntroGeometry {
+  /** The lead-in, clean (it's seen blown up), up to where the strip starts. */
+  trace: string;
+  /** The paper under them, up to where the strip's own grid starts. */
+  grid: { minor: string; major: string };
+  /** Where the pen starts and the R peaks, in mm (negative). */
+  start: number;
+  peaks: number[];
+}
+
+/** The lead-in as the reel's opening prints it, before the strip starts. */
+export function buildIntro(count: number): IntroGeometry {
+  const strip = beats(count);
+  const intro = leadIn(strip);
+  const from = intro[0].pStart - LEAD_IN_FLAT;
+  const times: number[] = [];
+  const coarse = Math.round(-from / COARSE_STEP);
+  for (let k = 0; k <= coarse; k += 1) times.push(from + k * COARSE_STEP);
+  times.push(0); // ending exactly where the strip's trace begins
+  const fine = Math.round(FINE_WINDOW / FINE_STEP);
+  for (const { r } of intro) {
+    for (let k = -fine; k <= fine; k += 1) times.push(r + k * FINE_STEP);
+  }
+  const samples = times
+    .filter((t) => t >= from && t <= 0)
+    .sort((a, b) => a - b)
+    .filter((t, k, all) => k === 0 || t - all[k - 1] > 1e-9)
+    .map((t): Sample => [t, voltage(t, strip)]);
+  const keep = new Set<number>();
+  samples.forEach(([t], k) => {
+    if (intro.some((beat) => Math.abs(t - beat.r) < 1e-9)) keep.add(k);
+  });
+  const start = toX(from);
+  return {
+    trace: pathData(samples, keep),
+    grid: gridPaths(Math.floor(start) - 5, 0),
+    start,
+    peaks: intro.map((beat) => toX(beat.r)),
+  };
 }
 
 export interface StripGeometry {
@@ -428,6 +526,19 @@ export interface StripGeometry {
     hitStart: number;
     hitEnd: number;
   }>;
+}
+
+/**
+ * How high the P and T waves peak and how low Q and S dip, in mm on the
+ * paper (the same for every beat).
+ */
+export function waveHeights(): { p: number; t: number; q: number; s: number } {
+  return {
+    p: toY(P_MV),
+    t: toY(T_MV),
+    q: toY(beatVoltage(Q.mu, 1)),
+    s: toY(beatVoltage(S.mu, 1)),
+  };
 }
 
 /** Everything the strip component needs, computed once at build time. */

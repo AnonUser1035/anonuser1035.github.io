@@ -1,18 +1,11 @@
 // @ts-check
 /*
- * Easter eggs. Nothing announces them: a pointer cursor or a small hover
- * response is the only hint. They're pointer-only, so they add no tab stops
- * and screen readers skip them.
+ * Easter egg. Nothing announces it: a soft halo on hover is the only hint.
+ * It's pointer-only, so it adds no tab stop and screen readers skip it.
  *
- * - Ping: click the selection dot and a ring leaves it as the beat is held.
- *   (Holding a beat, and its crimson retrace, live in strip.js.)
- * - Gain: drag the calibration pulse up or down to change the gain.
- * - Tear-off: click the pen dot; the printout tears away and fresh paper
- *   prints.
- * - Re-ink: click the signature or the line under it; both write again.
- * - Fresh ink: click the name; it turns the pen's crimson and dries back to
- *   ink while the printout tears off.
- * - Year steps: click a printed year to step through that year's milestones.
+ * - Tear-off: click the blank paper at the strip's right end, from just
+ *   before the pen dot; the printout tears away, with every note written
+ *   on it (marks.js), and fresh paper prints.
  */
 (() => {
   const strip = document.querySelector('.strip');
@@ -21,136 +14,19 @@
     return;
   }
 
-  const NS = 'http://www.w3.org/2000/svg';
-  const STANDARD_GAIN = 10; // mm/mV
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const ink = /** @type {SVGGElement} */ (svg.querySelector('.strip-ink'));
   const pen = /** @type {SVGCircleElement} */ (svg.querySelector('.strip-pen'));
-  const marks = /** @type {SVGGElement} */ (svg.querySelector('.strip-marks'));
-  const speed = /** @type {HTMLElement} */ (
-    strip.querySelector('.strip-print--speed')
-  );
-  const beats = /** @type {HTMLElement[]} */ ([
-    ...strip.querySelectorAll('.strip-beat'),
-  ]);
-  const [, , width, height] = (svg.getAttribute('viewBox') ?? '')
-    .split(' ')
-    .map(Number);
+  // The paper's size in mm (the reel's opening films it through the
+  // viewBox, so that can't be trusted while it plays).
+  const width = Number(strip.dataset.width);
   const penX = Number(pen.getAttribute('cx'));
-  const penY = Number(pen.getAttribute('cy'));
-  const baseline = Number(strip.dataset.baseline);
-  const markerY = Number(strip.dataset.markerY);
+  /** mm of the trace before the pen dot that the tear target covers. */
+  const PEN_REACH = 1;
 
   /** @param {number} mm */
   const pct = (mm) => `${(mm / width) * 100}%`;
-  /** @param {HTMLElement} beat @param {string} key */
-  const mm = (beat, key) => Number(beat.dataset[key]);
-  /** @param {Element} el */
-  const armed = (el) => getComputedStyle(el).visibility === 'visible';
   /** @param {number} index Beat to hold, or -1 to let go. */
   const hold = (index) =>
     strip.dispatchEvent(new CustomEvent('strip:hold', { detail: index }));
-  /**
-   * @param {string} tag
-   * @param {Record<string, string | number>} attrs
-   */
-  const draw = (tag, attrs) => {
-    const el = document.createElementNS(NS, tag);
-    for (const [key, value] of Object.entries(attrs)) {
-      el.setAttribute(key, String(value));
-    }
-    return el;
-  };
-  /** @param {string} className */
-  const overlay = (className) => {
-    const el = document.createElement('span');
-    el.className = className;
-    el.setAttribute('aria-hidden', 'true');
-    strip.append(el);
-    return el;
-  };
-
-  // Ping. Whether the press landed on the dot is decided on pointerdown,
-  // before a tap moves the dot to the tapped beat.
-  let onDot = false;
-  strip.addEventListener('pointerdown', (event) => {
-    const dot = marks.querySelector('.strip-marker');
-    const box = dot?.getBoundingClientRect();
-    const reach = event.pointerType === 'touch' ? 24 : 12;
-    onDot =
-      !!box &&
-      Math.hypot(
-        event.clientX - (box.left + box.width / 2),
-        event.clientY - (box.top + box.height / 2),
-      ) <= reach;
-  });
-
-  /** @param {number} index */
-  const ping = (index) => {
-    const ring = draw('circle', {
-      class: 'strip-ping',
-      cx: mm(beats[index], 'x'),
-      cy: markerY,
-      r: 1,
-    });
-    marks.prepend(ring);
-    ring.animate(
-      [
-        { transform: 'scale(1)', opacity: 0.9 },
-        { transform: 'scale(4.5)', opacity: 0 },
-      ],
-      { duration: 750, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)' },
-    ).onfinish = () => ring.remove();
-  };
-
-  strip.addEventListener('click', (event) => {
-    const index = beats.indexOf(/** @type {HTMLElement} */ (event.target));
-    // detail is 0 for keyboard clicks: the eggs are pointer-only. strip.js
-    // has already held or let go of the beat.
-    const pinned = beats[index]?.classList.contains('strip-beat--held');
-    if (index < 0 || event.detail === 0 || reduced.matches) return;
-    if (onDot && pinned) ping(index);
-    onDot = false;
-  });
-
-  // Gain: the calibration pulse is a handle. Its top follows the pointer,
-  // in half-millimeter steps from 2.5 to 14 mm/mV (the tallest R wave still
-  // fits on the paper), and 10 mm/mV is where it rests.
-  const cal = overlay('strip-cal');
-  cal.style.width = beats[0]?.style.left ?? '0';
-  ink.style.transformOrigin = `0 ${baseline}px`;
-  strip.style.setProperty('--marks-rise', `${baseline - markerY}px`);
-  strip.style.setProperty('--pen-rise', `${baseline - penY}px`);
-  let gain = STANDARD_GAIN;
-  /** @param {number} value mm/mV */
-  const setGain = (value) => {
-    const stepped = Math.round(Math.min(14, Math.max(2.5, value)) * 2) / 2;
-    if (stepped === gain) return;
-    gain = stepped;
-    strip.style.setProperty('--gain', String(gain / STANDARD_GAIN));
-    speed.textContent = `25 mm/s · ${gain} mm/mV`;
-  };
-  cal.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    try {
-      cal.setPointerCapture(event.pointerId); // keep the drag past the handle
-    } catch {}
-    const mmPerPx = width / strip.getBoundingClientRect().width;
-    const startY = event.clientY;
-    const startGain = gain;
-    /** @param {PointerEvent} move */
-    const drag = (move) =>
-      setGain(startGain + (startY - move.clientY) * mmPerPx);
-    const stop = () => {
-      cal.removeEventListener('pointermove', drag);
-      cal.removeEventListener('pointerup', stop);
-      cal.removeEventListener('pointercancel', stop);
-    };
-    cal.addEventListener('pointermove', drag);
-    cal.addEventListener('pointerup', stop);
-    cal.addEventListener('pointercancel', stop);
-  });
 
   // Tear-off. A copy of the printout, cut along a ragged line just past the
   // pen, tears from the bottom up in a few catches (still held at the top),
@@ -196,12 +72,6 @@
     if (prints.length === 0) return; // reduced motion: nothing prints
 
     hold(-1);
-    // The held beat's mark goes with the old paper, not fading on the new.
-    for (const el of svg.querySelectorAll(
-      '.strip-ping, .strip-hold, [id^="strip-hold-"]',
-    )) {
-      el.remove();
-    }
     tearing = true;
     const box = strip.getBoundingClientRect();
     const tearX = ((penX + 2.5) / width) * box.width;
@@ -219,10 +89,12 @@
     paper.style.clipPath = sheetShape(line, false);
     const sheet = /** @type {SVGSVGElement} */ (svg.cloneNode(true));
     for (const el of sheet.querySelectorAll(
-      'defs, .strip-pen, .strip-marks, .strip-hold',
+      'defs, .strip-pen, .strip-marks, .strip-lift',
     )) {
       el.remove();
     }
+    // The pen's notes go with the old paper.
+    svg.querySelector('.strip-notes')?.remove();
     sheet.querySelector('.strip-trace')?.removeAttribute('clip-path');
     const labels = strip.querySelectorAll('.strip-print--lead, .strip-tick');
     paper.append(sheet, ...[...labels].map((el) => el.cloneNode(true)));
@@ -285,66 +157,13 @@
       tearing = false;
     };
   };
-  const penHit = overlay('strip-pen-hit');
-  penHit.style.left = pct(penX);
-  penHit.style.top = `${(penY / height) * 100}%`;
+  // The target: the paper the pen hasn't reached, from a millimeter
+  // before the pen dot to the strip's right edge, top to bottom.
+  const penHit = document.createElement('span');
+  penHit.className = 'strip-pen-hit';
+  penHit.setAttribute('aria-hidden', 'true');
+  penHit.style.left = pct(penX - PEN_REACH);
   penHit.style.animationDelay = pen.style.animationDelay;
   penHit.addEventListener('click', tearOff);
-
-  // Re-ink: the signature writes itself again, then the line under it.
-  const lines = [
-    document.querySelector('.signature'),
-    document.querySelector('.dateline'),
-  ].filter((el) => el instanceof HTMLElement);
-  const reink = () => {
-    if (reduced.matches) return;
-    for (const line of lines) {
-      line.classList.remove('is-inking');
-      void line.offsetWidth;
-      line.classList.add('is-inking');
-    }
-  };
-  for (const line of lines) {
-    line.addEventListener('click', reink);
-    line.addEventListener('animationend', () => {
-      line.classList.remove('is-inking');
-    });
-  }
-
-  // Fresh ink: the name takes the pen's crimson and dries back to ink, and
-  // the printout tears off once the pen has finished printing.
-  const name = document.querySelector('.name-ink');
-  if (name instanceof HTMLElement) {
-    name.addEventListener('click', () => {
-      if (reduced.matches) return;
-      name.classList.remove('is-fresh');
-      void name.offsetWidth;
-      name.classList.add('is-fresh');
-      if (armed(penHit)) tearOff();
-    });
-    name.addEventListener('animationend', () => {
-      name.classList.remove('is-fresh');
-    });
-  }
-
-  // Year steps: a printed year holds that year's first milestone, and each
-  // click after steps to the next one.
-  for (const tick of strip.querySelectorAll('.strip-tick')) {
-    tick.addEventListener('click', () => {
-      const year = (tick.textContent ?? '').toLowerCase();
-      const group = beats.flatMap((beat, i) =>
-        (beat.getAttribute('aria-label') ?? '')
-          .split(':')[0]
-          .toLowerCase()
-          .endsWith(year) && armed(beat)
-          ? [i]
-          : [],
-      );
-      if (group.length === 0) return;
-      const current = beats.findIndex(
-        (beat) => beat.getAttribute('aria-selected') === 'true',
-      );
-      hold(group[(group.indexOf(current) + 1) % group.length]);
-    });
-  }
+  strip.append(penHit);
 })();

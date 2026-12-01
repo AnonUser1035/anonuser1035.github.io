@@ -12,6 +12,7 @@ colors:
   grid-minor: 'rgb(204 70 98 / 0.13)'
   grid-major: 'rgb(204 70 98 / 0.3)'
   marker: '#c1121f'
+  pen: '#1f3fa3'
   paper-dark: '#121419'
   ink-dark: '#e7e8ec'
   secondary-dark: '#c0c3ca'
@@ -22,6 +23,7 @@ colors:
   grid-minor-dark: 'rgb(236 120 140 / 0.1)'
   grid-major-dark: 'rgb(236 120 140 / 0.24)'
   marker-dark: '#f0505a'
+  pen-dark: '#86a6ff'
 typography:
   display:
     fontFamily: "Newsreader, Georgia, 'Times New Roman', serif"
@@ -92,9 +94,8 @@ components:
     textColor: '{colors.navy}'
   strip:
     backgroundColor: '{colors.strip-paper}'
-  strip-marker:
-    backgroundColor: '{colors.marker}'
-    size: '2mm'
+  pen-mark:
+    textColor: '{colors.pen}'
   caption:
     textColor: '{colors.secondary}'
     typography: '{typography.caption}'
@@ -127,7 +128,7 @@ Radius: none 0px, focus 2px
 North Star: "A letter on ECG letterhead"
 Rules:
 
-- The Crimson Rule. Crimson means "this beat" or "the pen" (including the name's fresh ink when clicked).
+- The Crimson Rule. Crimson means "the pen": the pen dot, the held beat's wet pen marks, and the letter's fresh edits in the reel. The shown beat is marked by heavier ink, not color.
 - The Ink Trace Rule. The waveform is ink in both themes.
 - The One Family Rule. Hierarchy comes from size, italics and color within Newsreader.
 - The No Headings Rule. The letter has no section headings.
@@ -135,13 +136,13 @@ Rules:
 - Don't add navigation, buttons, cards, icons, badges, section headings, monospace type or a theme toggle.
 - Don't add shadows, rounded containers, gradients or tinted panels.
 - Don't use em dashes anywhere in the copy (a test enforces this).
-- Don't color the waveform, animate anything besides the print reveal and pen, or move the letter when a beat is selected.
+- Don't color the waveform, animate anything besides the pen's work (the print, the letter it writes, its marks), or move the letter when a beat is selected.
 - Don't let the page scroll sideways on phones; only the strip scrolls.
 - Don't add breakpoints that make sizes jump; ease them between 480px and 1024px.
   Do:
 - Do keep the strip anatomically accurate and keep `src/lib/__tests__/ecg.test.ts` passing.
 - Do fold related moments into one caption rather than adding a sixteenth beat.
-- Do keep crimson for the marker and pen, and the trace in ink.
+- Do keep crimson for the pen and what it has just written, dry pen marks in Pen navy, and the trace in ink.
 - Do set everything in Newsreader, using size, italics and Secondary for hierarchy.
 - Do keep captions in the reserved grid cell so selection never shifts the layout.
 - Do clear WCAG AA in both themes.

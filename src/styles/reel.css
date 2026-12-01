@@ -13,13 +13,49 @@
 }
 
 .reel-stops,
-.reel-on .caption-hint {
+.reel-on .caption-hint,
+.caption-cue {
   display: none;
+}
+
+/* Once the opening has played, before the first beat: how to go on, in
+   ink, since it's the one instruction. */
+.reel-cue .caption-cue {
+  display: block;
+  color: var(--color-ink);
+  animation: reel-cue 0.6s ease-out backwards;
+}
+
+.cue-swipe {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .cue-scroll {
+    display: none;
+  }
+
+  .cue-swipe {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel-cue .caption-cue {
+    animation: none;
+  }
+}
+
+@keyframes reel-cue {
+  from {
+    opacity: 0;
+  }
 }
 
 /* While it prints, the scroll is the only control. */
 .reel-on .strip-beat,
-.reel-on .strip-tick {
+.reel-on .strip-tick,
+.reel-on .strip-pen-hit {
   pointer-events: none;
 }
 
@@ -27,14 +63,26 @@
   padding-top: 0;
 }
 
+/* The letter grows and shrinks under the pinned view as the reel writes
+   it; the scroll mustn't chase it. A finger moves the reel a beat per
+   swipe (reel.js), so the browser doesn't pan it, though it still zooms. */
+.reel-on {
+  overflow-anchor: none;
+  touch-action: pinch-zoom;
+}
+
 .reel-on .reel {
   position: relative;
 }
 
 /* page.css's top spacing moves in here, so the pinned view never moves. */
+/* The view holds the letter too (src/client/drafts.js). At least a screen
+   tall, so the last stop can always be reached, however short the letter
+   is so far. */
 .reel-on .reel-view {
   position: sticky;
   top: 0;
+  min-height: 100lvh;
   padding-top: clamp(7vh, calc(7vh + (100vw - 480px) * 0.0662), 11vh);
 }
 
@@ -64,5 +112,29 @@
 @media (max-width: 759.98px) {
   .reel-on .strip-scroller {
     overflow-x: hidden;
+  }
+}
+
+/* The opening: before the timeline, the paper is blown up while the pen
+   prints three beats, then comes back to size. The script sets the exact
+   height and the band of paper shown; this is near enough for the first
+   paint, which waits for it (reel-intro-set) to show the paper's drawing. */
+.reel-intro .strip {
+  aspect-ratio: auto;
+  height: min(42vh, 58.8vw);
+}
+
+.reel-intro:not(.reel-intro-set) .strip-svg {
+  visibility: hidden;
+}
+
+/* The ink thickens with the paper, more slowly than the paper grows. */
+.reel-intro .strip-trace {
+  stroke-width: calc(1.4px * var(--ink, 1));
+}
+
+@media (max-width: 759.98px) {
+  .reel-intro .strip {
+    min-width: 0;
   }
 }

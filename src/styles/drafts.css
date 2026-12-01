@@ -1,0 +1,160 @@
+/* ========================================
+   THE LETTER AS IT WAS (see src/client/drafts.js)
+   The page carries every version of the letter. Without the reel only
+   today's shows: whatever was struck along the way is hidden. In the reel
+   the script shows the letter as it read at the beat the pen is on, on a
+   sheet that slides up under the caption to bring a change into view.
+   ======================================== */
+
+@property --fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+html:not(.reel-on) .rev[data-until] {
+  display: none;
+}
+
+/* Before the script runs, the letter as it was before the first beat. */
+.reel-on .rev:not(.rev-on) {
+  display: none;
+}
+
+/* The wider break after the selected work waits for the list. */
+.reel-on .letter > .selected-work:not(.rev-on) + * {
+  margin-top: 1em;
+}
+
+/* The sheet slides up inside the frame, fading out just under the caption.
+   At rest (--fade 0) the mask is solid and changes nothing. */
+.reel-on .reel-letter {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade));
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade));
+  transition: --fade 0.65s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.reel-on .reel-sheet {
+  transition: transform 0.65s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+/* Written: the pen's crimson at once, drying slowly to ink. */
+.rev:not(.rev-fresh),
+.rev:not(.rev-fresh) .venue {
+  transition: color 1.6s cubic-bezier(0.2, 0, 0.4, 1);
+}
+
+.rev-fresh,
+.rev-fresh .venue {
+  color: var(--color-marker);
+}
+
+.rev-pending .rev-w {
+  opacity: 0;
+}
+
+.rev-writing .rev-w {
+  animation: rev-write 0.26s ease-out backwards;
+  animation-delay: calc(var(--i) * 55ms);
+}
+
+@keyframes rev-write {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The sign-off inks itself in beside its portrait, which fades up: a
+   soft-edged wipe, like ink going down, the closing line after the
+   signature. */
+.signature,
+.dateline {
+  width: fit-content;
+}
+
+.signature.is-inking,
+.dateline.is-inking {
+  -webkit-mask: linear-gradient(90deg, #000 50%, transparent 60%) 0 0 / 220% 100% no-repeat;
+  mask: linear-gradient(90deg, #000 50%, transparent 60%) 0 0 / 220% 100% no-repeat;
+  animation: ink-wipe 1.2s cubic-bezier(0.45, 0.05, 0.35, 1) backwards;
+}
+
+.dateline.is-inking {
+  animation-duration: 1.6s;
+  animation-delay: 0.9s;
+}
+
+@keyframes ink-wipe {
+  from {
+    -webkit-mask-position: 120% 0;
+    mask-position: 120% 0;
+  }
+  to {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+}
+
+.rev-pending .signature,
+.rev-pending .dateline,
+.rev-pending .portrait {
+  opacity: 0;
+}
+
+.closing.rev-writing .portrait {
+  animation: rev-write 0.8s ease-out backwards;
+}
+
+/* Struck through in the pen's crimson. The line is a background, so on
+   words that wrap it runs along the first line and then the next. */
+.rev.rev-struck,
+.rev.rev-struck .venue {
+  color: var(--color-muted);
+  transition-duration: 0.5s;
+}
+
+span.rev-struck,
+li.rev-struck > a {
+  background-image: linear-gradient(var(--color-marker), var(--color-marker));
+  background-repeat: no-repeat;
+  background-position: 0 56%;
+  background-size: 100% 1.5px;
+}
+
+li.rev-struck .venue {
+  text-decoration: line-through 1.5px var(--color-marker);
+}
+
+span.rev-striking,
+li.rev-striking > a {
+  animation: rev-strike 0.45s cubic-bezier(0.5, 0, 0.6, 1) both;
+}
+
+@keyframes rev-strike {
+  from {
+    background-size: 0% 1.5px;
+  }
+}
+
+/* Struck and written over: a space between the two. */
+.rev-struck.rev-then {
+  margin-right: 0.3em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel-on .reel-letter,
+  .reel-on .reel-sheet,
+  .rev:not(.rev-fresh),
+  .rev:not(.rev-fresh) .venue {
+    transition: none;
+  }
+
+  .rev-writing .rev-w,
+  .closing.rev-writing .portrait,
+  .signature.is-inking,
+  .dateline.is-inking,
+  span.rev-striking,
+  li.rev-striking > a {
+    animation: none;
+  }
+}

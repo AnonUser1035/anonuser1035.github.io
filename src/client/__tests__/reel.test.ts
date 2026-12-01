@@ -47,6 +47,11 @@ function rest() {
   vi.advanceTimersByTime(600);
   flush();
 }
+/** Lets the letter finish writing the beat it's on (drafts.js). */
+function written() {
+  vi.advanceTimersByTime(10_000);
+  flush();
+}
 
 /** Stand-ins for layout, scrolling and the print animations. */
 function stubs() {
@@ -73,8 +78,11 @@ function stubs() {
     const reel = document.documentElement.classList.contains('reel-on');
     let top = 0;
     if (this.classList.contains('reel-stop')) top = Number(k) * STEP;
-    // The letter sits under the reel's stops until the reel folds away.
-    if (this.classList.contains('letter')) top = (reel ? LAST : 0) + 600;
+    // The letter sits in the pinned view, under the caption, until the
+    // reel folds away; past the last stop the view scrolls on with it.
+    if (this.classList.contains('letter')) {
+      top = (reel ? Math.min(y, LAST) : 0) + 600;
+    }
     return { top: top - y, left: 0, width: 0, height: 0 } as DOMRect;
   };
 }
@@ -124,8 +132,14 @@ describe('the reel', () => {
     vi.useRealTimers();
   });
 
-  it('opens on the calibration pulse with the pen waiting and no caption', () => {
+  it('opens with the pen waiting and a cue to scroll in place of a caption', () => {
     expect(document.documentElement.classList).toContain('reel-on');
+    // The cue, with the touch screen's wording beside it for CSS to pick.
+    expect(document.documentElement.classList).toContain('reel-cue');
+    expect($('.caption-cue .cue-scroll').textContent).toBe(
+      'Scroll to continue.',
+    );
+    expect($('.caption-cue .cue-swipe').textContent).toBe('Swipe to continue.');
     // A reload starts over from the top rather than landing mid-way.
     expect(history.scrollRestoration).toBe('manual');
     expect(label()).toBe('');
@@ -142,10 +156,17 @@ describe('the reel', () => {
   it('prints each beat as the page scrolls to it and brings up its caption', () => {
     scroll(4 * STEP);
     expect(label()).toBe(`${MILESTONES[3].label}.`);
+    // The cue goes once there's a beat to read.
+    expect(document.documentElement.classList).not.toContain('reel-cue');
+    // Screen readers hear the beat the reel has reached.
+    const say = $('.reel-say');
+    expect(say.getAttribute('aria-live')).toBe('polite');
+    expect(say.textContent).toMatch(new RegExp(`^${MILESTONES[3].label}\\. `));
     expect(beats()[3].getAttribute('aria-selected')).toBe('true');
     expect(beats()[3].tabIndex).toBe(0);
-    expect(Number($('.strip-marker').getAttribute('cx'))).toBeCloseTo(
-      geometry.beats[3].x,
+    expect($('.strip-lift').getAttribute('visibility')).toBe('visible');
+    expect(Number($('.strip-lift rect').getAttribute('x'))).toBeCloseTo(
+      Number(beats()[3].dataset.p) - 0.4,
       3,
     );
     // A third of the way on, the pen is short of the next R peak; by two
@@ -181,6 +202,132 @@ describe('the reel', () => {
     expect(glides.at(-1)).toBe(8 * STEP);
   });
 
+  /** The letter as it shows: struck words in [brackets]. */
+  const shown = () => {
+    const copy = $('.letter').cloneNode(true) as Element;
+    for (const el of copy.querySelectorAll('.rev:not(.rev-on)')) el.remove();
+    for (const el of copy.querySelectorAll('.rev-struck')) {
+      el.textContent = `[${el.textContent}]`;
+    }
+    return (copy.textContent ?? '').replace(/\s+/g, ' ');
+  };
+
+  it('writes the letter as it read at each beat, and takes it back', () => {
+    // On to April 2026: the EMT line and the list as they stood then.
+    scroll(11 * STEP);
+    rest();
+    expect(document.documentElement.classList).toContain('reel-writing');
+    written();
+    expect(document.documentElement.classList).not.toContain('reel-writing');
+    expect(shown()).toContain('I’m [training as] an EMT');
+    expect(shown()).toContain('neuroscience junior at Johns Hopkins');
+    expect(shown()).toContain('Advances in Focused Ultrasound');
+    expect(shown()).toContain('All publications are on Google Scholar');
+    expect(shown()).not.toContain('Fighting Sleep');
+    expect($('.dateline').textContent).toBe(
+      'Written in Baltimore, MD, April 2026',
+    );
+    expect(document.querySelector('.rev-fresh')).toBeNull();
+    // Back to May 2025: the company has just joined the rugby line, dry.
+    scroll(6 * STEP);
+    rest();
+    expect(shown()).toContain(
+      'I play rugby for Hopkins. Three of my teammates and I started',
+    );
+    expect(shown()).not.toContain('Selected work');
+    expect(shown()).not.toContain('EMT');
+    expect(document.querySelector('.rev-fresh')).toBeNull();
+    expect($('.dateline').textContent).toBe(
+      'Written in Baltimore, MD, May 2025',
+    );
+  });
+
+  it('folds into the usual letter’s own markup', () => {
+    scroll(LAST);
+    rest();
+    written();
+    expect(document.documentElement.classList).not.toContain('reel-on');
+    expect(document.querySelector('.rev-w')).toBeNull();
+    const dates = JSON.parse($('.dateline').dataset.dates ?? '[]');
+    expect($('.dateline').textContent).toBe(dates.at(-1));
+    expect($<HTMLElement>('.reel-sheet').style.transform).toBe('');
+  });
+
+  it('hurries the letter, then folds, when the reader moves on mid-sentence', () => {
+    passBy(LAST + 100);
+    expect(document.documentElement.classList).toContain('reel-writing');
+    window.dispatchEvent(new Event('wheel'));
+    expect(document.documentElement.classList).not.toContain('reel-on');
+    expect(document.querySelector('.rev-pending, .rev-writing')).toBeNull();
+  });
+
+  const wheel = (deltaY: number) => {
+    const event = new WheelEvent('wheel', { deltaY, cancelable: true });
+    window.dispatchEvent(event);
+    return event;
+  };
+  const key = (name: string, shiftKey = false) =>
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: name, shiftKey, cancelable: true }),
+    );
+
+  it('moves one beat per wheel gesture, however far it would have scrolled', () => {
+    // One swipe's worth of wheel, momentum and all.
+    for (let i = 0; i < 8; i++) expect(wheel(120).defaultPrevented).toBe(true);
+    flush();
+    expect(glides).toEqual([STEP]);
+    // A pause ends the gesture; the next one, however small, is a beat.
+    vi.advanceTimersByTime(300);
+    wheel(30);
+    flush();
+    expect(glides).toEqual([STEP, 2 * STEP]);
+    vi.advanceTimersByTime(300);
+    wheel(-100);
+    flush();
+    expect(glides).toEqual([STEP, 2 * STEP, STEP]);
+  });
+
+  it('runs straight through to the letter on a gesture that means all of it', () => {
+    for (let i = 0; i < 30; i++) wheel(100);
+    flush();
+    // Its momentum folds the reel on arrival (the page then moves up by the
+    // reel's height, to 0), and the rest of it is spent there, so the
+    // letter opens at its top.
+    expect(glides).toEqual([STEP, LAST, 0]);
+    expect(document.documentElement.classList).not.toContain('reel-on');
+    expect(wheel(100).defaultPrevented).toBe(true);
+    // A new gesture scrolls the letter as usual.
+    vi.advanceTimersByTime(300);
+    expect(wheel(100).defaultPrevented).toBe(false);
+  });
+
+  it('steps with the page keys, and End runs through', () => {
+    key('ArrowDown');
+    key(' ');
+    expect(glides).toEqual([STEP, 2 * STEP]);
+    key(' ', true);
+    expect(glides.at(-1)).toBe(STEP);
+    key('End');
+    expect(glides.at(-1)).toBe(LAST);
+  });
+
+  it('moves one beat per swipe that isn’t a long fling', () => {
+    const touch = (type: string, clientY?: number) => {
+      const event = Object.assign(new Event(type, { cancelable: true }), {
+        touches: clientY === undefined ? [] : [{ clientY }],
+      });
+      window.dispatchEvent(event);
+      return event;
+    };
+    touch('touchstart', 600);
+    for (let y = 590; y >= 480; y -= 10) {
+      expect(touch('touchmove', y).defaultPrevented).toBe(true);
+    }
+    touch('touchend');
+    flush();
+    expect(glides).toEqual([STEP]);
+  });
+
   it('falls back from a nudge of a few pixels', () => {
     scroll(5 * STEP);
     rest();
@@ -203,6 +350,7 @@ describe('the reel', () => {
   it('never pulls back to the last beat once into the letter', () => {
     scroll(LAST + 200);
     rest();
+    written();
     // Only the fold-away's same-frame shift, never a glide back to LAST.
     expect(glides).toEqual([200]);
   });
@@ -243,23 +391,22 @@ describe('the reel', () => {
     expect($('.strip-hold')).toBeNull();
   });
 
-  it('steps with the year labels and the arrow keys', () => {
-    scroll(3 * STEP);
-    const strip = $('.strip');
-    strip.dispatchEvent(new CustomEvent('strip:hold', { detail: 6 }));
-    expect(glides.at(-1)).toBe(7 * STEP);
-    strip.dispatchEvent(new CustomEvent('strip:hold', { detail: -1 }));
-    expect(glides).toHaveLength(1);
+  it('steps with the arrow keys', () => {
+    scroll(7 * STEP);
     beats()[6].dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
     );
     expect(glides.at(-1)).toBe(6 * STEP);
   });
 
-  it('folds into the usual page the moment the whole timeline is out', () => {
+  it('folds into the usual page once the letter has caught up', () => {
     scroll(LAST);
     rest();
     const root = document.documentElement;
+    // The letter is still writing the last beat in.
+    expect(root.classList).toContain('reel-writing');
+    expect(root.classList).toContain('reel-on');
+    written();
     expect(root.classList).not.toContain('reel-on');
     // The Back button returns to where the reader left the page from here.
     expect(history.scrollRestoration).toBe('auto');
@@ -268,8 +415,13 @@ describe('the reel', () => {
     expect(glides).toEqual([0]);
     expect($('.reel-head')).toBeNull();
     expect(paper().currentTime).toBe(3400);
-    // strip.js has the strip, still showing the beat the reel ended on.
+    // strip.js has the strip, still showing the beat the reel ended on,
+    // until the page settles: then the hint invites a click.
     expect(label()).toBe(`${MILESTONES.at(-1)?.label}.`);
+    expect($('.reel-say')).toBeNull();
+    vi.advanceTimersByTime(1700);
+    expect(label()).toBe('');
+    expect($('.caption-hint').hidden).toBe(false);
     const strip = $('.strip');
     beats()[2].dispatchEvent(
       new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
@@ -320,6 +472,84 @@ describe('coming back with the Back button', () => {
     vi.useFakeTimers();
     vi.advanceTimersByTime(600);
     vi.useRealTimers();
+    expect(glides).toEqual([]);
+  });
+});
+
+describe('the reel’s opening', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    loadHome({
+      reel: true,
+      intro: true,
+      before: () => {
+        stubs();
+        prints();
+        // A 1000px strip, all of it on screen.
+        for (const selector of ['.strip', '.strip-scroller']) {
+          Object.defineProperty($(selector), 'clientWidth', { value: 1000 });
+        }
+      },
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('leaves the other scripts the paper’s size, whatever it films', () => {
+    // The close-up changes the viewBox; the tear-off's target (fidgets.js)
+    // still goes by the paper: from a millimeter before the pen dot.
+    const strip = $('.strip');
+    const { width, height } = strip.dataset;
+    expect($('.strip-svg').getAttribute('viewBox')).not.toBe(
+      `0 0 ${width} ${height}`,
+    );
+    const penX = Number($('.strip-pen').getAttribute('cx'));
+    const share = ((penX - 1) / Number(width)) * 100;
+    expect(share).toBeGreaterThan(50);
+    expect(share).toBeLessThan(100);
+    expect($('.strip-pen-hit').style.left).toBe(`${share}%`);
+  });
+
+  it('prints three beats close up, each writing part of the letter, then comes back to size', () => {
+    const root = document.documentElement;
+    const svg = $('.strip-svg');
+    expect(root.classList).toContain('reel-intro');
+    // Close up on the lead-in, before the strip starts, nothing written.
+    const start = Number(
+      $('.strip-intro').getAttribute('data-intro')?.split(' ')[0],
+    );
+    expect(start).toBeLessThan(-40);
+    expect(Number(svg.getAttribute('viewBox')?.split(' ')[0])).toBeCloseTo(
+      start - 1,
+      3,
+    );
+    expect($('.lead').classList).not.toContain('rev-on');
+    expect($('.closing').classList).not.toContain('rev-on');
+    // No cue to scroll while the opening plays.
+    expect(root.classList).not.toContain('reel-cue');
+    flush();
+    expect(root.classList).not.toContain('reel-intro');
+    expect(root.classList).toContain('reel-cue');
+    expect(svg.getAttribute('viewBox')).toBe('0 0 250 30');
+    expect($('.strip').style.height).toBe('');
+    vi.advanceTimersByTime(5000);
+    for (const part of ['.lead', '.letter > p:last-child', '.closing']) {
+      expect($(part).classList).toContain('rev-on');
+    }
+    expect($('.dateline').textContent).toBe('Written in Dallas, TX, June 2022');
+    // The timeline hasn't started: no beat, no caption.
+    expect(label()).toBe('');
+  });
+
+  it('skips to the end of the opening on any move', () => {
+    window.dispatchEvent(
+      new WheelEvent('wheel', { deltaY: 100, cancelable: true }),
+    );
+    flush();
+    expect(document.documentElement.classList).not.toContain('reel-intro');
+    expect($('.closing').classList).toContain('rev-on');
+    // That move only skipped; the next one is the first beat.
     expect(glides).toEqual([]);
   });
 });

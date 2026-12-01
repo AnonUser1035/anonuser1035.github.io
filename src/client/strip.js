@@ -1,14 +1,14 @@
 // @ts-check
 /*
- * Rhythm strip selection. Hover, focus or tap shows a beat: the dot moves to
- * its R peak and the caption shows its milestone. Leaving the strip and its
+ * Rhythm strip selection. Hover, focus or tap shows a beat: it stands out
+ * in heavier ink and the caption shows its milestone. Leaving the strip and its
  * caption, tabbing past them, or tapping elsewhere brings back the hint.
  *
- * Clicking a beat (or tapping it, or Enter) holds it: the pen retraces it in
- * crimson at paper speed, the caption stays while the pointer or focus moves
- * on, so its links can be followed, and the address names the moment
- * (/#nature-bme), so a link to it opens on that beat. Click it again, press
- * Escape, or click elsewhere to let go. Inlined into the page.
+ * Clicking a beat (or tapping it, or Enter) holds it: the caption stays
+ * while the pointer or focus moves on, so its links can be followed, and
+ * every click marks the beat up in pen (marks.js, told of each change of
+ * hold by strip:held). Press Escape or click elsewhere to let go. The
+ * address never changes. Inlined into the page.
  *
  * For keyboards and screen readers the strip is a listbox with one tab stop:
  * arrow keys move between beats and Home/End jump to the ends. Each beat is
@@ -29,27 +29,52 @@ function startStrip() {
     return;
   }
   const NS = 'http://www.w3.org/2000/svg';
-  const MM_PER_SECOND = 25;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const svg = strip.querySelector('.strip-svg');
-  const marks = strip.querySelector('.strip-marks');
-  const ink = strip.querySelector('.strip-ink');
-  const trace = strip.querySelector('.strip-trace');
-  const defs = strip.querySelector('defs');
-  const height = (svg?.getAttribute('viewBox') ?? '').split(' ')[3];
+  // The paper's width in mm, from the markup: the reel's opening films the
+  // strip through its viewBox, so that isn't always the paper's.
+  const width = Number(strip.dataset.width);
   const beats = /** @type {HTMLElement[]} */ ([
     ...strip.querySelectorAll('.strip-beat'),
   ]);
   // The hint first, then one sizer per beat.
   const sizers = document.querySelectorAll('.caption-sizer');
-  const marker = document.createElementNS(NS, 'circle');
-  marker.setAttribute('class', 'strip-marker');
-  marker.setAttribute('r', '1');
+  // The shown beat stands out in heavier ink: a copy of the trace, clipped
+  // to the beat and to what the pen has printed (the trace's own clip).
+  // reel.js and strip.js share it.
+  const lift = (() => {
+    const found = strip.querySelector('.strip-lift');
+    if (found) return found;
+    const trace = strip.querySelector('.strip-trace');
+    const group = document.createElementNS(NS, 'g');
+    group.setAttribute('class', 'strip-lift');
+    group.setAttribute('clip-path', 'url(#strip-reveal)');
+    group.setAttribute('visibility', 'hidden');
+    const clip = document.createElementNS(NS, 'clipPath');
+    clip.id = 'strip-lift-clip';
+    const rect = document.createElementNS(NS, 'rect');
+    rect.setAttribute('y', '0');
+    rect.setAttribute('height', strip.dataset.height ?? '');
+    clip.append(rect);
+    const copy = document.createElementNS(NS, 'path');
+    copy.setAttribute('d', trace?.getAttribute('d') ?? '');
+    copy.setAttribute('clip-path', 'url(#strip-lift-clip)');
+    group.append(clip, copy);
+    trace?.after(group);
+    return group;
+  })();
+  /** @param {HTMLElement | undefined} beat The beat to lift, or none. */
+  const liftTo = (beat) => {
+    lift.setAttribute('visibility', beat ? 'visible' : 'hidden');
+    const rect = lift.querySelector('rect');
+    if (!beat || !rect) return;
+    // From its P wave to the end of its T wave, a little either side.
+    const from = Number(beat.dataset.p) - 0.4;
+    rect.setAttribute('x', String(from));
+    rect.setAttribute('width', String(Number(beat.dataset.t) + 0.4 - from));
+  };
   let shown = -1;
   let held = -1;
-  /** @type {Element[]} the held beat's crimson copy and its clip */
-  let mark = [];
-  let clips = 0;
+  // The reel's last beat was its own kind of held.
+  for (const beat of beats) beat.classList.remove('strip-beat--held');
 
   /** @param {Element | undefined} beat */
   const armed = (beat) =>
@@ -67,83 +92,26 @@ function startStrip() {
     beats[shown]?.setAttribute('aria-selected', 'false');
     shown = index;
     const beat = beats[index];
+    liftTo(beat);
     if (!beat) {
-      marker.remove();
       current.textContent = '';
       hint.hidden = false;
       return;
     }
     beat.setAttribute('aria-selected', 'true');
-    marker.setAttribute('cx', beat.dataset.x ?? '0');
-    marker.setAttribute('cy', strip.dataset.markerY ?? '0');
-    marks?.append(marker);
     current.innerHTML = sizers[index + 1].innerHTML;
     hint.hidden = true;
   };
   /** Back to the held beat, or the hint. */
   const rest = () => show(held);
 
-  /**
-   * The pen draws the beat over in crimson, from its P wave to the end of
-   * its T wave, at paper speed.
-   * @param {HTMLElement} beat
-   */
-  const retrace = (beat) => {
-    if (!trace || !ink) return [];
-    const from = Number(beat.dataset.p);
-    const to = Number(beat.dataset.t);
-    const clip = document.createElementNS(NS, 'clipPath');
-    clip.id = `strip-hold-${clips++}`;
-    const reveal = document.createElementNS(NS, 'rect');
-    reveal.setAttribute('class', 'strip-hold-reveal');
-    reveal.setAttribute('x', String(from));
-    reveal.setAttribute('y', '0');
-    reveal.setAttribute('width', String(to - from));
-    reveal.setAttribute('height', height);
-    clip.append(reveal);
-    defs?.append(clip);
-    const copy = trace.cloneNode();
-    if (!(copy instanceof Element)) return [];
-    copy.setAttribute('class', 'strip-hold');
-    copy.setAttribute('clip-path', `url(#${clip.id})`);
-    ink.append(copy);
-    if (!reduced.matches) {
-      reveal.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
-        duration: ((to - from) / MM_PER_SECOND) * 1000,
-        fill: 'forwards',
-      });
-    }
-    return [copy, clip];
-  };
-  /** @param {Element[]} pair */
-  const fade = ([copy, clip]) => {
-    const gone = () => {
-      copy?.remove();
-      clip?.remove();
-    };
-    if (!copy || reduced.matches) return gone();
-    copy.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 500,
-      fill: 'forwards',
-    }).onfinish = gone;
-  };
-
   /** @param {number} index Beat to hold, or -1 to let go. */
   const hold = (index) => {
     if (index === held) return;
     beats[held]?.classList.remove('strip-beat--held');
-    fade(mark);
     held = index;
-    const beat = beats[index];
-    beat?.classList.add('strip-beat--held');
-    mark = beat ? retrace(beat) : [];
-    try {
-      history.replaceState(
-        history.state,
-        '',
-        beat ? `#${beat.dataset.id}` : location.pathname + location.search,
-      );
-    } catch {}
+    beats[index]?.classList.add('strip-beat--held');
+    strip.dispatchEvent(new CustomEvent('strip:held', { detail: index }));
   };
 
   // Touch pointers show on tap (click), so dragging the strip to scroll
@@ -193,18 +161,12 @@ function startStrip() {
     show(indexOf(document.activeElement));
   });
 
-  let touch = false;
-  strip.addEventListener('pointerdown', (event) => {
-    touch = event.pointerType === 'touch';
-  });
+  // Every click holds: on the held beat it just marks it up again.
   strip.addEventListener('click', (event) => {
     const index = indexOf(event.target);
     if (index < 0) return;
     show(index);
-    if (index !== held) return hold(index);
-    hold(-1);
-    // Nothing hovers on a touch screen, so letting go shows the hint.
-    if (touch && event.detail > 0) show(-1);
+    hold(index);
   });
 
   // A click or tap elsewhere lets go: one that starts and ends outside the
@@ -223,8 +185,8 @@ function startStrip() {
     rest();
   });
 
-  // Easter eggs hold beats with this event (-1 lets go). Beats the pen
-  // hasn't printed yet stay unselectable.
+  // Other scripts hold beats with this event (the tear-off lets go with
+  // -1). Beats the pen hasn't printed yet stay unselectable.
   strip.addEventListener('strip:hold', (event) => {
     const index = /** @type {CustomEvent<number>} */ (event).detail;
     if (index === -1) {
@@ -236,52 +198,40 @@ function startStrip() {
     }
   });
 
-  // A link to a moment holds its beat as soon as the pen has printed it.
-  const linked = () =>
-    beats.findIndex((beat) => `#${beat.dataset.id}` === location.hash);
-  const open = () => {
-    const index = linked();
-    const beat = beats[index];
-    if (!beat) return;
-    const go = () => {
-      if (shown < 0) show(index);
-      hold(index);
-    };
-    if (armed(beat)) go();
-    else beat.addEventListener('animationend', go, { once: true });
-  };
-  // The reel hands over still showing the beat it ended on.
+  // The reel hands over still showing the beat it ended on. Once the page
+  // has settled, the caption goes back to the hint, so the strip invites a
+  // click, unless the reader has already found it.
   const handed = Number(strip.dataset.shown ?? -1);
-  if (handed >= 0) show(handed);
-  open();
-  addEventListener('hashchange', () => {
-    if (linked() >= 0) return open();
-    hold(-1);
-    rest();
-  });
+  if (handed >= 0) {
+    show(handed);
+    setTimeout(() => {
+      const busy =
+        held >= 0 ||
+        strip.matches(':hover') ||
+        box.matches(':hover') ||
+        within(document.activeElement);
+      if (shown === handed && !busy) show(-1);
+    }, 1600);
+  }
 
   // Phones: the strip sits in a sideways scroller that opens on the most
   // recent beats. While the trace prints, the paper runs under a pen that
   // holds still where it will come to rest, so the view starts on the
-  // oldest beat and ends at the right end as before, or stops on the beat a
-  // link named. Touching, scrolling or focusing the strip hands it back to
-  // the reader. Under reduced motion nothing prints, so nothing pans.
+  // oldest beat and ends at the right end as before. Touching, scrolling or
+  // focusing the strip hands it back to the reader. Under reduced motion nothing prints, so nothing pans.
   const scroller = strip.parentElement;
   const reveal = strip.querySelector('.strip-reveal');
   const effect = reveal?.getAnimations?.()[0]?.effect;
-  const viewBox = svg?.getAttribute('viewBox');
   if (
     scroller &&
     reveal &&
     effect &&
-    viewBox &&
     scroller.scrollWidth > scroller.clientWidth
   ) {
     // The share of the strip's width that the trace prints across.
     const printed = Number(reveal.getAttribute('width'));
-    const share = printed / Number(viewBox.split(' ')[2]);
-    const target = beats[linked()];
-    const end = target ? Number(target.dataset.x) / printed : 1;
+    const share = printed / width;
+    const end = 1;
     let frame = 0;
     const ride = () => {
       const timing = effect.getComputedTiming().progress ?? 1;

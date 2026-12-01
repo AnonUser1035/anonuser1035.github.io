@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { MILESTONES } from '../../data/content.ts';
 import {
   beats,
+  buildIntro,
   buildStrip,
-  CAL_END,
-  CAL_START,
+  leadIn,
   noise,
   R_MARKER_Y,
   rrIntervals,
@@ -13,7 +13,9 @@ import {
   sampleTrace,
   TRACE_END,
   toX,
+  toY,
   tracePath,
+  voltage,
 } from '../ecg.ts';
 
 const LISTED_R_PEAKS = [
@@ -48,8 +50,7 @@ function lastAbove(from: number, to: number, s = samples): number {
 /** Measure each beat from the sampled trace alone. */
 function measure(s = samples) {
   const peaks = s.filter(
-    ([t, v], k) =>
-      v > 0.5 && t > CAL_END && v >= s[k - 1][1] && v > s[k + 1][1],
+    ([t, v], k) => v > 0.5 && t > 0 && v >= s[k - 1][1] && v > s[k + 1][1],
   );
 
   return peaks.map(([r, rMv], i) => {
@@ -164,7 +165,7 @@ describe('waveform measurements', () => {
         [beat.r - 0.1, beat.r - 0.07], // PR
         [beat.r + 0.075, beat.r + 0.09], // ST
       ];
-      if (i === 0) segments[0] = [CAL_END + 0.001, beat.pStart - 0.001];
+      if (i === 0) segments[0] = [leadIn(strip)[2].tEnd, beat.pStart - 0.001];
       for (const [from, to] of segments) {
         for (const [, v] of inWindow(from, to)) expect(v).toBe(0);
       }
@@ -172,19 +173,59 @@ describe('waveform measurements', () => {
   });
 });
 
-describe('calibration pulse', () => {
-  it('is 1 mV for 200 ms with vertical edges', () => {
-    const at = (t: number) =>
-      samples.filter(([s]) => s === t).map(([, v]) => v);
-    expect(at(CAL_START)).toEqual([0, 1]);
-    expect(at(CAL_END)).toEqual([1, 0]);
-    for (const [, v] of inWindow(CAL_START + 0.001, CAL_END - 0.001)) {
-      expect(v).toBe(1);
+describe('lead-in', () => {
+  /** Where a relative path ends, and where it starts. */
+  const ends = (d: string) => {
+    const n = d.match(/-?(?:\d+\.?\d*|\.\d+)/g)?.map(Number) ?? [];
+    let [x, y] = n;
+    const start = [x, y];
+    for (let k = 2; k + 1 < n.length; k += 2) {
+      x += n[k];
+      y += n[k + 1];
+    }
+    return { start, end: [x, y] };
+  };
+
+  it.each([
+    12,
+    MILESTONES.length,
+  ])('runs the rhythm back three beats before the strip, none on it (%i beats)', (count) => {
+    const site = beats(count);
+    const lead = leadIn(site);
+    expect(lead).toHaveLength(3);
+    const peaks = [...lead, site[0], site[1]].map((beat) => beat.r);
+    const rr = peaks.slice(1).map((r, k) => r - peaks[k]);
+    // The curve keeps speeding up into the strip, from about 57 bpm.
+    for (let k = 1; k < rr.length; k += 1)
+      expect(rr[k]).toBeLessThan(rr[k - 1]);
+    expect(60 / rr[0]).toBeGreaterThan(50);
+    expect(60 / rr[0]).toBeLessThan(70);
+    // Its last R peak is out of frame, but its T wave is on the strip.
+    expect(lead[2].r).toBeLessThan(0);
+    expect(lead[2].tEnd).toBeGreaterThan(0);
+    expect(lead[2].tEnd).toBeLessThan(site[0].pStart);
+  });
+
+  it('opens the strip on the last lead-in beat’s T wave, then holds 0 mV', () => {
+    const [last] = leadIn(strip).slice(-1);
+    const t = inWindow(0, last.tEnd).map(([, v]) => v);
+    expect(Math.max(...t)).toBeGreaterThan(0.1);
+    for (const [, v] of inWindow(last.tEnd, strip[0].pStart - 0.001)) {
+      expect(v).toBe(0);
     }
   });
 
-  it('draws as 10 mm by 5 mm on the strip', () => {
-    expect(tracePath(strip).startsWith('M0 20l5 0 0-10 5 0 0 10')).toBe(true);
+  it('meets the strip’s trace where the strip starts, as one signal', () => {
+    const count = MILESTONES.length;
+    const intro = ends(buildIntro(count).trace);
+    const drawn = ends(tracePath(beats(count)));
+    expect(intro.end[0]).toBeCloseTo(0, 3);
+    expect(drawn.start[0]).toBe(0);
+    expect(intro.end[1]).toBeCloseTo(drawn.start[1], 2);
+    expect(drawn.start[1]).toBeCloseTo(toY(voltage(0, beats(count))), 3);
+    expect(buildIntro(count).peaks).toEqual(
+      leadIn(beats(count)).map((beat) => toX(beat.r)),
+    );
   });
 });
 
@@ -230,9 +271,9 @@ describe('recording noise', () => {
     expect(peak).toBeLessThanOrEqual(0.03);
   });
 
-  it('leaves the calibration pulse and every QRS untouched', () => {
-    for (const t of grid.filter((t) => t <= 0.45))
-      expect(noise(t, site)).toBe(0);
+  it('fades in from where the strip starts, and leaves every QRS untouched', () => {
+    expect(noise(0, site)).toBe(0);
+    expect(Math.abs(noise(0.02, site))).toBeLessThan(0.002);
     for (const { r } of site) {
       for (let k = -70; k <= 70; k += 1) {
         expect(Math.abs(noise(r + k * 0.0005, site))).toBeLessThan(1e-12);

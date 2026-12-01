@@ -61,26 +61,13 @@
     strip-pulse 1.6s ease-in-out infinite;
 }
 
-/* A held beat: the pen's crimson over the ink, drawn at paper speed. */
-.strip-hold {
+/* The shown beat (hovered, focused, held, or the reel's) in heavier ink. */
+.strip-lift path {
   fill: none;
-  stroke: var(--color-marker);
-  stroke-width: 1.6px;
+  stroke: var(--color-ink);
+  stroke-width: 3px;
   stroke-linejoin: round;
   stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.strip-hold-reveal {
-  transform-box: fill-box;
-  transform-origin: 0 0;
-}
-
-.strip-marker {
-  fill: var(--color-marker);
-  stroke: var(--color-strip-paper);
-  stroke-width: 4px; /* half sits under the fill: a 2px ring */
-  paint-order: stroke;
   vector-effect: non-scaling-stroke;
 }
 
@@ -175,7 +162,7 @@
   }
 }
 
-/* The selection dot is the focus indicator. */
+/* The shown beat's heavier ink is the focus indicator. */
 .strip-beat:focus {
   outline: none;
 }

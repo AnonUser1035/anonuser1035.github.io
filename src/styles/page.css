@@ -35,6 +35,7 @@
 /* The caption box already reserves room for the longest caption. */
 .letter {
   margin-top: clamp(3vh, calc(3vh + (100vw - 480px) * 0.05), 6vh);
+  text-wrap: pretty;
 }
 
 .letter > * + * {

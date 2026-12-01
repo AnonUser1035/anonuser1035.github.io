@@ -13,6 +13,12 @@ const parse = (html: string) =>
 const home = parse(site['index.html']);
 const talks = parse(site['talks/index.html']);
 const notFound = parse(site['404.html']);
+/** The letter as the usual page shows it, without what the reel strikes. */
+const letter = () => {
+  const copy = home.querySelector('.letter')?.cloneNode(true) as Element;
+  for (const struck of copy.querySelectorAll('[data-until]')) struck.remove();
+  return copy;
+};
 const meta = (doc: Document, key: string) =>
   doc
     .querySelector(`meta[name="${key}"], meta[property="${key}"]`)
@@ -47,7 +53,7 @@ describe('the letter', () => {
     expect(home.querySelector('.work-intro')?.textContent).toBe(
       'Selected work:',
     );
-    const items = [...home.querySelectorAll('.selected-work li')];
+    const items = [...letter().querySelectorAll('.selected-work li')];
     expect(
       items.map((li) => li.querySelector('a')?.getAttribute('href')),
     ).toEqual([
@@ -89,7 +95,7 @@ describe('the letter', () => {
   });
 
   it('says up front that Ryan is an undergraduate applying to medical school', () => {
-    const text = home.querySelector('.letter')?.textContent ?? '';
+    const text = letter().textContent ?? '';
     expect(text).toContain('I’m now a neuroscience senior at Johns Hopkins.');
     expect(text).toContain('I’m applying to medical school');
     expect(text).toContain('written by Johns Hopkins Engineering.');
@@ -250,12 +256,13 @@ describe('build modes', () => {
     );
   });
 
-  it('opens the homepage as the reel, with a stop named for every beat', () => {
+  it('opens the homepage as the reel, with a stop for every beat', () => {
     const stops = [...home.querySelectorAll('.reel-stop')];
     expect(stops).toHaveLength(MILESTONES.length + 1);
-    expect(stops.slice(1).map((s) => s.id)).toEqual(
-      MILESTONES.map((m) => m.id),
-    );
+    // Nothing on the page is named for a moment: the address never changes.
+    expect(
+      home.querySelector('.reel-stop[id], .strip-beat[data-id]'),
+    ).toBeNull();
     expect(home.querySelector('.reel-view .strip')).not.toBeNull();
     // Turned on from the head, before the page first renders, and only by
     // script: without it the page is the usual one.
