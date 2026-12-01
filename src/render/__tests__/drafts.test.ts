@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { DRAFTS, FOOTER, MILESTONES } from '../../data/content.ts';
-import { datelines, draftLetter } from '../drafts.ts';
+import { draftLetter } from '../drafts.ts';
 import { home } from '../pages.ts';
 
 const now = new Date('2026-11-26T00:00:00Z');
@@ -59,13 +59,16 @@ describe('the letter as it was', () => {
     ).toBe(', mostly by trying to read it before something goes wrong');
   });
 
-  it('has the opening write the frame: greeting, contact, signature', () => {
-    expect(reel.querySelector('.lead')?.getAttribute('data-from')).toBe('-4.0');
+  it('has the opening write the greeting and contact, and signs it at Now', () => {
+    expect(reel.querySelector('.lead')?.getAttribute('data-from')).toBe('-3.0');
     const contact = [...reel.querySelectorAll('.letter > p')].at(-1);
     expect(contact?.textContent).toMatch(/^The best way to reach me/);
-    expect(contact?.getAttribute('data-from')).toBe('-3.0');
+    expect(contact?.getAttribute('data-from')).toBe('-2.0');
+    // After Now's own changes.
+    const last = MILESTONES.length - 1;
+    const steps = DRAFTS[MILESTONES[last].id]?.changes?.length;
     expect(reel.querySelector('.closing')?.getAttribute('data-from')).toBe(
-      '-2.0',
+      `${last}.${steps}`,
     );
   });
 
@@ -85,16 +88,10 @@ describe('the letter as it was', () => {
     expect(() => draftLetter()).not.toThrow();
   });
 
-  it('dates the letter at every beat, ending on today’s line', () => {
-    const today = `${FOOTER}, November 2026`;
-    const lines = datelines(today);
-    expect(lines).toHaveLength(MILESTONES.length + 1);
-    expect(lines[0]).toBe('Written in Dallas, TX, June 2022');
-    expect(lines[2]).toBe('Written in Baltimore, MD, August 2023');
-    expect(lines.at(-1)).toBe(today);
+  it('dates the letter once, with today’s line, never a line per beat', () => {
     const dateline = reel.querySelector<HTMLElement>('.dateline');
-    expect(dateline?.textContent).toBe(today);
-    expect(JSON.parse(dateline?.dataset.dates ?? '[]')).toEqual(lines);
+    expect(dateline?.textContent).toBe(`${FOOTER}, November 2026`);
+    expect(dateline?.hasAttribute('data-dates')).toBe(false);
   });
 
   it('keeps the dev mockups on the usual letter', () => {

@@ -4,8 +4,9 @@
  * beat. Each piece of text keeps when it was written and when it was struck
  * through, as a moment: the beat's index on the strip and the change's
  * place in that beat's list. The reel's opening writes the letter's frame
- * before the first beat, in beats -4 to -2 (FRAME); -1 is the landing. The page carries every piece
- * at once; CSS shows only today's letter, and src/client/drafts.js shows the
+ * before the first beat, in beats -3 and -2 (FRAME); -1 is the landing. The
+ * last beat ends by signing it (SIGN_OFF). The page carries every piece at
+ * once; CSS shows only today's letter, and src/client/drafts.js shows the
  * pieces that belong to the beat the reel is on.
  */
 import {
@@ -50,13 +51,21 @@ interface WorkList {
 }
 type Block = Paragraph | WorkList;
 
-/** The opening's beats: the greeting, how to reach Ryan, the signature. */
+/** The opening's beats: the greeting, then how to reach Ryan. */
 export const FRAME = {
-  lead: { beat: -4, step: 0 },
-  letter: { beat: -3, step: 0 },
-  closing: { beat: -2, step: 0 },
+  lead: { beat: -3, step: 0 },
+  letter: { beat: -2, step: 0 },
 } satisfies Record<string, Moment>;
 const LAST = MILESTONES.length - 1;
+/**
+ * The sign-off (signature, dateline and portrait) comes last, at Now, after
+ * that beat's own changes: the letter is signed once it reads as it does
+ * today.
+ */
+export const SIGN_OFF: Moment = {
+  beat: LAST,
+  step: DRAFTS[MILESTONES[LAST].id]?.changes?.length ?? 0,
+};
 
 const standing = (piece: { until?: Moment }) => !piece.until;
 const text = (p: Paragraph) =>
@@ -301,37 +310,3 @@ function render(block: Block): string {
  * CSS hides whatever was struck along the way, so it reads as LETTER does.
  */
 export const draftLetter = () => replay().map(render).join('');
-
-const MONTHS: Record<string, string> = {
-  Jan: 'January',
-  Feb: 'February',
-  Mar: 'March',
-  Apr: 'April',
-  May: 'May',
-  Jun: 'June',
-  Jul: 'July',
-  Aug: 'August',
-  Sep: 'September',
-  Oct: 'October',
-  Nov: 'November',
-  Dec: 'December',
-};
-
-/**
- * The line under the signature at each beat, starting before the first:
- * "Written in Baltimore, MD, May 2025". The last beat's is `today`, the
- * line the page always ends on.
- */
-export function datelines(today: string): string[] {
-  let place = LETTER_START.place;
-  const month = (label: string) => {
-    const [name, year] = label.split(' ');
-    return MONTHS[name] && year ? `${MONTHS[name]} ${year}` : label;
-  };
-  const lines = [`Written in ${place}, ${month(MILESTONES[0].label)}`];
-  MILESTONES.forEach((m, i) => {
-    place = DRAFTS[m.id]?.place ?? place;
-    lines.push(i === LAST ? today : `Written in ${place}, ${month(m.label)}`);
-  });
-  return lines;
-}

@@ -9,6 +9,8 @@ const geometry = buildStrip(MILESTONES.length);
 
 const live = () => document.querySelector('.caption-current');
 const hint = () => document.querySelector('.caption-hint') as HTMLElement;
+/** The caption reads the hint (caption.js writes it in, in its place). */
+const showsHint = () => live()?.textContent === hint().textContent;
 /** The beat in heavier ink, if one is shown. */
 const lifted = () => {
   const lift = document.querySelector('.strip-lift');
@@ -49,9 +51,10 @@ describe('rhythm strip', () => {
   });
 
   it('starts with the hint in the caption and no selection dot', () => {
-    expect(hint().hidden).toBe(false);
+    expect(showsHint()).toBe(true);
     expect(hint().textContent).toContain(HINT.text);
-    expect(live()?.textContent).toBe('');
+    // Written into the caption in its place.
+    expect(hint().hidden).toBe(true);
     expect(lifted()).toBeNull();
   });
 
@@ -72,7 +75,7 @@ describe('rhythm strip', () => {
     beatButtons().forEach((button, i) => {
       act(button);
       expect(live()?.textContent).toBe(caption(i));
-      expect(hint().hidden).toBe(true);
+      expect(showsHint()).toBe(false);
       expect(lifted()).not.toBeNull();
       expect(liftedFrom()).toBeCloseTo(Number(button.dataset.p) - 0.4, 3);
       expect(button.getAttribute('aria-selected')).toBe('true');
@@ -131,7 +134,7 @@ describe('rhythm strip', () => {
       new PointerEvent('pointerleave', { pointerType: 'mouse' }),
     );
     expect(lifted()).toBeNull();
-    expect(hint().hidden).toBe(false);
+    expect(showsHint()).toBe(true);
   });
 
   it('returns to the hint when focus moves past the strip', () => {
@@ -291,7 +294,7 @@ describe('holding a beat', () => {
     // Leaving the caption for the page goes back to the hint.
     leave(box(), after);
     expect(lifted()).toBeNull();
-    expect(hint().hidden).toBe(false);
+    expect(showsHint()).toBe(true);
     // A click in the caption keeps a held beat; one on the page lets go.
     click(beatButtons()[13]);
     pointer('pointerdown', box());
@@ -305,7 +308,7 @@ describe('holding a beat', () => {
   it('ignores a name in the address: the page opens as usual', () => {
     loadHome({ hash: '#nature-bme' });
     expect(held()).toHaveLength(0);
-    expect(hint().hidden).toBe(false);
+    expect(showsHint()).toBe(true);
     location.hash = '#rugby';
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(held()).toHaveLength(0);

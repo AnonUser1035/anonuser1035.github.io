@@ -197,15 +197,14 @@ export const LETTER: LetterBlock[] = [
 ];
 
 /**
- * The letter before the first beat: the greeting, how to reach Ryan, and
- * where it was written. The reel's opening writes these, one per beat, and
- * the reel (src/client/drafts.js) writes the rest in as the pen prints the
- * strip.
+ * The letter before the first beat: the greeting and how to reach Ryan. The
+ * reel's opening writes these, one per beat, and the reel
+ * (src/client/drafts.js) writes the rest in as the pen prints the strip,
+ * signing it at the last beat.
  */
 export const LETTER_START = {
   lead: 'Hi, I’m Ryan.',
   letter: [CONTACT],
-  place: 'Dallas, TX',
 };
 
 /**
@@ -226,8 +225,6 @@ export type Change =
   | { work: SelectedWork };
 
 export interface Draft {
-  /** Where it was written from then on, for the line under the signature. */
-  place?: string;
   /** In the order the pen writes them. */
   changes?: Change[];
 }
@@ -236,7 +233,8 @@ export interface Draft {
  * How the letter came to read the way it does, keyed by milestone `id`.
  * Under each beat of the reel the letter reads the way it would have that
  * month: the beat's changes are written in the pen's crimson and dry to
- * ink, and what they replace is struck through. Applied in order to
+ * ink, and what they replace is struck through (and erased as the next beat
+ * begins). The last beat ends with the sign-off. Applied in order to
  * LETTER_START they must give LEAD and LETTER exactly, or the build stops.
  * A milestone left out leaves the letter as it was.
  *
@@ -255,7 +253,6 @@ export const DRAFTS: Record<string, Draft> = {
     ],
   },
   hopkins: {
-    place: 'Baltimore, MD',
     changes: [
       { after: 'Hi, I’m Ryan.', write: ' I study the nervous system.' },
       {
@@ -336,7 +333,6 @@ export const DRAFTS: Record<string, Draft> = {
     changes: [{ work: FIGHTING_SLEEP }],
   },
   now: {
-    place: 'Dallas, TX',
     changes: [
       {
         after: 'Arbutus Volunteer Fire Department.',

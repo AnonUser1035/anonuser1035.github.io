@@ -49,19 +49,39 @@ html:not(.reel-on) .rev[data-until] {
   color: var(--color-marker);
 }
 
-.rev-pending .rev-w {
+/* A word at a time (src/client/drafts.js), coming up and going the same
+   way. A word that's gone from a line gives back its room. */
+.reel-on .rev-w {
+  transition: opacity 0.22s ease-out;
+}
+
+.rev-w.is-blank {
   opacity: 0;
+  transition-duration: 0.15s;
 }
 
-.rev-writing .rev-w {
-  animation: rev-write 0.26s ease-out backwards;
-  animation-delay: calc(var(--i) * 55ms);
+.rev-w.is-out {
+  display: none;
 }
 
-@keyframes rev-write {
-  from {
-    opacity: 0;
-  }
+/* A paragraph opens up to the room it will take, or closes up once it's
+   empty; the script sets the heights. The letter's spacing follows. */
+.reel-on .letter > *,
+.reel-on .selected-work > li {
+  transition: margin-top 0.36s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.reel-on .rev.rev-room {
+  transition:
+    height 0.36s cubic-bezier(0.3, 0.7, 0.2, 1),
+    margin-top 0.36s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+/* Measuring where a change will stand: nothing moves. */
+.rev-still .rev,
+.rev-still .rev-w,
+.rev-still .venue {
+  transition: none !important;
 }
 
 /* The sign-off inks itself in beside its portrait, which fades up: a
@@ -95,34 +115,59 @@ html:not(.reel-on) .rev[data-until] {
   }
 }
 
-.rev-pending .signature,
-.rev-pending .dateline,
-.rev-pending .portrait {
+.closing .signature,
+.closing .dateline,
+.closing .portrait {
+  transition: opacity 0.22s ease-out;
+}
+
+.closing.rev-blank .signature,
+.closing.rev-blank .dateline,
+.closing.rev-blank .portrait {
   opacity: 0;
 }
 
-.closing.rev-writing .portrait {
+.closing.rev-signing .portrait {
   animation: rev-write 0.8s ease-out backwards;
 }
 
-/* Struck through in the pen's crimson. The line is a background, so on
-   words that wrap it runs along the first line and then the next. */
+@keyframes rev-write {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Struck through in the pen's crimson. The line runs under each word, so a
+   word erased takes its piece of the line with it, and on words that wrap
+   it runs along the first line and then the next. */
 .rev.rev-struck,
 .rev.rev-struck .venue {
   color: var(--color-muted);
   transition-duration: 0.5s;
 }
 
-span.rev-struck,
-li.rev-struck > a {
+.rev-struck .rev-w {
   background-image: linear-gradient(var(--color-marker), var(--color-marker));
   background-repeat: no-repeat;
   background-position: 0 56%;
   background-size: 100% 1.5px;
 }
 
-li.rev-struck .venue {
-  text-decoration: line-through 1.5px var(--color-marker);
+/* While the pen strikes it, or lifts it off going back, it's one line
+   across the whole piece. */
+span.rev-striking,
+span.rev-lifting,
+li.rev-striking > a,
+li.rev-lifting > a {
+  background-image: linear-gradient(var(--color-marker), var(--color-marker));
+  background-repeat: no-repeat;
+  background-position: 0 56%;
+  background-size: 100% 1.5px;
+}
+
+.rev-striking .rev-w,
+.rev-lifting .rev-w {
+  background-image: none;
 }
 
 span.rev-striking,
@@ -130,8 +175,24 @@ li.rev-striking > a {
   animation: rev-strike 0.45s cubic-bezier(0.5, 0, 0.6, 1) both;
 }
 
+span.rev-lifting,
+li.rev-lifting > a {
+  animation: rev-lift 0.45s cubic-bezier(0.4, 0, 0.5, 1) both;
+}
+
+.rev.rev-lifting,
+.rev.rev-lifting .venue {
+  color: inherit;
+}
+
 @keyframes rev-strike {
   from {
+    background-size: 0% 1.5px;
+  }
+}
+
+@keyframes rev-lift {
+  to {
     background-size: 0% 1.5px;
   }
 }
@@ -145,16 +206,23 @@ li.rev-striking > a {
   .reel-on .reel-letter,
   .reel-on .reel-sheet,
   .rev:not(.rev-fresh),
-  .rev:not(.rev-fresh) .venue {
+  .rev:not(.rev-fresh) .venue,
+  .reel-on .rev-w,
+  .reel-on .letter > *,
+  .reel-on .selected-work > li,
+  .closing .signature,
+  .closing .dateline,
+  .closing .portrait {
     transition: none;
   }
 
-  .rev-writing .rev-w,
-  .closing.rev-writing .portrait,
+  .closing.rev-signing .portrait,
   .signature.is-inking,
   .dateline.is-inking,
   span.rev-striking,
-  li.rev-striking > a {
+  span.rev-lifting,
+  li.rev-striking > a,
+  li.rev-lifting > a {
     animation: none;
   }
 }

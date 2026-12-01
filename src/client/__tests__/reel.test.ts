@@ -17,6 +17,9 @@ const $ = <T extends Element = HTMLElement>(selector: string) =>
   document.querySelector(selector) as T;
 const beats = () => [...document.querySelectorAll<HTMLElement>('.strip-beat')];
 const label = () => $('.caption-current .caption-label')?.textContent ?? '';
+/** The caption reads the hint (caption.js writes it in, in its place). */
+const showsHint = () =>
+  $('.caption-current').textContent === $('.caption-hint').textContent;
 const paper = () =>
   $('.strip-reveal').getAnimations()[0] as unknown as { currentTime: number };
 
@@ -224,22 +227,82 @@ describe('the reel', () => {
     expect(shown()).toContain('Advances in Focused Ultrasound');
     expect(shown()).toContain('All publications are on Google Scholar');
     expect(shown()).not.toContain('Fighting Sleep');
-    expect($('.dateline').textContent).toBe(
-      'Written in Baltimore, MD, April 2026',
-    );
     expect(document.querySelector('.rev-fresh')).toBeNull();
-    // Back to May 2025: the company has just joined the rugby line, dry.
+    // Not signed until Now.
+    expect($('.closing').classList).not.toContain('rev-on');
+    // Back to May 2025: the letter is taken back the way it was written,
+    // not all at once, and ends with the company just joined to the
+    // rugby line, dry.
     scroll(6 * STEP);
     rest();
+    expect(document.documentElement.classList).toContain('reel-writing');
+    written();
     expect(shown()).toContain(
       'I play rugby for Hopkins. Three of my teammates and I started',
     );
     expect(shown()).not.toContain('Selected work');
     expect(shown()).not.toContain('EMT');
     expect(document.querySelector('.rev-fresh')).toBeNull();
-    expect($('.dateline').textContent).toBe(
-      'Written in Baltimore, MD, May 2025',
+    // Nothing showing is half written.
+    const half = [...document.querySelectorAll('.rev-w.is-blank')].filter((w) =>
+      [...document.querySelectorAll('.rev')].every(
+        (rev) => !rev.contains(w) || rev.classList.contains('rev-on'),
+      ),
     );
+    expect(half).toEqual([]);
+  });
+
+  /** The words showing in a piece: written, and not erased. */
+  const showing = (el: Element) =>
+    [...el.querySelectorAll('.rev-w')]
+      .filter((w) => !w.classList.contains('is-blank'))
+      .map((w) => w.textContent)
+      .join('');
+
+  it('erases what a beat struck through as the next begins, last word first', () => {
+    // August 2023: the first research jobs struck through, and left for
+    // the beat.
+    scroll(2 * STEP);
+    written();
+    const struck = [...document.querySelectorAll('.rev-struck')].at(
+      -1,
+    ) as HTMLElement;
+    const words = struck.textContent ?? '';
+    expect(words).toMatch(/^This summer I started .* at UT Dallas\.$/);
+    expect(showing(struck)).toBe(words);
+    // August 2024: erased a word at a time, from the end, not at once.
+    scroll(3 * STEP);
+    vi.advanceTimersByTime(30);
+    expect(struck.classList).toContain('rev-on');
+    expect(showing(struck)).toBe(words.replace(/UT Dallas\.$/, 'UT '));
+    written();
+    expect(struck.classList).not.toContain('rev-on');
+    // Going back brings it back, struck through, as it was.
+    scroll(2 * STEP);
+    written();
+    expect(struck.classList).toContain('rev-on');
+    expect(struck.classList).toContain('rev-struck');
+    expect(showing(struck)).toBe(words);
+  });
+
+  it('turns around partway, from wherever it got to', () => {
+    scroll(STEP);
+    written();
+    // June 2022's paragraph is written; Aug 2023 starts on the lead.
+    scroll(2 * STEP);
+    vi.advanceTimersByTime(120);
+    const added = $('.lead [data-from^="1."]');
+    const part = showing(added);
+    expect(part.length).toBeGreaterThan(0);
+    expect(part.length).toBeLessThan((added.textContent ?? '').length);
+    // Back before it's done: the words go from where it got to.
+    scroll(STEP);
+    vi.advanceTimersByTime(60);
+    const less = showing(added);
+    expect(part.startsWith(less)).toBe(true);
+    expect(less.length).toBeLessThan(part.length);
+    written();
+    expect(added.classList).not.toContain('rev-on');
   });
 
   it('folds into the usual letter’s own markup', () => {
@@ -248,8 +311,10 @@ describe('the reel', () => {
     written();
     expect(document.documentElement.classList).not.toContain('reel-on');
     expect(document.querySelector('.rev-w')).toBeNull();
-    const dates = JSON.parse($('.dateline').dataset.dates ?? '[]');
-    expect($('.dateline').textContent).toBe(dates.at(-1));
+    expect($('.closing').classList).toContain('rev-on');
+    expect($('.dateline').textContent).toMatch(/^Written in Dallas, TX, /);
+    // Nothing in today's letter reads as struck.
+    expect(document.querySelector('.rev-struck')).toBeNull();
     expect($<HTMLElement>('.reel-sheet').style.transform).toBe('');
   });
 
@@ -421,7 +486,19 @@ describe('the reel', () => {
     expect($('.reel-say')).toBeNull();
     vi.advanceTimersByTime(1700);
     expect(label()).toBe('');
-    expect($('.caption-hint').hidden).toBe(false);
+    expect(showsHint()).toBe(true);
+    // The last caption is erased first, last word first, then the hint is
+    // written in a word at a time.
+    const ghost = $('.caption-ghost');
+    const typed = () =>
+      [...$('.caption-current').querySelectorAll('.cw')].filter(
+        (w) => !w.classList.contains('is-blank'),
+      ).length;
+    expect(ghost.textContent).toContain(MILESTONES.at(-1)?.text ?? '-');
+    expect(typed()).toBe(0);
+    vi.advanceTimersByTime(3000);
+    expect(ghost.textContent).toBe('');
+    expect(typed()).toBe($('.caption-current').querySelectorAll('.cw').length);
     const strip = $('.strip');
     beats()[2].dispatchEvent(
       new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
@@ -431,7 +508,7 @@ describe('the reel', () => {
       new PointerEvent('pointerleave', { pointerType: 'mouse' }),
     );
     expect(label()).toBe('');
-    expect($('.caption-hint').hidden).toBe(false);
+    expect(showsHint()).toBe(true);
     beats()[2].dispatchEvent(
       new MouseEvent('click', { bubbles: true, detail: 1 }),
     );
@@ -462,7 +539,7 @@ describe('coming back with the Back button', () => {
     expect(document.documentElement.classList).not.toContain('reel-on');
     expect(history.scrollRestoration).toBe('auto');
     expect($('.reel-head')).toBeNull();
-    expect($('.caption-hint').hidden).toBe(false);
+    expect(showsHint()).toBe(true);
     // strip.js has the strip from the start, and scrolling is only scrolling.
     beats()[2].dispatchEvent(
       new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
@@ -511,7 +588,7 @@ describe('the reel’s opening', () => {
     expect($('.strip-pen-hit').style.left).toBe(`${share}%`);
   });
 
-  it('prints three beats close up, each writing part of the letter, then comes back to size', () => {
+  it('prints its beats close up, writing the greeting and how to reach Ryan, then comes back to size', () => {
     const root = document.documentElement;
     const svg = $('.strip-svg');
     expect(root.classList).toContain('reel-intro');
@@ -534,10 +611,11 @@ describe('the reel’s opening', () => {
     expect(svg.getAttribute('viewBox')).toBe('0 0 250 30');
     expect($('.strip').style.height).toBe('');
     vi.advanceTimersByTime(5000);
-    for (const part of ['.lead', '.letter > p:last-child', '.closing']) {
+    for (const part of ['.lead', '.letter > p:last-child']) {
       expect($(part).classList).toContain('rev-on');
     }
-    expect($('.dateline').textContent).toBe('Written in Dallas, TX, June 2022');
+    // The sign-off waits for Now.
+    expect($('.closing').classList).not.toContain('rev-on');
     // The timeline hasn't started: no beat, no caption.
     expect(label()).toBe('');
   });
@@ -548,7 +626,9 @@ describe('the reel’s opening', () => {
     );
     flush();
     expect(document.documentElement.classList).not.toContain('reel-intro');
-    expect($('.closing').classList).toContain('rev-on');
+    vi.advanceTimersByTime(5000);
+    expect($('.letter > p:last-child').classList).toContain('rev-on');
+    expect($('.closing').classList).not.toContain('rev-on');
     // That move only skipped; the next one is the first beat.
     expect(glides).toEqual([]);
   });
