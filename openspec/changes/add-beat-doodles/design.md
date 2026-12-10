@@ -15,7 +15,7 @@ The homepage strip is 250 mm by 30 mm, the baseline 20 mm from the top, R peaks 
 1. **Scribbles: option A (idle pen). The clinical marks are retired.** Removed from `marks.js`: `boxed`, `parens`, `ring`, `asterisk`, `bracket`, `ticks`, `jot`, `sec`, `circled`, `named`, `measured`, `KINDS`, `FAMILIES`, `part`, the position-picking click logic, and the glyphs only they use (`H P Q S T / ≈` and digits 3, 4, 6 to 9). That is about 2.9 KB gzipped. The page no longer carries numbers a clinician could check, so `AGENTS.md` loses "every number is measured".
 2. **Random order within a beat.** Each beat has a shuffled queue of its doodles. A click draws the next one in the queue; when the queue is empty, the click scribbles. The click position no longer chooses what is drawn; it only nudges which side scribbles and the aside prefer.
 3. **A tear-off resets every beat.** Fresh paper reshuffles every queue, so a reader who tears off sees new things first.
-4. **One aside kept: "lupus?" struck through** (House MD), about 1 click in 12, any beat, never the first click on a beat, and it does not use up a doodle. The "p<.05*" aside is dropped.
+4. **One aside kept: "lupus?" struck through** (House MD), about 1 click in 12, any beat, never the first click on a beat, and it does not use up a doodle. The "p<.05\*" aside is dropped.
 5. **"et al." and "Rx" stay.**
 
 At the 40-note cap the oldest note gives way, as today; a beat's queue is not refilled when its oldest doodle is removed (it scribbles instead of repeating). Keyboard Enter on a held beat (detail 0) draws exactly as a click, with the preferred side random. Under reduced motion doodles appear whole.
@@ -24,23 +24,23 @@ At the 40-note cap the oldest note gives way, as today; a beat's queue is not re
 
 All 28, by beat. Doodles are drawn in random order within a beat.
 
-| # | Beat | Doodles |
-|---|------|---------|
-| 1 | Jun 2022, first research jobs | a circle with a hand-lettered "a" (Abbott's mark); the Texas flag: hoist band with the lone star, the horizontal split of the fly, a short pole |
-| 2 | Aug 2023, Hopkins | a jay (crest, tail) perched on the R tip; a brain in side view (cerebrum with gyri, temporal lobe, cerebellum, stem) |
-| 3 | Aug 2024, Thakor Lab | three converging arcs and a dot at the R tip; "bp" with a down arrow |
-| 4 | Sep 2024, rugby | a ball kicked from the T wave's top in a dotted arc that lands on the next R tip; a stick runner with the ball and speed lines (the wing) |
-| 5 | Dec 2024, Iranian Cultural Society | a pomegranate (round, crown of pointed sepals, ridges); **مرسی** (mersi) in Persian script, right to left, as two pieces: the meem's head and tail joined to the reh, then the seen's teeth joined to the final yeh |
-| 6 | May 2025, Neuro Safety Systems | a box truck with a cab and three wheels (the fleet pivot); a sleeping guy on a pillow with closed eyes and "z z z" |
-| 7 | Jun 2025, PURA poster | a paper plane on a dashed trail climbing over the peak; a poster on an easel |
-| 8 | Nov 2025, EMT and fire | an ambulance below the baseline; a Star of Life (outlined arms, staff and snake); a leather fire helmet (comb, front shield, long back brim) |
-| 9 | Nov 2025, Scientific Reports | a significance bracket from this beat's R peak to the next with "*" on top; an error bar over the R tip; "et al." |
-| 10 | Feb 2026, Cho Lab | an earbud (bulb, nozzle, stem; no logo); the ear alone, with an inner spiral |
-| 11 | Apr 2026, DMD paper, Best Poster | a scalloped rosette with a "1" and two ribbon tails |
-| 12 | Jul 2026, AURIS | a rat's face (round ears, pointed snout, eyes, whiskers); "R2: clarify" with a long arrow down to the T wave's peak |
-| 13 | Oct 2026, Nature Biomed Eng | a gauge with a needle; an IV bag with drip chamber and line |
-| 14 | Nov 2026, "Fighting Sleep" | a car riding the T wave's top with "z z"; a road in perspective with a dashed center line |
-| 15 | Now, medical school | a stethoscope (two earpiece tips, Y, one tube, chestpiece with an inner ring) beside the peak; "Rx" |
+| #   | Beat                               | Doodles                                                                                                                                                                                                             |
+| --- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Jun 2022, first research jobs      | a circle with a hand-lettered "a" (Abbott's mark); the Texas flag: hoist band with the lone star, the horizontal split of the fly, a short pole                                                                     |
+| 2   | Aug 2023, Hopkins                  | a jay (crest, tail) perched on the R tip; a brain in side view (cerebrum with gyri, temporal lobe, cerebellum, stem)                                                                                                |
+| 3   | Aug 2024, Thakor Lab               | three converging arcs and a dot at the R tip; "bp" with a down arrow                                                                                                                                                |
+| 4   | Sep 2024, rugby                    | a ball kicked from the T wave's top in a dotted arc that lands on the next R tip; a stick runner with the ball and speed lines (the wing)                                                                           |
+| 5   | Dec 2024, Iranian Cultural Society | a pomegranate (round, crown of pointed sepals, ridges); **مرسی** (mersi) in Persian script, right to left, as two pieces: the meem's head and tail joined to the reh, then the seen's teeth joined to the final yeh |
+| 6   | May 2025, Neuro Safety Systems     | a box truck with a cab and three wheels (the fleet pivot); a sleeping guy on a pillow with closed eyes and "z z z"                                                                                                  |
+| 7   | Jun 2025, PURA poster              | a paper plane on a dashed trail climbing over the peak; a poster on an easel                                                                                                                                        |
+| 8   | Nov 2025, EMT and fire             | an ambulance below the baseline; a Star of Life (outlined arms, staff and snake); a leather fire helmet (comb, front shield, long back brim)                                                                        |
+| 9   | Nov 2025, Scientific Reports       | a significance bracket from this beat's R peak to the next with "\*" on top; an error bar over the R tip; "et al."                                                                                                  |
+| 10  | Feb 2026, Cho Lab                  | an earbud (bulb, nozzle, stem; no logo); the ear alone, with an inner spiral                                                                                                                                        |
+| 11  | Apr 2026, DMD paper, Best Poster   | a scalloped rosette with a "1" and two ribbon tails                                                                                                                                                                 |
+| 12  | Jul 2026, AURIS                    | a rat's face (round ears, pointed snout, eyes, whiskers); "R2: clarify" with a long arrow down to the T wave's peak                                                                                                 |
+| 13  | Oct 2026, Nature Biomed Eng        | a gauge with a needle; an IV bag with drip chamber and line                                                                                                                                                         |
+| 14  | Nov 2026, "Fighting Sleep"         | a car riding the T wave's top with "z z"; a road in perspective with a dashed center line                                                                                                                           |
+| 15  | Now, medical school                | a stethoscope (two earpiece tips, Y, one tube, chestpiece with an inner ring) beside the peak; "Rx"                                                                                                                 |
 
 Choices Ryan asked me to make:
 
@@ -90,3 +90,19 @@ With the repo's own minifier: `marks.js` is 19.1 KB minified, 7.3 KB gzipped. Re
 - Beats 7 to 15 are 14 mm apart; neighbors' doodles can meet and `misfit` moves the later one.
 - Beat 15 sits near the printed "25 mm/s · 10 mm/mV" label; its doodles stay below that.
 - Two beats carry zzz (6 and 14); see above.
+
+## Phase 2: as built
+
+Ryan's review of sheet v2 changed the art and the placement; this is what shipped on `feat/doodles`.
+
+**Art changes.** The Abbott doodle is the real mark (a rounded lowercase "a" spiral), traced from the Wikimedia Commons SVG (parsed as data, never run) into one pen stroke; the error bar is dropped (it read as a capital I); the earbud is an AirPod (round bulb, short angled nozzle, straight stem); the fire helmet has a domed crown, a front shield, a short front lip and a brim swept down and long at the back. A few fine details were trimmed for weight (a pomegranate ridge, a rat whisker pair, the brain's stem, the ambulance light).
+
+**Placement.** A click lands where it is: the beat's hit area spans the full paper height and the click point is mapped to mm from the strip's on-screen rectangle (so the phone scroller works unchanged). Doodles are attached (hook to the trace, varied side, size and angle) or free (anywhere with room near the click). An occupancy map (`Uint8Array`, 0.5 mm cells) holds the ink of every mark, dilated one cell; the trace, labels, pen dot and paper edge are printed cells. A candidate is tested sample by sample before it is built, so rapid clicks cannot collide. Free doodles try a random size from 0.8 to 1.3 times, then 0.86 times each step down to 0.55, at 40 spots around the click (nearest wins, a little chance in it); then 160 spots further out at the three smallest sizes, with a hand-drawn arrow back if it lands more than 15 mm away. When nothing fits, the oldest mark fades out (CSS), its cells are freed and placement retries.
+
+**Hand.** Closed loops are left open or run past their start, corners are overshot now and then, one line in eight doodles is gone over twice, pen speed varies per stroke, free doodles tilt up to about 15 degrees, and the car, truck, ambulance, rat, plane and jay mirror. Text is never mirrored.
+
+**Mechanics.** Per-beat shuffled queues and click counts live in the script; a missing `.strip-notes` layer (the tear-off removes it) is the signal to reset marks, occupancy and queues. "lupus?" is a free doodle in its own right, 1 click in 12, never a beat's first.
+
+**Scribbles.** Hatching and zigzag were dropped for weight; loops, a spiral and the retraced wave remain.
+
+**Size.** 21.6 KB to 23.2 KB gzipped (target 23 KB; the 28 doodles are 1.2 KB of that). Placement takes about 1 to 6 ms a click.

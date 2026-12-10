@@ -762,15 +762,17 @@ function startMarks() {
     },
     spiral: (n, cx, cy, k) => {
       const turns = rnd(2.6, 3.4);
-      const r = rnd(1.7, 2.2) * k;
-      const spin = rnd(0, 6.3);
+      const r = rnd(1.4, 2.6) * k;
+      const [spin, flat, lean] = [rnd(0, 6.3), rnd(0.55, 1), rnd(-0.5, 0.5)];
       /** @type {Pt[]} */
       const pts = [];
       for (let u = 0; u <= 1; u += 1 / (turns * 14)) {
         const a = spin + u * turns * 6.283;
+        const [x, y] = [Math.cos(a), flat * Math.sin(a)];
+        const q = 0.15 + r * u * (1 + 0.15 * Math.sin(3 * a));
         pts.push([
-          cx + (0.15 + r * u) * Math.cos(a),
-          cy + (0.15 + r * u) * 0.9 * Math.sin(a),
+          cx + q * (x * Math.cos(lean) - y * Math.sin(lean)),
+          cy + q * (x * Math.sin(lean) + y * Math.cos(lean)),
         ]);
       }
       draw(n, [pts], 0.04);

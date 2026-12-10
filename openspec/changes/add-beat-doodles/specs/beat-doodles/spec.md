@@ -9,14 +9,14 @@ Every one of the strip's 15 beats SHALL have between 1 and 3 doodles made for it
 - **WHEN** the homepage is built
 - **THEN** each beat has at least 1 and at most 3 doodles, each a letter-pair stroke list or a short function over the existing pen helpers
 
-#### Scenario: Doodles sit on the trace
+#### Scenario: Attached and free doodles
 
 - **WHEN** a doodle is drawn
-- **THEN** it is placed from its beat's R tip, P peak, T peak or the next beat's R tip, so that it touches or overlaps the trace rather than floating beside it
+- **THEN** an attached doodle (a jay on the R peak, ultrasound arcs, a kicked ball, a car on the T wave, a bracket over two peaks, the R2 arrow, a paper plane, a stethoscope) keeps its hook to the trace and varies its side, size and angle, and a free doodle goes wherever there is room near the click
 
 ### Requirement: A click draws one of the beat's remaining doodles at random
 
-Each click on the held beat SHALL draw one of that beat's doodles that is not yet on the current sheet, chosen at random. A doodle SHALL be drawn at most once per sheet. The click's position SHALL NOT choose which doodle is drawn. Every drawing SHALL vary (hand, scale, tilt, unsteadiness).
+Each click on the held beat SHALL draw one of that beat's doodles that is not yet on the current sheet, chosen at random. A doodle SHALL be drawn at most once per sheet. The click's position SHALL choose where the doodle lands (a low click draws low, a high click high; a keyboard click uses a random point of the beat) and SHALL NOT choose which doodle is drawn.
 
 #### Scenario: First click
 
@@ -33,9 +33,18 @@ Each click on the held beat SHALL draw one of that beat's doodles that is not ye
 - **WHEN** beat 3 has been clicked twice and beat 5 is clicked for the first time
 - **THEN** beat 5 draws one of its own doodles
 
+### Requirement: Every drawing is a little messy
+
+Every drawing SHALL vary: hand, scale, tilt, mirroring where orientation does not matter (never text, the flag, the logo or the star), loops left open, overshot corners, a line gone over twice, and pen speed.
+
+#### Scenario: Same doodle twice
+
+- **WHEN** the same doodle is drawn on two sheets
+- **THEN** the two differ in size, tilt and line
+
 ### Requirement: Scribbles once the doodles run out
 
-Once all of a beat's doodles are on the sheet, each further click on it SHALL draw an idle-pen scribble on free paper beside it: loops, a spiral, cross-hatching, a zigzag, or going over the wave again. The clinical annotations (circled waves, intervals with values, the rate) SHALL NOT be drawn.
+Once all of a beat's doodles are on the sheet, each further click on it SHALL draw an idle-pen scribble on free paper beside it: loops, a spiral, or going over the wave again. The clinical annotations (circled waves, intervals with values, the rate) SHALL NOT be drawn.
 
 #### Scenario: Doodles used up
 
@@ -76,7 +85,7 @@ The "thanks" doodle on the December 2024 beat SHALL be the Persian word مرسی
 
 ### Requirement: Ink and lifecycle are unchanged
 
-Doodles SHALL be crimson while the beat is held and dry to `--color-pen` when another beat is held or none; they SHALL be written stroke by stroke and appear whole under reduced motion; they SHALL stay hidden from screen readers; the paper SHALL hold 40 notes before the oldest gives way.
+Doodles SHALL be crimson while the beat is held and dry to `--color-pen` when another beat is held or none; they SHALL be written stroke by stroke and appear whole under reduced motion; they SHALL stay hidden from screen readers; the oldest mark SHALL give way (fade out) only when nothing fits anywhere.
 
 #### Scenario: Wet to dry
 
@@ -88,14 +97,32 @@ Doodles SHALL be crimson while the beat is held and dry to `--color-pen` when an
 - **WHEN** `prefers-reduced-motion: reduce` is set
 - **THEN** a doodle appears whole with no stroke animation
 
-#### Scenario: Cap
+#### Scenario: Full paper
 
-- **WHEN** the 41st note is written
-- **THEN** the oldest note is removed and the removed doodle is not redrawn on that beat
+- **WHEN** a doodle fits nowhere at any size
+- **THEN** the oldest mark fades out, its cells are freed, placement is retried, and the removed doodle is not redrawn on that beat
+
+### Requirement: Nothing overlaps
+
+Doodles SHALL NOT overlap each other, however fast the clicks come, and free doodles SHALL NOT overlap the trace or the printed labels. Placement SHALL use an occupancy map of the actual ink (0.5 mm cells, rasterized strokes with padding), reserved at click time. Attached doodles MAY touch the trace only where designed.
+
+#### Scenario: Spam
+
+- **WHEN** about 300 clicks land across the beats, some in rapid succession
+- **THEN** no two marks' ink comes within the padding of each other, and free marks keep off the trace and labels
+
+### Requirement: Doodles shrink as the paper fills
+
+A free doodle SHALL be tried at a random size from about 0.75 to 1.3 times, then smaller down to the smallest that still reads at 5 px per mm, around the click; then further out, with a hand-drawn arrow back to its beat if it lands more than about a beat away.
+
+#### Scenario: Crowded click
+
+- **WHEN** the paper near a click is full
+- **THEN** the doodle is drawn smaller, or further out with an arrow, before any mark gives way
 
 ### Requirement: Keyboard holds
 
-A keyboard click (Enter, detail 0) on a held beat SHALL draw exactly as a pointer click does, with the preferred side for scribbles chosen at random.
+A keyboard click (Enter, detail 0) on a held beat SHALL draw exactly as a pointer click does, at a random point of the beat.
 
 #### Scenario: Enter on a held beat
 
@@ -104,9 +131,9 @@ A keyboard click (Enter, detail 0) on a held beat SHALL draw exactly as a pointe
 
 ### Requirement: Compact, dependency-free encoding
 
-Doodles SHALL be encoded as letter-pair strokes in the style of `GLYPHS` and drawn with the existing stroke, shake, write and draw functions; no dependency SHALL be added, and retiring the clinical marks SHALL leave the homepage within about 0.6 KB gzipped of its size before this change.
+Doodles SHALL be encoded as letter-pair strokes in the style of `GLYPHS` and drawn with the existing stroke, shake, write and draw functions; no dependency SHALL be added, and the homepage SHALL stay at about 23 KB gzipped (it was 21.6 KB).
 
 #### Scenario: Size
 
 - **WHEN** the site is built
-- **THEN** the build's size line shows the homepage within about 0.6 KB gzipped of the size before the change
+- **THEN** the build's size line shows the homepage at about 23 KB gzipped, from 21.6 KB before the change
