@@ -153,6 +153,7 @@ const spam = (count: number) => {
 describe('pen doodles', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('leave the paper alone until a beat is clicked', () => {
@@ -389,7 +390,8 @@ describe('pen doodles', () => {
   }, 30000);
 
   it('shrink as the paper fills, and give the oldest way when nothing fits', () => {
-    const { animations } = fresh(7);
+    vi.useFakeTimers();
+    fresh(7);
     spam(60);
     const early = notes().length;
     // Hammering one beat.
@@ -404,15 +406,10 @@ describe('pen doodles', () => {
     const out = all().filter((m) => m.classList.contains('strip-note--out'));
     expect(early).toBe(60);
     expect(out.length).toBeGreaterThan(0);
-    // The oldest goes first, fading.
+    // The oldest goes first, fading, then gone.
     expect(all()[0]).toBe(out[0]);
-    expect(
-      animations.some(
-        (a) =>
-          a.target === out[0] &&
-          (a.keyframes as Array<{ opacity?: number }>).at(-1)?.opacity === 0,
-      ),
-    ).toBe(true);
+    vi.advanceTimersByTime(1000);
+    expect(all()).not.toContain(out[0]);
     // And what's left still doesn't touch.
     const marks = notes();
     expect(marks.length).toBeGreaterThan(early);

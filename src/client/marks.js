@@ -100,6 +100,7 @@ function startMarks() {
     width: rnd(0.22, 0.32), // mm
   });
 
+  const C = 'ilfjclbpctfuis';
   /**
    * The hand: single strokes on a 20-unit cap height, y down from the cap
    * line to the baseline at 20, as x,y letter pairs (a is 0, z is 25),
@@ -108,13 +109,13 @@ function startMarks() {
    */
   const GLYPHS = Object.fromEntries(
     Object.entries({
+      a: `${C} ijiu`,
       1: 'cegagagu',
       2: 'bfebialdkibubumt',
       '.': 'btcu',
       R: 'babu bbhaldkifkbkbkflmu',
-      a: 'ilfjclbpctfuis ijiu',
       b: 'cabubucogjjlkqgubt',
-      c: 'ilfjclbpctfuis',
+      c: C,
       e: 'bpioilfjclbpctfuit',
       f: 'icfadcdu ajhj',
       i: 'cjcu cfcg',
@@ -289,24 +290,12 @@ function startMarks() {
       let k = 0;
       for (const runs of glyph) {
         const parts = moved.slice(k, k + runs.length);
-        const end = parts[parts.length - 1];
-        if (end.length > 1 && chance(0.3)) {
-          const [px, py] = end[end.length - 2];
-          const [ex, ey] = end[end.length - 1];
-          const long = Math.hypot(ex - px, ey - py) || 1;
-          const flick = rnd(0.05, 0.12) * h;
-          parts[parts.length - 1] = [
-            ...end,
-            [ex + ((ex - px) / long) * flick, ey + ((ey - py) / long) * flick],
-          ];
-        }
         n.strokes.push(stroke(parts, true));
         k += runs.length;
       }
       along += (advance(ch) + rnd(-1.2, 1.2)) * unit;
     }
-    // Only the p in bpm reaches below the baseline.
-    const below = (str.includes('p') ? 0.25 : 0.05) * h;
+    const below = 0.25 * h;
     n.text.push(
       boxOf(
         [
@@ -362,7 +351,7 @@ function startMarks() {
    * mirrored. "kick" and "sig" are drawn by code.
    */
   const DOODLES = JSON.parse(
-    '[[["","F",[0,0,0.25,"cflftfvfwgwiwrwsvtttgtfsereqenemflhlmlsl"]],["","F",[0,0,0.35,"fcmcmcmcmcududududununununmnmnmnmnfnfnfnfnfc lcln liui igjkjkghghkhkhgkgkig dady"]]],[["m","R",[-0.7,-2.6,0.35,"xlvltjtgrephnjlljnfpbsbtcugsjrmrprrptnulxl nmkohp prot sjsk"]],["","F",[0,0,0.3,"bncifekdqdufwkwotqqpnqksgsdqbn ejhgjjmgojqgti dnglinllnnqltn grjpno rqstvuxswq stvs msnvpwps"]]],[["","R",[0,-2.8,0.35,"hqipjolomonopoqprq eogmhlkkmkokrlsmuo bmdjfhjgmgpgthvjxm nsmslsmrns"]],["","F",[1.9,0,0.2,"mamw hqmymymymyrq",["bp",-1.7,0.7,0.95,0.5]]]],["kick",["","F",[0,0,0.3,"odnflfkdlbnbod lgmlop mipkrj oprtsx opktgu cghg blgl dqhq xhwjvkskrjsithwhxh"]]],[["","F",[0,0,0.3,"jiicickfkfmbmbnfnfqcqcpi hjmhriumusrwmyhwesenhj jimjpi mjlpnx hmgqhu qnrqqt"]],["","F",[3.3,0,0.2,"rjshugvhwjwlulrlnlmllnkqisgsdscq"],[-1.6,-0.1,0.35,"wmvjvjululumumtmtmtjtjskskrmrmpmpmojojnknknmnmmmmmkmjlikhkglgmhniniohpfqdpcocncldk"]]],[["m","F",[0,0,0.35,"bqbfbfbfbfofofofofoqoqoqoqbq oqojojojojtjtjtjtjwnwnwnwnxnxnxnxnxqxqxqxqoq pkskskskskununununpnpnpnpnpk hrgtetdrepgphr vrutstrrspupvr cjlj"]],["","F",[-1.7,2.5,0.2,"siqnmqhpdldghcmbqesi jhiihjgifh rhqipjnimh kkkm bsbxbxbxbxxxxxxxxxxs bsgrpsxs",["z",0.7,0.5,0.55,0.5],["z",1.9,-0.9,0.75,0.5],["z",3.4,-2.4,0.95,0.5]]]],[["m","R",[-0.8,-0.1,0.7,":btdsfshqipjolnmlnjoi xfqgqgsisiskskxf xfsi"]],["","F",[0,0,0.35,"fbtbtbtntnfnfnfb here hhmh nlninininipipipl ingx qnsx"]]],[["m","F",[0,0,0.25,"btbibioioisnsnwowowtwtbt hlhq fnkn njononononsn juiwgweugrirju uutwqwpuqrtruu gfjf edec ldmc"]],["","F",[0,0,0.3,"jhjbjbpbpbphphueuexjxjrmrmxpxpuuuuprprpxpxjxjxjrjreueubpbphmhmbjbjeeeejh mcofkjomkpotmw"]],["","F",[0.1,0,0.5,"jmjjlgneretfviwm mfmcobqbre oeob rgvgvgvlvltntnrlrlrg wmxmwnsnmoiqetbwcxgujqjm"]]],["sig",["","F",[-9,-4.2,0.4,"",["et al.",0,1,0.8,0.5]]]],[["","F",[0,0,0.35,"tfsdrcqboanblbkcjejgjhkjmkokpkpppvqxrysxtvtptf kdhbfcgfih sprprosp"]],["","F",[0,0,0.35,"hfjcncresiropsnvkwju hfgjhoju jtmppmoilhjjjmlnml"]]],[["","F",[0,0,0.4,"kmhwjvlxmn omrwpvnxmn shsisjskrlqlqmpnonnnmnlnknjnimilhlgkgjgighgggfgeheidicjbkblbmcnbobpbqcqdresesfsgsh qhpknllljkihjflenepfqh",["1",0,-1,0.75,0.5]]]],[["m","F",[0,0,0.3,"jeihfidgddfbicje wevhsiqgqdsbvcwe ihhljrmwprrlqhmgih kljliljkkl qlplolpkql nvmwlvmunv krbo ksbt jucx orxo osxt puwx"]],["","T",[-0.2,-5.4,0.45,"mbknnx lvnxnxnxnxou",["R2: clarify",-0.4,-10.8,0.8,0.5]]]],[["","F",[0,0.1,0.25,"bsbodlgikhohsivlxoxs bsxs mssk dnfo hjil mgmi rjql vnto"]],["","F",[0,0,0.35,"kbjcicibjakb eeiekeoepjpnmpjqgpenejee eihi elhl iqiriririrlrlrlrlrlq irivivivivlvlvlvlvlr ktjtjskt jvlxoyrxuu"]]],[["m","T",[0.1,-1.9,0.25,"cqcncnglglihihpgpgskskvlvlwowocq iqhsfseqfohoiq uptrrrqprntnup"],[0,0,0.4,"",["z",3,2.2,0.7,0.5],["z",4.5,0.2,0.95,0.5]]],["","F",[0,0,0.35,"axkb yxmb :mxmtlplmlile"]]],[["m","R",[-4.1,5,0.4,"hcgdfcgbhc qcpdpcpbqc gdhhikll pdphokll llkpmrorpt suswqxowouotqsstsu ruqvpvpuqtru"]],["","F",[-8.8,-4.6,0.4,"",["Rx",-1.4,1.4,1.15,0]]]]]',
+    '[[["","F",[0,0,0.25,"cfOOOPPNV_hhhUTJIIHIBBC1CDNONOO"]],["","F",[0,0,0.35,"fcPOLLLYPLLLhqhLLLHHLLLIHLLL(1( lcqhq liOOO igrL.LPLdL* daqqqqqq"]]],[["m","R",[-0.7,-2.6,0.35,"xl618f]dddUVG=OO<+O nm[R pr^ sjU"]],["","F",[0,0,0.3,"bo;1+FEOOlsq[I[RH7/ ej=j4a3k dn=j4j=X rriX<0 stO"]]],[["","R",[0,-2.9,0.35,"hr<FXa eo4OEXNk bm,GFYXu nsJN"]],["","F",[1.9,0,0.2,"maqhqqhq hqtsLLL+*",["bp",-1.7,0.7,0.95,0.5]]]],["kick",["","F",[0,0,0.3,"od^J9;N` lgiii mibE optr opmQ cgON blON dqP xhf?<P"]]],[["","F",[0,0,0.3,"ji10LjL*LrL4Lhg hjFEXNthhnSRA@$:1+ jiXF mjhgrr hmpr"]],["","F",[3.2,0,0.2,"sj3WqIHIofJ6"],[-1.6,-0.1,0.35,"wm0L^LULKL1LTL^LJL0LTL_LKL@A^WU[7)"]]],[["m","F",[0,0,0.35,"bq(1(LLLOPOOLLLqhqLLLIIHI oq1(LLLONLLLtLLLMLLLhLLLIII pkOLLLjLLLJILLL1 hr^J9;N` vr^J9;N` cjOOO"]],["","F",[-1.7,2.5,0.2,"sig^dJ@#:1,OEls jh]8 rh]7 kk_ bsh_LLLPOPPOPLLL:1 bsOEOPXPO",["z",1.9,-0.9,0.75,0.5],["z",3.4,-2.4,0.95,0.5]]]],[["m","R",[-0.8,-0.1,0.7,":btEN<DDE;;D xfRHLaL_L=3"]],["","F",[0,0,0.35,"fbPOPOLqqqLIHIHL((( heOPO hhON nl1LLLNLh ingqg qniqi"]]],[["m","F",[0,0,0.25,"bq(1(LOPOOLjaLcLqLIHIHIH hih_ fkON ngrLLLP jr^J8<N` ur^I9;O`"]],["","F",[0,0,0.3,"jh11LOOLhhLF<Lj`L[RLbXLg]LA7LhhLIIL11L]RL9/LF=L@7L<2LbW mcjmlduf"]],["","F",[0.1,0,0.5,"jm13<PWjr mf1ENi rgPLh_L]L8L:1 wmMTIQIZdeV5+("]]],["sig",["","F",[-9,-4.2,0.4,"",["et al.",0,1,0.8,0.5]]]],[["","F",[0,0,0.35,"tf/7Rf_iYMqhq`VD;(((( kd7Sia spKM"]],["","F",[0,0,0.35,"hf3PcrhgofR9 hfprir jt4+&@]hW;"]]],[["","F",[0,0,0.4,"kmgpgEa1)1 omiriA]1&1 sh_UeJI-(:=OEl_U qhgSJA0;ENW`",["1",0,-1,0.75,0.5]]]],[["m","F",[0,0,0.3,"jfgI8:<Oi wfgI8:<Oi ihh^i`j`<2;2:0?Q klTBMM qlTBMM nvTBDV kr@I@ ktIII orFOF otOOO"]],["","T",[-0.2,-5.4,0.45,"mbpqpiri lvaLLL2",["R2: clarify",-0.4,-10.8,0.8,0.5]]]],[["","F",[0,0.1,0.25,"bs2)4PGcbri bsPOPPOP ms++ dnW mg_ vnS"]],["","F",[0,0,0.35,"kbTKCDV eeOPOhih[II8111 eiO elO iqULLLOLLLC irqLLLOLLL( ktKCV jvaXF4"]]],[["m","T",[0.1,-1.9,0.25,"cq1L>L*LPFLtLXLiLHQHQH iq^J9;N` up^J9;N`"],[0,0,0.4,"",["z",3,2.2,0.7,0.5],["z",4.5,0.2,0.95,0.5]]],["","F",[0,0,0.35,"ax*2**2* yx%/%%/% :mx(&1(("]]],[["m","R",[-4.1,5,0.4,"hcTBDV qcTCCV gdriX pdqgR llpaN` su_SA:CEWU ruTKCDV"]],["","F",[-8.8,-4.6,0.4,"",["Rx",-1.4,1.4,1.15,0]]]]]',
   );
 
   /**
@@ -390,11 +379,10 @@ function startMarks() {
     const [flags, anchor, ...parts] = raw;
     /** @type {number[]} */
     const pts = [];
-    const words = parts.some((part) => part.length > 4);
     const doodle = {
       anchor,
       mirror: flags.includes('m'),
-      min: words ? 0.6 : 0.5,
+      min: 0.55,
       pts,
       rad: 0,
       /** @type {{ lines: Line[], words: [string, number, number, number, number][] }[]} */
@@ -405,9 +393,20 @@ function startMarks() {
       const lines = [];
       for (const word of strokes.split(' ').filter(Boolean)) {
         const kind = '.:'.indexOf(word[0]);
-        const runs = runsOf(
-          [...word.slice(kind < 0 ? 0 : 1)].map((c) => c.charCodeAt(0) - 97),
-        ).map((run) =>
+        // The first point is a pair of letters; each after it a step of up
+        // to 4 cells either way, one character (a repeated point is a corner).
+        const cells = [...word.slice(kind < 0 ? 0 : 1)].map((c) =>
+          c.charCodeAt(0),
+        );
+        const flat = [cells[0] - 97, cells[1] - 97];
+        for (const code of cells.slice(2)) {
+          const step = code - 35 - Number(code > 39) - Number(code > 92);
+          flat.push(
+            flat[flat.length - 2] + (step % 9) - 4,
+            flat[flat.length - 1] + Math.floor(step / 9) - 4,
+          );
+        }
+        const runs = runsOf(flat).map((run) =>
           run.map(
             ([a, b]) =>
               /** @type {Pt} */ ([ox + (a - 12) * u, oy + (b - 12) * u]),
@@ -433,6 +432,10 @@ function startMarks() {
     }
     return doodle;
   };
+  /** "lupus?", struck through. */
+  const DOUBT = /** @type {Extract<Doodle, { pts: number[] }>} */ (
+    prepare(['', 'F', [0, 0, 0.5, 'cmPPPPP', ['lupus?', 0, 1, 0.9, 0.5]]])
+  );
   const LIBRARY = DOODLES.map((/** @type {any[]} */ list) => list.map(prepare));
 
   /* ===== the paper's ink: an occupancy map ===== */
@@ -503,14 +506,9 @@ function startMarks() {
   for (const g of geo) {
     hump(g.p, g.pPeak, g.pEnd, P_Y);
     hump(g.tStart, g.tPeak, g.t, T_Y);
-    const [, , , a, b, c, d, e] = waveLine(g);
-    for (const [from, to] of [
-      [a, b],
-      [b, c],
-      [c, d],
-      [d, e],
-    ]) {
-      segment(from[0], from[1], to[0], to[1]);
+    const line = waveLine(g);
+    for (let j = 1; j < line.length; j++) {
+      segment(...line[j - 1], ...line[j]);
     }
   }
   // The strip opens on the T wave of the beat before it.
@@ -744,9 +742,6 @@ function startMarks() {
   };
 
   /* ===== scribbles: what a bored pen draws when the doodles are used up ===== */
-  /** @param {Pt[]} p corners at every point */
-  const sharp = (p) =>
-    p.flatMap((q, k) => (k === 0 || k === p.length - 1 ? [q] : [q, q]));
   /**
    * Each is drawn about (cx, cy), k times its usual size.
    * @type {Record<string, (n: Note, cx: number, cy: number, k: number) => void>}
@@ -760,7 +755,7 @@ function startMarks() {
       for (let t = 0; t <= turns * 2 * Math.PI; t += Math.PI / 6) {
         pts.push([
           cx - turns * 1.4 * k + 0.45 * k * t - w * Math.sin(t),
-          cy - h * Math.cos(t) + t * rnd(0, 0.01),
+          cy - h * Math.cos(t),
         ]);
       }
       draw(n, [pts], 0.05);
@@ -780,35 +775,6 @@ function startMarks() {
       }
       draw(n, [pts], 0.04);
     },
-    hatch: (n, cx, cy, k) => {
-      const [w, h, tilt] = [
-        rnd(3.4, 4.4) * k,
-        rnd(2.4, 3.2) * k,
-        rnd(-0.5, 0.5),
-      ];
-      const rows = Math.round(rnd(9, 12));
-      /** @type {Pt[]} */
-      const pts = [];
-      for (let j = 0; j <= rows; j++) {
-        pts.push([
-          cx - w / 2 + (w * j) / rows + (j % 2 ? tilt : -tilt) + rnd(-0.1, 0.1),
-          cy + (j % 2 ? h / 2 : -h / 2) + rnd(-0.2, 0.2),
-        ]);
-      }
-      draw(n, [sharp(pts)], 0.05);
-    },
-    zigzag: (n, cx, cy, k) => {
-      const rows = Math.round(rnd(7, 10));
-      /** @type {Pt[]} */
-      const pts = [];
-      for (let j = 0; j <= rows; j++) {
-        pts.push([
-          cx + (j - rows / 2) * 0.85 * k + rnd(-0.1, 0.1),
-          cy + (j % 2 ? 1 : -1) * rnd(0.8, 1.3) * k,
-        ]);
-      }
-      draw(n, [sharp(pts)], 0.04);
-    },
   };
   /**
    * The pen goes over a beat's wave again, a little off, as if tracing it.
@@ -820,8 +786,7 @@ function startMarks() {
     const [x0, x1] = [g.pPeak - 2, g.tPeak + 3.2];
     /** @type {Pt[]} */
     const pts = [];
-    let drift = 0;
-    const [ox, oy] = [rnd(-0.1, 0.35), rnd(-0.1, 0.35)];
+    const [ox, oy] = [rnd(0, 0.3), rnd(0, 0.3)];
     for (let j = 1; j < line.length; j++) {
       const [ax, ay] = line[j - 1];
       const [bx, by] = line[j];
@@ -829,11 +794,7 @@ function startMarks() {
       for (let s = 0; s < steps; s++) {
         const x = ax + ((bx - ax) * s) / steps;
         if (x < x0 || x > x1) continue;
-        drift += rnd(-0.07, 0.07);
-        pts.push([
-          x + ox + drift * 0.5,
-          ay + ((by - ay) * s) / steps + oy + drift,
-        ]);
+        pts.push([x + ox, ay + ((by - ay) * s) / steps + oy]);
       }
     }
     if (pts.length > 3) draw(n, [pts], 0.06);
@@ -917,57 +878,15 @@ function startMarks() {
     ];
     /** @type {Pt[]} */
     const outline = [];
-    for (let j = 0; j <= 14; j++) {
-      const t = (j / 14) * 2 * Math.PI;
-      const [c, s] = [Math.cos(t), Math.sin(t)];
-      outline.push(
-        rot(
-          1.8 * Math.sign(c) * Math.abs(c) ** 0.7,
-          1.05 * Math.sign(s) * Math.abs(s) ** 0.9,
-        ),
-      );
+    for (let j = 0; j <= 10; j++) {
+      const t = (j / 10) * 2 * Math.PI;
+      outline.push(rot(1.8 * Math.cos(t), 1.05 * Math.sin(t)));
     }
     draw(n, [outline], 0.04);
-    for (const [ax, ay, cx, cy] of [
-      [-1.2, 0, 1.2, 0],
-      [-0.3, -0.4, -0.3, 0.4],
-      [0.4, -0.45, 0.4, 0.45],
-    ]) {
-      draw(n, [[rot(ax, ay), rot(cx, cy)]], 0.03);
-    }
+    draw(n, [[rot(-1.2, 0), rot(1.2, 0)]], 0.03);
+    draw(n, [[rot(-0.1, -0.5), rot(-0.1, 0.5)]], 0.03);
     return n;
   };
-  /**
-   * "lupus?", struck through.
-   * @param {Frame} f @param {Hand} by
-   */
-  const lupus = (f, by) => {
-    const n = note();
-    const h = by.h * 0.9 * f.s;
-    write(
-      n,
-      'lupus?',
-      f.x,
-      f.y + h / 2,
-      { ...by, tilt: by.tilt + f.r },
-      0.5,
-      0.9 * f.s,
-    );
-    const { x0, x1, y0, y1 } = n.text[0];
-    const mid = (y0 + y1) / 2;
-    draw(
-      n,
-      [
-        [
-          [x0 + 0.4, mid + 0.3 + rnd(-0.2, 0.2)],
-          [x1 - 0.4, mid - 0.3 + rnd(-0.2, 0.2)],
-        ],
-      ],
-      0.05,
-    );
-    return n;
-  };
-
   /* ===== placing ===== */
   /** @type {{ el: Element, cells: Set<number> }[]} */
   let marks = [];
@@ -1004,6 +923,7 @@ function startMarks() {
     const g = document.createElementNS(NS, 'g');
     g.setAttribute('class', 'strip-note strip-note--wet');
     g.setAttribute('stroke-width', f2(by.width));
+    g.setAttribute('stroke-dasharray', '1 1');
     g.setAttribute('data-beat', String(i));
     g.setAttribute('data-doodle', id);
     let at = 0;
@@ -1019,14 +939,13 @@ function startMarks() {
       );
       path.animate(
         [
-          { strokeDasharray: '1 1', strokeDashoffset: 1, opacity: 0 },
+          { strokeDashoffset: 1, opacity: 0 },
           {
-            strokeDasharray: '1 1',
             strokeDashoffset: 1,
             opacity: 1,
             offset: 0.001,
           },
-          { strokeDasharray: '1 1', strokeDashoffset: 0, opacity: 1 },
+          { strokeDashoffset: 0, opacity: 1 },
         ],
         {
           duration,
@@ -1051,14 +970,9 @@ function startMarks() {
     const old = marks.shift();
     if (!old) return false;
     for (const c of old.cells) if (ink[c]) ink[c]--;
+    // It fades (marks.css), then goes.
     old.el.classList.add('strip-note--out');
-    if (reduced.matches) old.el.remove();
-    else {
-      old.el.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 700,
-        fill: 'forwards',
-      }).onfinish = () => old.el.remove();
-    }
+    setTimeout(() => old.el.remove(), 800);
     return true;
   };
 
@@ -1187,12 +1101,10 @@ function startMarks() {
   /**
    * A free doodle, near the click, as big as fits; the oldest give way if
    * nothing does.
-   * @param {number} i @param {number} d @param {number} cx @param {number} cy
+   * @param {number} i @param {Extract<Doodle, { pts: number[] }>} doodle @param {string} id
+   * @param {number} cx @param {number} cy
    */
-  const free = (i, d, cx, cy) => {
-    const doodle = /** @type {Extract<Doodle, { pts: number[] }>} */ (
-      LIBRARY[i][d]
-    );
+  const free = (i, doodle, id, cx, cy) => {
     for (;;) {
       const got = search(cx, cy, (f) => fits(doodle, f, null), {
         min: doodle.min,
@@ -1201,7 +1113,7 @@ function startMarks() {
       });
       if (got) {
         const by = hand();
-        settle(draws(doodle, got.f, by), i, String(d), by, cx, cy);
+        settle(draws(doodle, got.f, by), i, id, by, cx, cy);
         return true;
       }
       if (!evict()) return false;
@@ -1229,7 +1141,7 @@ function startMarks() {
     }
   };
   /**
-   * An idle scribble: loops, a spiral, hatching, a zigzag, or the wave retraced.
+   * An idle scribble: loops, a spiral, or the wave retraced.
    * @param {number} i @param {number} cx @param {number} cy
    */
   const scribble = (i, cx, cy) => {
@@ -1267,16 +1179,13 @@ function startMarks() {
       LIBRARY[i].map((/** @type {unknown} */ _, /** @type {number} */ d) => d),
     ));
     // Now and then, not the first thing on a beat, a doubt (it's no doodle).
-    if (clicks[i] > 1 && chance(1 / 12)) {
-      const done = idle(i, '?', cx, cy, (f, by) => lupus(f, by));
-      if (done) return;
-    }
+    if (clicks[i] > 1 && chance(1 / 12) && free(i, DOUBT, '?', cx, cy)) return;
     for (const [j, d] of queue.entries()) {
       const doodle = LIBRARY[i][d];
       const ok =
         'special' in doodle || doodle.anchor !== 'F'
           ? attach(i, d)
-          : free(i, d, cx, cy);
+          : free(i, /** @type {any} */ (doodle), String(d), cx, cy);
       if (ok) {
         queue.splice(j, 1);
         return;

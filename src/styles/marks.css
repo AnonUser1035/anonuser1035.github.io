@@ -17,13 +17,19 @@
   transition: stroke 1.4s ease-out 0.15s;
 }
 
+.strip-note--out {
+  opacity: 0;
+  transition: opacity 0.7s ease-out;
+}
+
 .strip-note--wet {
   stroke: var(--color-marker);
   transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .strip-note {
+  .strip-note,
+  .strip-note--out {
     transition: none;
   }
 }
