@@ -62,7 +62,7 @@ const COARSE_STEP = 0.002;
 const FINE_STEP = 0.0005;
 const FINE_WINDOW = 0.05;
 /** Path simplification tolerance in mm, far below a device pixel. */
-const SIMPLIFY_MM = 0.004;
+const SIMPLIFY_MM = 0.01;
 
 // Recording noise: smoothed Gaussian jitter on a fixed seed, so every build
 // draws the same strip. Knots every 6 ms keep the path compact.
@@ -416,7 +416,7 @@ function pair(dx: number, dy: number): string {
 }
 
 /**
- * SVG path data for the drawn (noisy) trace, simplified to within 0.004 mm
+ * SVG path data for the drawn (noisy) trace, simplified to within 0.01 mm
  * and written as relative moves. Deltas come from coordinates rounded to
  * 0.001 mm, so rounding never accumulates along the strip.
  */
