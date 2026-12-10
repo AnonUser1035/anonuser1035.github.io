@@ -2,11 +2,10 @@
  * Lead II rhythm strip, one beat per milestone. All geometry is computed here
  * at build time; the inlined client script only moves the dot and caption.
  */
-import { CUE, HINT, MILESTONES, type Milestone } from '../data/content.ts';
+import { HINT, MILESTONES, type Milestone } from '../data/content.ts';
 import {
   BASELINE_MM,
   beats,
-  buildIntro,
   buildStrip,
   R_MARKER_Y,
   STRIP_HEIGHT_MM,
@@ -52,23 +51,20 @@ export function strip() {
     .join(' ');
 
   const penStyle = `animation-delay:${REVEAL_SECONDS}s`;
-  // The reel's opening prints these before the strip, off its left edge.
-  const intro = buildIntro(count);
-  const introData = [intro.start, ...intro.peaks]
-    .map((n) => fixed(n))
-    .join(' ');
 
   const svg =
     `<svg class="strip-svg" viewBox="0 0 ${STRIP_WIDTH_MM} ${STRIP_HEIGHT_MM}" aria-hidden="true" focusable="false">` +
-    `<defs><clipPath id="strip-reveal"><rect class="strip-reveal" x="0" y="0" width="${fixed(revealWidth)}" height="${STRIP_HEIGHT_MM}" style="animation-duration:${REVEAL_SECONDS}s"/></clipPath>` +
-    `<clipPath id="strip-intro-reveal"><rect class="strip-intro-reveal" x="${fixed(intro.start - REVEAL_OVERHANG_MM)}" y="0" width="0" height="${STRIP_HEIGHT_MM}"/></clipPath></defs>` +
-    `<path class="strip-grid strip-grid--minor" d="${geometry.grid.minor}${intro.grid.minor}"/>` +
-    `<path class="strip-grid strip-grid--major" d="${geometry.grid.major}${intro.grid.major}"/>` +
-    `<g class="strip-ink"><path class="strip-trace" d="${geometry.trace}" clip-path="url(#strip-reveal)"/>` +
-    `<path class="strip-trace strip-intro" d="${intro.trace}" clip-path="url(#strip-intro-reveal)" data-intro="${introData}"/></g>` +
+    `<defs><clipPath id="strip-reveal"><rect class="strip-reveal" x="0" y="0" width="${fixed(revealWidth)}" height="${STRIP_HEIGHT_MM}" style="animation-duration:${REVEAL_SECONDS}s"/></clipPath></defs>` +
+    `<path class="strip-grid strip-grid--minor" d="${geometry.grid.minor}"/>` +
+    `<path class="strip-grid strip-grid--major" d="${geometry.grid.major}"/>` +
+    `<g class="strip-ink"><path class="strip-trace" d="${geometry.trace}" clip-path="url(#strip-reveal)"/></g>` +
     `<circle class="strip-pen" cx="${fixed(geometry.pen.x)}" cy="${fixed(geometry.pen.y)}" r="0.65" style="${penStyle}"/>` +
     '<g class="strip-marks"></g>' +
     '</svg>';
+
+  // The pen's blink is an HTML dot over the strip, so it animates on the
+  // compositor; the SVG circle stays as the pen's position for the scripts.
+  const penDot = `<span class="strip-pen-dot" style="left:${pct(geometry.pen.x)};top:${fixed((geometry.pen.y / STRIP_HEIGHT_MM) * 100, 4)}%;${penStyle}" aria-hidden="true"></span>`;
 
   const ticks = items
     .filter((b) => b.tick)
@@ -105,6 +101,7 @@ export function strip() {
     '<div class="strip-frame"><div class="strip-scroller">' +
     `<div class="strip" role="listbox" aria-orientation="horizontal" aria-label="Milestones on the rhythm strip" data-width="${STRIP_WIDTH_MM}" data-height="${STRIP_HEIGHT_MM}" data-marker-y="${fixed(R_MARKER_Y)}" data-baseline="${BASELINE_MM}" data-wave-y="${waveY}">` +
     svg +
+    penDot +
     '<span class="strip-print strip-print--lead" aria-hidden="true">II</span>' +
     '<span class="strip-print strip-print--speed" aria-hidden="true">25 mm/s · 10 mm/mV</span>' +
     ticks +
@@ -113,8 +110,6 @@ export function strip() {
     '<div class="caption-box column">' +
     '<p class="caption caption-current"></p>' +
     `<p class="caption caption-hint">${hintText}</p>` +
-    // The reel's cue to start (reel.js), in place of the hint.
-    `<p class="caption caption-cue"><span class="cue-scroll">${esc(CUE.text)}</span><span class="cue-swipe">${esc(CUE.touch)}</span></p>` +
     sizers +
     '</div>'
   );

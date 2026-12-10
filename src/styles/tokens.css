@@ -4,9 +4,12 @@
    ======================================== */
 
 /* Newsreader (OFL), Google Fonts' latin subset, trimmed with fontTools'
-   instancer to the weights the site uses: roman 400 to 500 (variable) and
-   italic 400. The fallback face matches Newsreader's metrics so the swap
-   doesn't shift the layout. */
+   instancer to the weights the site uses (roman 400 to 500, variable; italic
+   400), then cut with pyftsubset to Basic Latin, common accented letters and
+   typographic punctuation, keeping only the kern, liga, mark, mkmk and rvrn
+   features and dropping hinting and glyph names. A character outside that set
+   falls back to the system serif. The fallback face matches Newsreader's
+   metrics so the swap doesn't shift the layout. */
 @font-face {
   font-family: Newsreader;
   font-style: normal;

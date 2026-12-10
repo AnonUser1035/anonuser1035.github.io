@@ -52,8 +52,6 @@ export interface DocumentOptions {
   css: string;
   /** Minified script, inlined at the end of the body. */
   script?: string;
-  /** Minified script, inlined in the head: runs before the page renders. */
-  early?: string;
   /** Google Analytics measurement ID (production only). */
   gaId?: string;
 }
@@ -130,13 +128,11 @@ export function document({
   body,
   css,
   script,
-  early,
   gaId,
 }: DocumentOptions): string {
   return (
     `<!doctype html><html lang="en"><head>${head(meta)}` +
     `<style>${css}</style>` +
-    (early ? `<script>${early}</script>` : '') +
     `</head><body>${body}` +
     (script ? `<script>${script}</script>` : '') +
     (gaId ? analytics(gaId) : '') +

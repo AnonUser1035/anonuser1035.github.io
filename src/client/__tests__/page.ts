@@ -54,25 +54,16 @@ function run(script: string) {
 
 /**
  * @param hash The address's fragment when the page opens, e.g. '#rugby'.
- * @param reel Open the page as a new visit does, on the reel
- *   (src/client/reel.js). By default the page opens the way the Back button
- *   returns to it: the usual page, with the strip in strip.js's hands.
- * @param intro With `reel`, play the reel's opening too, as a plain visit
- *   does. Off by default, so the reel starts where the opening lands.
  * @param before Runs after the page is in the DOM and before its script, to
  *   stub layout jsdom doesn't do.
  */
 export function loadHome({
   reducedMotion = false,
   hash = '',
-  reel = false,
-  intro = false,
   before,
 }: {
   reducedMotion?: boolean;
   hash?: string;
-  reel?: boolean;
-  intro?: boolean;
   before?: () => void;
 } = {}) {
   const animations: FakeAnimation[] = [];
@@ -101,11 +92,6 @@ export function loadHome({
   Element.prototype.setPointerCapture = () => {};
 
   history.replaceState(null, '', `/${hash}`);
-  // How the reader got here decides whether the reel runs (reel-on.js).
-  performance.getEntriesByType = () =>
-    [
-      { type: reel ? 'navigate' : 'back_forward' },
-    ] as unknown as PerformanceEntryList;
   document.documentElement.className = '';
   const page = new DOMParser().parseFromString(html, 'text/html');
   document.body.innerHTML = page.body.innerHTML;
@@ -114,9 +100,6 @@ export function loadHome({
     [...part.querySelectorAll('script:not([type])')]
       .map((s) => s.textContent)
       .join('\n');
-  // The head's script decides on the reel and its opening, before the page.
-  run(scripts(page.head));
-  if (!intro) document.documentElement.classList.remove('reel-intro');
   run(scripts(page.body));
 
   return { animations, prints };

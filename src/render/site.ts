@@ -14,7 +14,9 @@ export interface SiteOptions {
   now?: Date;
 }
 
-const BASE_STYLES = ['tokens', 'base', 'strip', 'page'];
+// The strip's styles are for the homepage; /talks/ and the 404 skip them.
+const PAGE_STYLES = ['tokens', 'base', 'page'];
+const HOME_STYLES = ['tokens', 'base', 'strip', 'page', 'marks', 'fidgets'];
 
 const RELOAD = "new EventSource('/__reload').onmessage=()=>location.reload();";
 
@@ -23,24 +25,16 @@ export function renderSite({
   gaId,
   now = new Date(),
 }: SiteOptions = {}): Record<string, string> {
-  const css = styles(BASE_STYLES);
+  const css = styles(PAGE_STYLES);
   const reload = dev ? RELOAD : '';
-  // The usual page's script, without the reel, for the mockups.
-  const usualScript = scripts(['caption', 'strip', 'marks', 'fidgets']);
+  const homeScript = scripts(['strip', 'marks', 'fidgets']);
 
   return {
     'index.html': document({
       meta: { description: DESCRIPTION, path: '/' },
-      // Opens as the reel: scrolling prints the strip, then strip.js has it.
       body: home(now),
-      css: styles([...BASE_STYLES, 'marks', 'fidgets', 'reel', 'drafts']),
-      early: scripts(['reel-on']),
-      script: [
-        scripts(['caption', 'drafts', 'reel', 'strip', 'marks', 'fidgets']),
-        reload,
-      ]
-        .join('\n')
-        .trim(),
+      css: styles(HOME_STYLES),
+      script: [homeScript, reload].join('\n').trim(),
       gaId,
     }),
     'talks/index.html': document({
@@ -67,6 +61,6 @@ export function renderSite({
     }),
     'sitemap.xml': sitemap(now),
     // Mockups under review, for the dev server only.
-    ...(dev ? mockPages(now, usualScript) : {}),
+    ...(dev ? mockPages(now, homeScript) : {}),
   };
 }

@@ -19,10 +19,7 @@ export const PROFILES = {
 } as const;
 
 export interface Milestone {
-  /**
-   * Names this moment, for its changes to the letter in DRAFTS.
-   * Lowercase words joined by hyphens.
-   */
+  /** Names this moment. Lowercase words joined by hyphens. */
   id: string;
   /** Short date shown upright before the caption, e.g. "Nov 2025". */
   label: string;
@@ -130,13 +127,6 @@ export const HINT = {
   phone: 'Drag back for earlier years.',
 };
 
-/** Where the caption goes, once the reel's opening has played and before
- * the first beat. Touch screens get `touch`. */
-export const CUE = {
-  text: 'Scroll to continue.',
-  touch: 'Swipe to continue.',
-};
-
 export interface SelectedWork {
   title: string;
   href: string;
@@ -195,157 +185,6 @@ export const LETTER: LetterBlock[] = [
   ELSEWHERE,
   CONTACT,
 ];
-
-/**
- * The letter before the first beat: the greeting and how to reach Ryan. The
- * reel's opening writes these, one per beat, and the reel
- * (src/client/drafts.js) writes the rest in as the pen prints the strip,
- * signing it at the last beat.
- */
-export const LETTER_START = {
-  lead: 'Hi, I’m Ryan.',
-  letter: [CONTACT],
-};
-
-/**
- * One change to the letter. Each names text the letter holds by then,
- * which must appear in it exactly once and can't split a link.
- * - `{ cut, write }` strikes `cut` through and writes `write` after it.
- * - `{ cut }` strikes it through. A selected work is cut by its title.
- * - `{ after, write }` writes `write` straight after `after`.
- * - `{ paragraph, after }` adds a paragraph after the one holding `after`.
- * - `{ list, after }` starts the selected work, titled `list`, after it.
- * - `{ work }` adds a selected work at the top of the list.
- */
-export type Change =
-  | { cut: string; write?: string }
-  | { after: string; write: string }
-  | { paragraph: string; after: string }
-  | { list: string; after: string }
-  | { work: SelectedWork };
-
-export interface Draft {
-  /** In the order the pen writes them. */
-  changes?: Change[];
-}
-
-/**
- * How the letter came to read the way it does, keyed by milestone `id`.
- * Under each beat of the reel the letter reads the way it would have that
- * month: the beat's changes are written in the pen's crimson and dry to
- * ink, and what they replace is struck through (and erased as the next beat
- * begins). The last beat ends with the sign-off. Applied in order to
- * LETTER_START they must give LEAD and LETTER exactly, or the build stops.
- * A milestone left out leaves the letter as it was.
- *
- * Keep the movement meaningful: change a line where it grows into
- * something (the year in school, one lab into the next), and don't add
- * anything only to take it out again.
- */
-export const DRAFTS: Record<string, Draft> = {
-  'first-research': {
-    changes: [
-      {
-        paragraph:
-          'I live in Dallas. This summer I started my first research jobs, in Abbott’s neuromodulation division and a thermo-fluids lab at UT Dallas.',
-        after: 'Hi, I’m Ryan.',
-      },
-    ],
-  },
-  hopkins: {
-    changes: [
-      { after: 'Hi, I’m Ryan.', write: ' I study the nervous system.' },
-      {
-        cut: 'live in Dallas.',
-        write:
-          'grew up in Dallas, and I’m now a neuroscience freshman at Johns Hopkins.',
-      },
-      {
-        cut: 'This summer I started my first research jobs, in Abbott’s neuromodulation division and a thermo-fluids lab at UT Dallas.',
-        write: 'I’ve joined the Mysore Lab.',
-      },
-    ],
-  },
-  'thakor-lab': {
-    changes: [
-      { cut: 'freshman', write: 'sophomore' },
-      {
-        cut: 'I’ve joined the Mysore Lab.',
-        write:
-          'In the [Thakor Lab](https://neuroengineering.bme.jhu.edu/), I research whether focused ultrasound can help regulate blood pressure after a spinal cord injury.',
-      },
-    ],
-  },
-  rugby: {
-    changes: [
-      { paragraph: 'I play rugby for Hopkins.', after: 'spinal cord injury.' },
-    ],
-  },
-  'iranian-cultural-society': {
-    changes: [
-      {
-        paragraph:
-          'I’m Iranian American, and at Hopkins I helped bring back the Iranian Cultural Society. I also volunteer at Gandomak, a Farsi language school.',
-        after: 'I play rugby for Hopkins.',
-      },
-    ],
-  },
-  'neuro-safety-systems': {
-    changes: [
-      {
-        after: 'I play rugby for Hopkins.',
-        // The story of how it started came out later (November 2026), but
-        // it belongs with the line it tells.
-        write:
-          ' Three of my teammates and I started [Neuro Safety Systems](https://neurosafetysystems.com/). We’re building wearables that can tell when a driver is getting drowsy. [Here’s how we started](https://engineering.jhu.edu/magazine/inquiring-minds/change-agents/fighting-fatigue-on-the-road/), written by Johns Hopkins Engineering.',
-      },
-    ],
-  },
-  arbutus: {
-    changes: [
-      { cut: 'sophomore', write: 'junior' },
-      {
-        paragraph:
-          'In Baltimore County, I’m training as an EMT with the Arbutus Volunteer Fire Department.',
-        after: 'Farsi language school.',
-      },
-    ],
-  },
-  'scientific-reports': {
-    changes: [
-      { paragraph: ELSEWHERE, after: 'Arbutus Volunteer Fire Department.' },
-    ],
-  },
-  'best-poster': {
-    changes: [
-      { cut: 'training as' },
-      { list: WORK_INTRO, after: 'Arbutus Volunteer Fire Department.' },
-      { work: DMD },
-    ],
-  },
-  auris: {
-    changes: [{ work: AURIS }],
-  },
-  'nature-bme': {
-    changes: [{ cut: 'junior', write: 'senior' }, { work: NATURE_BME }],
-  },
-  'fighting-sleep': {
-    changes: [{ work: FIGHTING_SLEEP }],
-  },
-  now: {
-    changes: [
-      {
-        after: 'Arbutus Volunteer Fire Department.',
-        write:
-          ' I’m applying to medical school because I want to care for patients and let what I learn from them shape what I study and build.',
-      },
-      {
-        after: 'I study the nervous system',
-        write: ', mostly by trying to read it before something goes wrong',
-      },
-    ],
-  },
-};
 
 export const SIGNATURE = 'Ryan';
 

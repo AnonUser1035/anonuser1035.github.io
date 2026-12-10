@@ -15,8 +15,7 @@
   }
 
   const pen = /** @type {SVGCircleElement} */ (svg.querySelector('.strip-pen'));
-  // The paper's size in mm (the reel's opening films it through the
-  // viewBox, so that can't be trusted while it plays).
+  // The paper's size in mm.
   const width = Number(strip.dataset.width);
   const penX = Number(pen.getAttribute('cx'));
   /** mm of the trace before the pen dot that the tear target covers. */

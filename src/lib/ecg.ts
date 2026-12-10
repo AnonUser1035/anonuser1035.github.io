@@ -8,8 +8,7 @@
  *
  * The waveform is a sum of simple components per beat (P, q, R, s, T) with
  * exactly isoelectric PR, ST and TP segments. The signal runs on from three
- * beats before the strip starts (the lead-in, which the reel's opening
- * prints), so the strip opens on the tail of the last one's T wave, like a
+ * beats before the strip starts (the lead-in), so the strip opens on the tail of the last one's T wave, like a
  * strip cut from a longer recording. The drawn trace adds a faint, fixed
  * recording noise between beats; it is zero near every QRS, so peaks and
  * intervals are untouched. See the expected measurements in
@@ -63,7 +62,7 @@ const COARSE_STEP = 0.002;
 const FINE_STEP = 0.0005;
 const FINE_WINDOW = 0.05;
 /** Path simplification tolerance in mm, far below a device pixel. */
-const SIMPLIFY_MM = 0.004;
+const SIMPLIFY_MM = 0.01;
 
 // Recording noise: smoothed Gaussian jitter on a fixed seed, so every build
 // draws the same strip. Knots every 6 ms keep the path compact.
@@ -79,8 +78,6 @@ const NOISE_FADE = 0.035;
 
 // The lead-in: beats before the strip starts, at its first beats' pace.
 const LEAD_IN_BEATS = 3;
-/** Seconds of flat line before the lead-in's first P wave. */
-const LEAD_IN_FLAT = 0.35;
 
 /** Hit area padding before the first P wave, in seconds. */
 const FIRST_HIT_LEAD = 0.1;
@@ -254,8 +251,7 @@ export function beatVoltage(d: number, rr: number): number {
 
 /**
  * The beats before the strip starts: its rhythm's curve run backwards, so
- * they're a little slower, about 57 to 67 bpm. The reel's opening prints
- * them, and the strip opens just after the last one's R peak, on its T wave.
+ * they're a little slower, about 57 to 67 bpm. The strip opens just after the last one's R peak, on its T wave.
  */
 export function leadIn(strip: readonly Beat[]): Beat[] {
   const center = rrCenter(strip.length);
@@ -420,7 +416,7 @@ function pair(dx: number, dy: number): string {
 }
 
 /**
- * SVG path data for the drawn (noisy) trace, simplified to within 0.004 mm
+ * SVG path data for the drawn (noisy) trace, simplified to within 0.01 mm
  * and written as relative moves. Deltas come from coordinates rounded to
  * 0.001 mm, so rounding never accumulates along the strip.
  */
@@ -471,47 +467,6 @@ export function gridPaths(
     else minor += line;
   }
   return { minor, major };
-}
-
-export interface IntroGeometry {
-  /** The lead-in, clean (it's seen blown up), up to where the strip starts. */
-  trace: string;
-  /** The paper under them, up to where the strip's own grid starts. */
-  grid: { minor: string; major: string };
-  /** Where the pen starts and the R peaks, in mm (negative). */
-  start: number;
-  peaks: number[];
-}
-
-/** The lead-in as the reel's opening prints it, before the strip starts. */
-export function buildIntro(count: number): IntroGeometry {
-  const strip = beats(count);
-  const intro = leadIn(strip);
-  const from = intro[0].pStart - LEAD_IN_FLAT;
-  const times: number[] = [];
-  const coarse = Math.round(-from / COARSE_STEP);
-  for (let k = 0; k <= coarse; k += 1) times.push(from + k * COARSE_STEP);
-  times.push(0); // ending exactly where the strip's trace begins
-  const fine = Math.round(FINE_WINDOW / FINE_STEP);
-  for (const { r } of intro) {
-    for (let k = -fine; k <= fine; k += 1) times.push(r + k * FINE_STEP);
-  }
-  const samples = times
-    .filter((t) => t >= from && t <= 0)
-    .sort((a, b) => a - b)
-    .filter((t, k, all) => k === 0 || t - all[k - 1] > 1e-9)
-    .map((t): Sample => [t, voltage(t, strip)]);
-  const keep = new Set<number>();
-  samples.forEach(([t], k) => {
-    if (intro.some((beat) => Math.abs(t - beat.r) < 1e-9)) keep.add(k);
-  });
-  const start = toX(from);
-  return {
-    trace: pathData(samples, keep),
-    grid: gridPaths(Math.floor(start) - 5, 0),
-    start,
-    peaks: intro.map((beat) => toX(beat.r)),
-  };
 }
 
 export interface StripGeometry {
