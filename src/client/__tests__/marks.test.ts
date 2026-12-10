@@ -261,7 +261,7 @@ describe('pen doodles', () => {
     expect(sides.size).toBe(2);
   });
 
-  it('draw a beat’s doodles in a random order, none twice, then scribble', () => {
+  it('give every beat three doodles, drawn in a random order, none twice', () => {
     const firsts = new Set<string>();
     for (let n = 1; n <= 30; n++) {
       fresh(n);
@@ -270,11 +270,40 @@ describe('pen doodles', () => {
       const made = ids(
         all().filter((m) => m.getAttribute('data-doodle') !== '?'),
       );
-      expect(new Set(made.slice(0, 2))).toEqual(new Set(['0', '1']));
-      expect(made.slice(2).every((id) => id === 's')).toBe(true);
+      expect(new Set(made.slice(0, 3))).toEqual(new Set(['0', '1', '2']));
+      // Then the idle pool: no beat doodle twice.
+      expect(made.slice(3).some((id) => /^\d+$/.test(id))).toBe(false);
       firsts.add(made[0]);
     }
-    expect(firsts).toEqual(new Set(['0', '1']));
+    expect(firsts).toEqual(new Set(['0', '1', '2']));
+    // Every beat has its three.
+    MILESTONES.forEach((_, i) => {
+      fresh(100 + i);
+      for (let k = 0; k < 4; k++) at(i, beatX(i) + k * 2, 26);
+      const own = all()
+        .filter((m) => m.getAttribute('data-beat') === String(i))
+        .map((m) => m.getAttribute('data-doodle'))
+        .filter((id) => /^\d+$/.test(id ?? ''));
+      // (Beat 12's R2 arrow needs the clear paper under the corner label.)
+      expect(new Set(own).size).toBeGreaterThanOrEqual(i === 11 ? 2 : 3);
+    });
+  });
+
+  it('draw the idle pool from a shuffle bag: nothing twice until it is used up', () => {
+    const orders = new Set<string>();
+    for (let n = 1; n <= 12; n++) {
+      fresh(n);
+      // Past the beat's own three, every click is the pool.
+      for (let k = 0; k < 40; k++) at(0, beatX(0) + (k % 5), 3 + (k % 9) * 2.6);
+      const pool = ids(all()).filter((id) => !/^\d+$/.test(id) && id !== '?');
+      expect(pool.length).toBeGreaterThan(12);
+      // Ten doodles and loops, then the retraced wave if it has room: a pass has no repeats.
+      const first = pool.slice(0, 11);
+      expect(new Set(first).size).toBe(first.length);
+      expect(pool).toContain('p0');
+      orders.add(first.join());
+    }
+    expect(orders.size).toBeGreaterThan(6);
   });
 
   it('start every beat over when the printout is torn off', () => {
@@ -291,12 +320,12 @@ describe('pen doodles', () => {
     expect(notes()).toHaveLength(0);
     animations.find((a) => a.target === torn)?.finish();
     // Fresh paper: the beat's doodles are all there to come again.
-    for (let k = 0; k < 2; k++) at(4, beatX(4), 12);
+    for (let k = 0; k < 3; k++) at(4, beatX(4), 12);
     const made = ids(all()).filter((id) => id !== '?');
-    expect(new Set(made)).toEqual(new Set(['0', '1']));
+    expect(new Set(made)).toEqual(new Set(['0', '1', '2']));
   });
 
-  it('doubt now and then, never first on a beat, and never use up a doodle', () => {
+  it('doubt at most once a sheet, never first on a beat, and never use up a doodle', () => {
     // The first click on every beat is a doodle.
     for (let n = 1; n <= 12; n++) {
       fresh(n);
@@ -305,19 +334,20 @@ describe('pen doodles', () => {
       });
       expect(ids(all())).not.toContain('?');
     }
-    // About one click in twelve after that.
-    fresh(99);
-    let clicks = 0;
-    for (let round = 0; round < 12; round++) {
-      MILESTONES.forEach((_, i) => {
-        if (round > 0) clicks++;
-        at(i, beatX(i), 3 + ((round * 7 + i * 3) % 24));
-      });
+    // Over many clicks: never more than one, and it does turn up.
+    let seen = 0;
+    for (let n = 1; n <= 24; n++) {
+      fresh(n);
+      for (let round = 0; round < 6; round++) {
+        MILESTONES.forEach((_, i) => {
+          at(i, beatX(i), 3 + ((round * 7 + i * 3) % 24));
+        });
+      }
+      const doubts = ids(all()).filter((id) => id === '?').length;
+      expect(doubts).toBeLessThanOrEqual(1);
+      seen += doubts;
     }
-    const doubts = ids(all()).filter((id) => id === '?').length;
-    expect(clicks).toBe(165);
-    expect(doubts).toBeGreaterThan(clicks / 12 / 3);
-    expect(doubts).toBeLessThan((clicks / 12) * 3);
+    expect(seen).toBeGreaterThan(8);
   });
 
   it('never overlap, spammed: no two marks touch, free ones keep off the trace and labels', () => {
@@ -373,7 +403,7 @@ describe('pen doodles', () => {
     }
     let touching = 0;
     marks.forEach((m, k) => {
-      if (attached(m) || m.getAttribute('data-doodle') === 's') return;
+      if (attached(m) || m.getAttribute('data-doodle') === 'retrace') return;
       for (const [x, y] of points[k]) {
         const cx = Math.floor(x / 0.4);
         const cy = Math.floor(y / 0.4);

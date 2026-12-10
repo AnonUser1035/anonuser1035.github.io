@@ -118,6 +118,9 @@ function startMarks() {
       c: C,
       e: 'bpioilfjclbpctfuit',
       f: 'icfadcdu ajhj',
+      o: 'fjclbpctfuitjpilfj',
+      w: 'bjdugpiukj',
+      '!': 'cacn ctcu',
       i: 'cjcu cfcg',
       l: 'cacthu',
       p: 'cibz ckgijkjpfscr',
@@ -351,7 +354,7 @@ function startMarks() {
    * mirrored. "kick" and "sig" are drawn by code.
    */
   const DOODLES = JSON.parse(
-    '[[["","F",[0,0,0.25,"cfOOOPPNV_hhhUTJIIHIBBC1CDNONOO"]],["","F",[0,0,0.35,"fcPOLLLYPLLLhqhLLLHHLLLIHLLL(1( lcqhq liOOO igrL.LPLdL* daqqqqqq"]]],[["m","R",[-0.7,-2.6,0.35,"xl618f]dddUVG=OO<+O nm[R pr^ sjU"]],["","F",[0,0,0.3,"bo;1+FEOOlsq[I[RH7/ ej=j4a3k dn=j4j=X rriX<0 stO"]]],[["","R",[0,-2.9,0.35,"hr<FXa eo4OEXNk bm,GFYXu nsJN"]],["","F",[1.9,0,0.2,"maqhqqhq hqtsLLL+*",["bp",-1.7,0.7,0.95,0.5]]]],["kick",["","F",[0,0,0.3,"od^J9;N` lgiii mibE optr opmQ cgON blON dqP xhf?<P"]]],[["","F",[0,0,0.3,"ji10LjL*LrL4Lhg hjFEXNthhnSRA@$:1+ jiXF mjhgrr hmpr"]],["","F",[3.2,0,0.2,"sj3WqIHIofJ6"],[-1.6,-0.1,0.35,"wm0L^LULKL1LTL^LJL0LTL_LKL@A^WU[7)"]]],[["m","F",[0,0,0.35,"bq(1(LLLOPOOLLLqhqLLLIIHI oq1(LLLONLLLtLLLMLLLhLLLIII pkOLLLjLLLJILLL1 hr^J9;N` vr^J9;N` cjOOO"]],["","F",[-1.7,2.5,0.2,"sig^dJ@#:1,OEls jh]8 rh]7 kk_ bsh_LLLPOPPOPLLL:1 bsOEOPXPO",["z",1.9,-0.9,0.75,0.5],["z",3.4,-2.4,0.95,0.5]]]],[["m","R",[-0.8,-0.1,0.7,":btEN<DDE;;D xfRHLaL_L=3"]],["","F",[0,0,0.35,"fbPOPOLqqqLIHIHL((( heOPO hhON nl1LLLNLh ingqg qniqi"]]],[["m","F",[0,0,0.25,"bq(1(LOPOOLjaLcLqLIHIHIH hih_ fkON ngrLLLP jr^J8<N` ur^I9;O`"]],["","F",[0,0,0.3,"jh11LOOLhhLF<Lj`L[RLbXLg]LA7LhhLIIL11L]RL9/LF=L@7L<2LbW mcjmlduf"]],["","F",[0.1,0,0.5,"jm13<PWjr mf1ENi rgPLh_L]L8L:1 wmMTIQIZdeV5+("]]],["sig",["","F",[-9,-4.2,0.4,"",["et al.",0,1,0.8,0.5]]]],[["","F",[0,0,0.35,"tf/7Rf_iYMqhq`VD;(((( kd7Sia spKM"]],["","F",[0,0,0.35,"hf3PcrhgofR9 hfprir jt4+&@]hW;"]]],[["","F",[0,0,0.4,"kmgpgEa1)1 omiriA]1&1 sh_UeJI-(:=OEl_U qhgSJA0;ENW`",["1",0,-1,0.75,0.5]]]],[["m","F",[0,0,0.3,"jfgI8:<Oi wfgI8:<Oi ihh^i`j`<2;2:0?Q klTBMM qlTBMM nvTBDV kr@I@ ktIII orFOF otOOO"]],["","T",[-0.2,-5.4,0.45,"mbpqpiri lvaLLL2",["R2: clarify",-0.4,-10.8,0.8,0.5]]]],[["","F",[0,0.1,0.25,"bs2)4PGcbri bsPOPPOP ms++ dnW mg_ vnS"]],["","F",[0,0,0.35,"kbTKCDV eeOPOhih[II8111 eiO elO iqULLLOLLLC irqLLLOLLL( ktKCV jvaXF4"]]],[["m","T",[0.1,-1.9,0.25,"cq1L>L*LPFLtLXLiLHQHQH iq^J9;N` up^J9;N`"],[0,0,0.4,"",["z",3,2.2,0.7,0.5],["z",4.5,0.2,0.95,0.5]]],["","F",[0,0,0.35,"ax*2**2* yx%/%%/% :mx(&1(("]]],[["m","R",[-4.1,5,0.4,"hcTBDV qcTCCV gdriX pdqgR llpaN` su_SA:CEWU ruTKCDV"]],["","F",[-8.8,-4.6,0.4,"",["Rx",-1.4,1.4,1.15,0]]]]]',
+    '[[["","F",[0,0,0.25,"cfOOOPPNV_hhhUTJIIHIBBC1CDNONOO"]],["","F",[0,0,0.35,"fcPOLLLYPLLLhqhLLLHHLLLIHLLL(1( lcqhq liOOO igrL.LPLdL* daqqqqqq"]],["","F",[0,0,0.3,"lsg]80)<ar hkSCN jjSCN lkSCN tkg]80)<ar pdKCV rcJCW tdJCW"]]],[["m","R",[-0.7,-2.6,0.35,"xl618f]dddUVG=OO<+O nm[R pr^ sjU"]],["","F",[0,0,0.3,"bo;1+FEOOlsq[I[RH7/ ej=j4a3k dn=j4j=X rriX<0 stO"]],["m","F",[0,0,0.4,"so^RH@9;=Pb` il.0 efW: efA ql43 vfR: vfE hp[ hrd rpb rrl lnKM onKM"]]],[["","R",[0,-2.9,0.35,"hr<FXa eo4OEXNk bm,GFYXu nsJN"]],["","F",[1.9,0,0.2,"maqhqqhq hqtsLLL+*",["bp",-1.7,0.7,0.95,0.5]]],["","F",[0,0,0.35,"jlhSIA0;EOW_ hl^K9DMV jmu4t5"]]],["kick",["","F",[0,0,0.3,"od^J9;N` lgiii mibE optr opmQ cgON blON dqP xhf?<P"]],["","F",[0,0,0.3,"faqqqqqq taqqqqqq fmPXPO"]]],[["","F",[0,0,0.3,"ji10LjL*LrL4Lhg hjFEXNthhnSRA@$:1+ jiXF mjhgrr hmpr"]],["","F",[3.2,0,0.2,"sj3WqIHIofJ6"],[-1.6,-0.1,0.35,"wm0L^LULKL1LTL^LJL0LTL_LKL@A^WU[7)"]],["","F",[0,0,0.25,"gcrirh^PP:0)2) gcPPP wuRQII@?GFPXPW"]]],[["m","F",[0,0,0.35,"bq(1(LLLOPOOLLLqhqLLLIIHI oq1(LLLONLLLtLLLMLLLhLLLIII pkOLLLjLLLJILLL1 hr^J9;N` vr^J9;N` cjOOO"]],["","F",[-1.7,2.5,0.2,"sig^dJ@#:1,OEls jh]8 rh]7 kk_ bsh_LLLPOPPOPLLL:1 bsOEOPXPO",["z",1.9,-0.9,0.75,0.5],["z",3.4,-2.4,0.95,0.5]]],["","F",[0,0,0.3,"dnrhrLOPOL)1) rnSRHA@FEYOW rpYqSI hk03& nk/4%"]]],[["m","R",[-0.8,-0.1,0.7,":btEN<DDE;;D xfRHLaL_L=3"]],["","F",[0,0,0.35,"fbPOPOLqqqLIHIHL((( heOPO hhON nl1LLLNLh ingqg qniqi"]],["","F",[0,0,0.3,"fdPOPObqqeHHf[;1J.((= ghPPP glPP"]]],[["m","F",[0,0,0.25,"bq(1(LOPOOLjaLcLqLIHIHIH hih_ fkON ngrLLLP jr^J8<N` ur^I9;O`"]],["","F",[0,0,0.3,"jh11LOOLhhLF<Lj`L[RLbXLg]LA7LhhLIIL11L]RL9/LF=L@7L<2LbW mcjmlduf"]],["","F",[0.1,0,0.5,"jm13<PWjr mf1ENi rgPLh_L]L8L:1 wmMTIQIZdeV5+("]]],["sig",["","F",[-9,-4.2,0.4,"",["et al.",0,1,0.8,0.5]]],["","F",[0,0,0.3,"ceqqqqLPPPPP gqTD kmTD noKDU riSCN ugTCM dt5=5=5"]]],[["","F",[0,0,0.35,"tf/7Rf_iYMqhq`VD;(((( kd7Sia spKM"]],["","F",[0,0,0.35,"hf3PcrhgofR9 hfprir jt4+&@]hW;"]],["","F",[0,1.6,0.4,"",["ow!",0,1.6,1.3,0.5]]]],[["","F",[0,0,0.4,"kmgpgEa1)1 omiriA]1&1 sh_UeJI-(:=OEl_U qhgSJA0;ENW`",["1",0,-1,0.75,0.5]]],["","F",[0,0,0.3,"fcrhLtLOOL+L2(LIHIH feHrY tePpQ mnh_ isPPLrLIHIL)"]],["","F",[0,0,0.35,"cr11LPOL(LOOLhhLPOLqLHHHHH jlhh pnq ljDqh"]]],[["m","F",[0,0,0.3,"jfgI8:<Oi wfgI8:<Oi ihh^i`j`<2;2:0?Q klTBMM qlTBMM nvTBDV kr@I@ ktIII orFOF otOOO"]],["","T",[-0.2,-5.4,0.45,"mbpqpiri lvaLLL2",["R2: clarify",-0.4,-10.8,0.8,0.5]]],["","F",[0,0,0.45,"flOPOLhLIHIL1 fmJI fm. akh_ pmP tmXN klU"]]],[["","F",[0,0.1,0.25,"bs2)4PGcbri bsPOPPOP ms++ dnW mg_ vnS"]],["","F",[0,0,0.35,"kbTKCDV eeOPOhih[II8111 eiO elO iqULLLOLLLC irqLLLOLLL( ktKCV jvaXF4"]],["","F",[0,0,0.2,"mx##0%33XOr)OFjjpfmm"]]],[["m","T",[0.1,-1.9,0.25,"cq1L>L*LPFLtLXLiLHQHQH iq^J9;N` up^J9;N`"],[0,0,0.4,"",["z",3,2.2,0.7,0.5],["z",4.5,0.2,0.95,0.5]]],["","F",[0,0,0.35,"ax*2**2* yx%/%%/% :mx(&1(("]],["","F",[0.1,0,0.35,"msZA@0:14OEaHe_sVP sfiL7LPL[L2 vqiL8LOL[L2"]]],[["m","R",[-4.1,5,0.4,"hcTBDV qcTCCV gdriX pdqgR llpaN` su_SA:CEWU ruTKCDV"]],["","F",[-8.8,-4.6,0.4,"",["Rx",-1.4,1.4,1.15,0]]],["","F",[0,0,0.3,"cfPPPPPLqhqhLHHHHHL1(1( cfklk454"]]],[["","F",[0,0,0.7,"mflLqL-LqLlLdL-L(LlL(L-L5 mfq mt("]],["","F",[0,0,0.25,"ahPPPPLqqqqLHHHHL(((( ah55LPPPPLdd ybqqqqLdd"]],["","F",[0,0,0.25,"vhihgf]RI@871032F<XOba jjTCCV qjUBDU ro]RA7"]],["m","F",[0,0,0.35,"nboeoLONLpgpL4*4*LIIL)("]],["m","F",[0,0,0.3,"rmf[7/3=bj tnY otj ire fl? kf/ qh4"]],["m","F",[0,0,0.3,"es/2=3GbiPjpJHIHH"]],["m","F",[0,0.1,0.35,"pe^SA9;NN` mhhhh hmF<bW hw43kj"]],["","F",[0,0,0.3,"jcqqqqq pcqqqqq cjPPPPP cpPPPPP ddu hdm om^J9;N`"]],["","F",[0,0.1,0.25,"eeqrqq jeqqqq oeqqqq teqqqq cq>>G>>"]],["","F",[0,0,0.25,"mcrrjrrL-6--LPPPPPLddZdL))3))"]]]]',
   );
 
   /**
@@ -646,6 +649,8 @@ function startMarks() {
   const draws = (d, f, by) => {
     const n = note();
     const turned = { ...by, tilt: by.tilt + f.r };
+    // Small doodles get a steadier hand.
+    const care = Math.min(1, (d.rad * f.s) / 3.5);
     for (const { lines, words } of d.parts) {
       for (const { kind, runs } of lines) {
         const moved = runs.map((run) => run.map(([x, y]) => at(f, x, y)));
@@ -688,7 +693,7 @@ function startMarks() {
               ];
           if (one[one.length - 1][0] === p[0]) one.pop();
         }
-        draw(n, moved, 0.1);
+        draw(n, moved, 0.1 * Math.max(care, 0.35));
         // A corner now and then overshot.
         for (let j = 0; j < moved.length - 1; j++) {
           const run = moved[j];
@@ -696,7 +701,7 @@ function startMarks() {
           const [cx, cy] = run[run.length - 1];
           const long = Math.hypot(cx - px, cy - py);
           if (long > 0.5 && chance(0.3)) {
-            const over = rnd(0.15, 0.35) / long;
+            const over = (rnd(0.15, 0.35) * care) / long;
             n.strokes.push(
               stroke(
                 [
@@ -759,23 +764,6 @@ function startMarks() {
         ]);
       }
       draw(n, [pts], 0.05);
-    },
-    spiral: (n, cx, cy, k) => {
-      const turns = rnd(2.6, 3.4);
-      const r = rnd(1.4, 2.6) * k;
-      const [spin, flat, lean] = [rnd(0, 6.3), rnd(0.55, 1), rnd(-0.5, 0.5)];
-      /** @type {Pt[]} */
-      const pts = [];
-      for (let u = 0; u <= 1; u += 1 / (turns * 14)) {
-        const a = spin + u * turns * 6.283;
-        const [x, y] = [Math.cos(a), flat * Math.sin(a)];
-        const q = 0.15 + r * u * (1 + 0.15 * Math.sin(3 * a));
-        pts.push([
-          cx + q * (x * Math.cos(lean) - y * Math.sin(lean)),
-          cy + q * (x * Math.sin(lean) + y * Math.cos(lean)),
-        ]);
-      }
-      draw(n, [pts], 0.04);
     },
   };
   /**
@@ -897,11 +885,17 @@ function startMarks() {
   let queues = [];
   /** @type {number[]} */
   let clicks = [];
+  /** The idle pool not yet drawn on this sheet, and whether the doubt has been. */
+  /** @type {(number | string)[]} */
+  let bag = [];
+  let doubted = false;
   /** A fresh sheet: nothing on it, every beat's doodles to come. */
   const reset = () => {
     marks = [];
     queues = [];
     clicks = [];
+    bag = [];
+    doubted = false;
     ink.fill(0);
   };
 
@@ -1143,29 +1137,25 @@ function startMarks() {
     }
   };
   /**
-   * An idle scribble: loops, a spiral, or the wave retraced.
-   * @param {number} i @param {number} cx @param {number} cy
+   * An idle scribble: loops, or the wave retraced.
+   * @param {number} i @param {number} cx @param {number} cy @param {string} kind
    */
-  const scribble = (i, cx, cy) => {
-    for (const kind of shuffled([...Object.keys(SCRIBBLES), 'retrace'])) {
-      if (kind === 'retrace') {
-        for (let k = 0; k < 4; k++) {
-          const n = retrace(geo[i]);
-          if (n.strokes.length && clear(n, true)) {
-            put(n, i, 's', hand());
-            return;
-          }
+  const scribble = (i, cx, cy, kind) => {
+    if (kind === 'retrace') {
+      for (let k = 0; k < 4; k++) {
+        const n = retrace(geo[i]);
+        if (n.strokes.length && clear(n, true)) {
+          put(n, i, kind, hand());
+          return true;
         }
-      } else if (
-        idle(i, 's', cx, cy, (f) => {
-          const n = note();
-          SCRIBBLES[kind](n, f.x, f.y, f.s);
-          return n;
-        })
-      ) {
-        return;
       }
+      return false;
     }
+    return idle(i, kind, cx, cy, (f) => {
+      const n = note();
+      SCRIBBLES[kind](n, f.x, f.y, f.s);
+      return n;
+    });
   };
 
   /**
@@ -1181,7 +1171,10 @@ function startMarks() {
       LIBRARY[i].map((/** @type {unknown} */ _, /** @type {number} */ d) => d),
     ));
     // Now and then, not the first thing on a beat, a doubt (it's no doodle).
-    if (clicks[i] > 1 && chance(1 / 12) && free(i, DOUBT, '?', cx, cy)) return;
+    if (!doubted && clicks[i] > 1 && chance(1 / 12)) {
+      doubted = free(i, DOUBT, '?', cx, cy);
+      if (doubted) return;
+    }
     for (const [j, d] of queue.entries()) {
       const doodle = LIBRARY[i][d];
       const ok =
@@ -1193,7 +1186,26 @@ function startMarks() {
         return;
       }
     }
-    scribble(i, cx, cy);
+    // The beat's own are used up: the bored pen, a shuffle bag for the sheet.
+    if (!bag.length) {
+      bag = shuffled([
+        ...LIBRARY[15].map(
+          (/** @type {unknown} */ _, /** @type {number} */ d) => d,
+        ),
+        'loops',
+        'retrace',
+      ]);
+    }
+    while (bag.length) {
+      const item = /** @type {number | string} */ (bag.shift());
+      const ok =
+        typeof item === 'number'
+          ? free(i, /** @type {any} */ (LIBRARY[15][item]), `p${item}`, cx, cy)
+          : scribble(i, cx, cy, item);
+      // The retraced wave may have no room; it sits this pass out.
+      if (ok) return;
+    }
+    scribble(i, cx, cy, 'loops');
   };
 
   // Holding another beat, or none, dries what the last hold wrote.
