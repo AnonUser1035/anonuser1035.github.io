@@ -106,3 +106,11 @@ Ryan's review of sheet v2 changed the art and the placement; this is what shippe
 **Scribbles.** Hatching and zigzag were dropped for weight; loops, a spiral and the retraced wave remain.
 
 **Size.** 21.6 KB to 23.2 KB gzipped (target 23 KB; the 28 doodles are 1.2 KB of that). Placement takes about 1 to 6 ms a click.
+
+## Phase 3: as built
+
+- Strokes are delta-encoded (two absolute letters, then one character per step of up to 4 cells), which paid for the new art.
+- Library 15 is the shared idle pool; a shuffle bag per sheet empties before it refills, and a tear-off clears it. The spiral scribble and spring doodle were cut for size; hatch and zigzag did not fit.
+- Cool S is drawn on whole 0.7 mm cells as the classic outline plus two pillar strokes; small doodles get a steadier hand.
+- "lupus?" is capped at one per sheet.
+- Build size 24.0 KB gzipped (23.2 KB before).

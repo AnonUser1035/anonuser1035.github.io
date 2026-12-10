@@ -44,7 +44,7 @@ Every drawing SHALL vary: hand, scale, tilt, mirroring where orientation does no
 
 ### Requirement: Scribbles once the doodles run out
 
-Once all of a beat's doodles are on the sheet, each further click on it SHALL draw an idle-pen scribble on free paper beside it: loops, a spiral, or going over the wave again. The clinical annotations (circled waves, intervals with values, the rate) SHALL NOT be drawn.
+Once all of a beat's doodles are on the sheet, each further click on it SHALL draw the next item of a shared idle pool (Cool S, cube, smiley, bolt, sun, cloud, stick figure, tic-tac-toe, tally, star, loops, or going over the wave again) from a per-sheet shuffle bag: nothing repeats until the whole pool has appeared, and a tear-off reshuffles it. The clinical annotations (circled waves, intervals with values, the rate) SHALL NOT be drawn.
 
 #### Scenario: Doodles used up
 
@@ -67,7 +67,7 @@ When the printout is torn off and fresh paper prints, all doodles, scribbles and
 
 ### Requirement: Rare aside
 
-About one click in twelve on any beat, never the first click on a beat, SHALL draw "lupus?" struck through in place of the next doodle, without using that doodle up.
+At most once per sheet (about one click in twelve until it appears), never the first click on a beat, SHALL draw "lupus?" struck through in place of the next doodle, without using that doodle up.
 
 #### Scenario: Aside does not consume a doodle
 

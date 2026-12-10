@@ -17,3 +17,11 @@
 - [x] 2.8 Update the "Pen marks" bullet in `AGENTS.md`
 - [x] 2.9 Check the build's size line (23.2 KB), `npm test`, lint, type-check, format; screenshots at 1280 px and 390 px (light)
 - [x] 2.10 Open a PR (do not push before approval)
+
+## Phase 3: idle pool and three per beat
+
+- [x] 3.1 Three own doodles per beat (pretzel dropped for a speech bubble on beat 7)
+- [x] 3.2 Idle pool of Cool S, cube, smiley, bolt, sun, cloud, stick figure, tic-tac-toe, tally, star, loops, retrace via a per-sheet shuffle bag
+- [x] 3.3 "lupus?" at most once per sheet
+- [x] 3.4 Delta-encoded stroke data to hold the build at 24.0 KB gzipped
+- [x] 3.5 Tests: three per beat, pool no repeats, lupus once, 300-click non-overlap
