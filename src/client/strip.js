@@ -37,8 +37,11 @@ function startStrip() {
   // The hint first, then one sizer per beat.
   const sizers = document.querySelectorAll('.caption-sizer');
   // The shown beat stands out in heavier ink: a copy of the trace, clipped
-  // to the beat and to what the pen has printed (the trace's own clip).
-  const lift = (() => {
+  // to the beat and to what the pen has printed (the trace's own clip). Made
+  // the first time a beat is shown, so loading doesn't parse a second trace.
+  /** @type {SVGGElement | undefined} */
+  let lift;
+  const makeLift = () => {
     const trace = strip.querySelector('.strip-trace');
     const group = document.createElementNS(NS, 'g');
     group.setAttribute('class', 'strip-lift');
@@ -56,9 +59,11 @@ function startStrip() {
     group.append(clip, copy);
     trace?.after(group);
     return group;
-  })();
+  };
   /** @param {HTMLElement | undefined} beat The beat to lift, or none. */
   const liftTo = (beat) => {
+    if (!beat && !lift) return;
+    lift ??= makeLift();
     lift.setAttribute('visibility', beat ? 'visible' : 'hidden');
     const rect = lift.querySelector('rect');
     if (!beat || !rect) return;
@@ -209,16 +214,15 @@ function startStrip() {
     // The share of the strip's width that the trace prints across.
     const printed = Number(reveal.getAttribute('width'));
     const share = printed / width;
-    const end = 1;
     let frame = 0;
     const ride = () => {
       const timing = effect.getComputedTiming().progress ?? 1;
-      const progress = Math.min(end, Number(timing));
+      const progress = Math.min(1, timing);
       const max = scroller.scrollWidth - scroller.clientWidth;
       const left = (1 - progress) * share * strip.clientWidth;
       // RTL: 0 is the right end and -max the left.
       scroller.scrollLeft = -Math.min(max, left);
-      frame = progress < end ? requestAnimationFrame(ride) : 0;
+      frame = progress < 1 ? requestAnimationFrame(ride) : 0;
     };
     const stop = () => cancelAnimationFrame(frame);
     for (const type of ['pointerdown', 'wheel', 'focusin']) {
