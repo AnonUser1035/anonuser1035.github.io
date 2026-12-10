@@ -9,8 +9,8 @@ const geometry = buildStrip(MILESTONES.length);
 
 const live = () => document.querySelector('.caption-current');
 const hint = () => document.querySelector('.caption-hint') as HTMLElement;
-/** The caption reads the hint (caption.js writes it in, in its place). */
-const showsHint = () => live()?.textContent === hint().textContent;
+/** The caption box shows the hint, and no beat's caption. */
+const showsHint = () => !hint().hidden && live()?.textContent === '';
 /** The beat in heavier ink, if one is shown. */
 const lifted = () => {
   const lift = document.querySelector('.strip-lift');
@@ -53,8 +53,6 @@ describe('rhythm strip', () => {
   it('starts with the hint in the caption and no selection dot', () => {
     expect(showsHint()).toBe(true);
     expect(hint().textContent).toContain(HINT.text);
-    // Written into the caption in its place.
-    expect(hint().hidden).toBe(true);
     expect(lifted()).toBeNull();
   });
 

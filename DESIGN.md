@@ -128,7 +128,7 @@ Radius: none 0px, focus 2px
 North Star: "A letter on ECG letterhead"
 Rules:
 
-- The Crimson Rule. Crimson means "the pen": the pen dot, the held beat's wet pen marks, and the letter's fresh edits in the reel. The shown beat is marked by heavier ink, not color.
+- The Crimson Rule. Crimson means "the pen": the pen dot and the held beat's wet pen marks. The shown beat is marked by heavier ink, not color.
 - The Ink Trace Rule. The waveform is ink in both themes.
 - The One Family Rule. Hierarchy comes from size, italics and color within Newsreader.
 - The No Headings Rule. The letter has no section headings.

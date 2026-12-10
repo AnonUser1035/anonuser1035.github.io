@@ -179,7 +179,7 @@ export function mockPages(now: Date, homeScript: string) {
         noindex: true,
       },
       body:
-        `<div class="mock mock--${variant}">${home(now, { reel: false })}</div>` +
+        `<div class="mock mock--${variant}">${home(now)}</div>` +
         bar(variant) +
         `<script type="application/json" id="mock-config">${JSON.stringify(config(variant)).replace(/</g, '\\u003c')}</script>`,
       css: css + mockCss,

@@ -1056,9 +1056,4 @@ function startMarks() {
     mark(i, part(geo[i], x, y));
   });
 }
-// Like strip.js, it waits for the reel (reel.js) to hand over the strip.
-if (document.documentElement.classList.contains('reel-on')) {
-  addEventListener('reel:done', startMarks, { once: true });
-} else {
-  startMarks();
-}
+startMarks();

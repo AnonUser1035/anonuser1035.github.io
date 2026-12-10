@@ -61,7 +61,7 @@
     strip-pulse 1.6s ease-in-out infinite;
 }
 
-/* The shown beat (hovered, focused, held, or the reel's) in heavier ink. */
+/* The shown beat (hovered, focused or held) in heavier ink. */
 .strip-lift path {
   fill: none;
   stroke: var(--color-ink);
@@ -188,30 +188,6 @@
 
 .caption-sizer {
   visibility: hidden;
-}
-
-/* Written a word at a time, and erased the same way (src/client/caption.js).
-   The copy being erased sits over the new caption until it's gone. */
-.caption .cw {
-  transition: opacity 0.16s ease-out;
-}
-
-.caption .cw.is-blank {
-  opacity: 0;
-}
-
-.caption-ghost {
-  pointer-events: none;
-}
-
-.caption--ink {
-  color: var(--color-ink);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .caption .cw {
-    transition: none;
-  }
 }
 
 .caption-label {

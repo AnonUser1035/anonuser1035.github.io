@@ -29,8 +29,7 @@ function startStrip() {
     return;
   }
   const NS = 'http://www.w3.org/2000/svg';
-  // The paper's width in mm, from the markup: the reel's opening films the
-  // strip through its viewBox, so that isn't always the paper's.
+  // The paper's width in mm.
   const width = Number(strip.dataset.width);
   const beats = /** @type {HTMLElement[]} */ ([
     ...strip.querySelectorAll('.strip-beat'),
@@ -39,10 +38,7 @@ function startStrip() {
   const sizers = document.querySelectorAll('.caption-sizer');
   // The shown beat stands out in heavier ink: a copy of the trace, clipped
   // to the beat and to what the pen has printed (the trace's own clip).
-  // reel.js and strip.js share it.
   const lift = (() => {
-    const found = strip.querySelector('.strip-lift');
-    if (found) return found;
     const trace = strip.querySelector('.strip-trace');
     const group = document.createElementNS(NS, 'g');
     group.setAttribute('class', 'strip-lift');
@@ -71,18 +67,8 @@ function startStrip() {
     rect.setAttribute('x', String(from));
     rect.setAttribute('width', String(Number(beat.dataset.t) + 0.4 - from));
   };
-  // The caption is written in (caption.js): the hint now, at once, in
-  // place of the one the page opens with.
-  /** @param {Element} from @param {'write' | 'brisk' | 'now'} pace */
-  const caption = (from, pace) =>
-    box.dispatchEvent(
-      new CustomEvent('caption:show', { detail: { from, pace } }),
-    );
-  hint.hidden = true;
   let shown = -1;
   let held = -1;
-  // The reel's last beat was its own kind of held.
-  for (const beat of beats) beat.classList.remove('strip-beat--held');
 
   /** @param {Element | undefined} beat */
   const armed = (beat) =>
@@ -94,19 +80,21 @@ function startStrip() {
   const within = (node) =>
     node instanceof Node && (strip.contains(node) || box.contains(node));
 
-  /**
-   * @param {number} index Beat to show, or -1 for none (the hint).
-   * @param {'write' | 'brisk' | 'now'} pace How the caption's written in:
-   *   briskly for the reader's own moves.
-   */
-  const show = (index, pace = 'brisk') => {
+  /** @param {number} index Beat to show, or -1 for none (the hint). */
+  const show = (index) => {
     if (index === shown) return;
     beats[shown]?.setAttribute('aria-selected', 'false');
     shown = index;
     const beat = beats[index];
     liftTo(beat);
-    beat?.setAttribute('aria-selected', 'true');
-    caption(beat ? sizers[index + 1] : hint, pace);
+    if (!beat) {
+      current.textContent = '';
+      hint.hidden = false;
+      return;
+    }
+    beat.setAttribute('aria-selected', 'true');
+    current.innerHTML = sizers[index + 1].innerHTML;
+    hint.hidden = true;
   };
   /** Back to the held beat, or the hint. */
   const rest = () => show(held);
@@ -204,23 +192,6 @@ function startStrip() {
     }
   });
 
-  // The reel hands over still showing the beat it ended on. Once the page
-  // has settled, that caption is erased and the hint written in at the
-  // reel's pace, so the strip invites a click, unless the reader has
-  // already found it.
-  const handed = Number(strip.dataset.shown ?? -1);
-  if (handed >= 0) {
-    show(handed);
-    setTimeout(() => {
-      const busy =
-        held >= 0 ||
-        strip.matches(':hover') ||
-        box.matches(':hover') ||
-        within(document.activeElement);
-      if (shown === handed && !busy) show(-1, 'write');
-    }, 1600);
-  } else caption(hint, 'now');
-
   // Phones: the strip sits in a sideways scroller that opens on the most
   // recent beats. While the trace prints, the paper runs under a pen that
   // holds still where it will come to rest, so the view starts on the
@@ -256,10 +227,4 @@ function startStrip() {
     ride();
   }
 }
-// The reel (reel.js) has the strip until the reader has scrolled through
-// it; then this takes over.
-if (document.documentElement.classList.contains('reel-on')) {
-  addEventListener('reel:done', startStrip, { once: true });
-} else {
-  startStrip();
-}
+startStrip();

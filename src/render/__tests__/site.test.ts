@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMAIL, MILESTONES, NAME, PROFILES } from '../../data/content.ts';
+import { EMAIL, NAME, PROFILES } from '../../data/content.ts';
 import { TALKS } from '../../data/talks.ts';
 import { SITE_URL } from '../../site.ts';
 import { jsonLd } from '../html.ts';
@@ -13,12 +13,7 @@ const parse = (html: string) =>
 const home = parse(site['index.html']);
 const talks = parse(site['talks/index.html']);
 const notFound = parse(site['404.html']);
-/** The letter as the usual page shows it, without what the reel strikes. */
-const letter = () => {
-  const copy = home.querySelector('.letter')?.cloneNode(true) as Element;
-  for (const struck of copy.querySelectorAll('[data-until]')) struck.remove();
-  return copy;
-};
+const letter = () => home.querySelector('.letter') as Element;
 const meta = (doc: Document, key: string) =>
   doc
     .querySelector(`meta[name="${key}"], meta[property="${key}"]`)
@@ -256,30 +251,12 @@ describe('build modes', () => {
     );
   });
 
-  it('opens the homepage as the reel, with a stop for every beat', () => {
-    const stops = [...home.querySelectorAll('.reel-stop')];
-    expect(stops).toHaveLength(MILESTONES.length + 1);
+  it('opens the homepage as the usual page, with no script before it', () => {
     // Nothing on the page is named for a moment: the address never changes.
-    expect(
-      home.querySelector('.reel-stop[id], .strip-beat[data-id]'),
-    ).toBeNull();
-    expect(home.querySelector('.reel-view .strip')).not.toBeNull();
-    // Turned on from the head, before the page first renders, and only by
-    // script: without it the page is the usual one.
-    expect(home.querySelector('head script')?.textContent).toContain('reel-on');
-    expect(home.documentElement.classList).toHaveLength(0);
-    for (const page of [site['talks/index.html'], site['404.html']]) {
-      expect(page).not.toContain('reel');
-    }
-  });
-
-  it('leaves the reel out of the dev mockups', () => {
-    const mock = renderSite({ dev: true })['mock/a/index.html'];
-    expect(mock).toContain('strip-pen-hit');
-    // strip.js still asks whether the reel is on; nothing here turns it on.
-    expect(mock).not.toMatch(
-      /reel-(stop|view|head)|classList\.add\('reel-on'\)/,
-    );
+    expect(home.querySelector('[id^="reel"], .strip-beat[data-id]')).toBeNull();
+    expect(home.querySelector('head script')).toBeNull();
+    expect(home.querySelector('main.page > .letter')).not.toBeNull();
+    expect(site['index.html']).not.toMatch(/reel|caption:show|data-until/);
   });
 
   it('adds live reload to dev builds only', () => {

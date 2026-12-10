@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { MILESTONES } from '../../data/content.ts';
 import {
   beats,
-  buildIntro,
   buildStrip,
   leadIn,
   noise,
@@ -215,17 +214,11 @@ describe('lead-in', () => {
     }
   });
 
-  it('meets the strip’s trace where the strip starts, as one signal', () => {
+  it('starts the strip’s trace mid-signal, on the lead-in’s T wave', () => {
     const count = MILESTONES.length;
-    const intro = ends(buildIntro(count).trace);
     const drawn = ends(tracePath(beats(count)));
-    expect(intro.end[0]).toBeCloseTo(0, 3);
     expect(drawn.start[0]).toBe(0);
-    expect(intro.end[1]).toBeCloseTo(drawn.start[1], 2);
     expect(drawn.start[1]).toBeCloseTo(toY(voltage(0, beats(count))), 3);
-    expect(buildIntro(count).peaks).toEqual(
-      leadIn(beats(count)).map((beat) => toX(beat.r)),
-    );
   });
 });
 

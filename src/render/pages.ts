@@ -4,14 +4,12 @@ import {
   LEAD,
   LETTER,
   type LetterBlock,
-  MILESTONES,
   NAME,
   PROFILES,
   SIGNATURE,
 } from '../data/content.ts';
 import { AUTHOR_KEY, TALKS, type Talk } from '../data/talks.ts';
 import { SITE_URL } from '../site.ts';
-import { draftLetter, SIGN_OFF, when } from './drafts.ts';
 import { esc, inline, jsonLd } from './html.ts';
 import { strip } from './strip.ts';
 
@@ -50,60 +48,22 @@ export const dated = (now: Date) =>
     timeZone: 'America/Chicago',
   });
 
-/**
- * Scroll stops for the reel (see src/client/reel.js): the landing, then one
- * per beat.
- */
-const reelStops = () =>
-  `<div class="reel-stops" style="--n:${MILESTONES.length}" aria-hidden="true">` +
-  Array.from(
-    { length: MILESTONES.length + 1 },
-    (_, k) => `<span class="reel-stop" style="--k:${k}"></span>`,
-  ).join('') +
-  '</div>';
-
-/**
- * @param reel The homepage opens as the reel: scrolling the page prints the
- *   strip, with a stop at every beat, and the letter under it is written
- *   the way it read at each beat (src/client/drafts.js). Off for the dev
- *   mockups, which show the usual page.
- */
-export function home(now: Date, { reel = true } = {}): string {
+export function home(now: Date): string {
   const top = `<h1 class="name column">${esc(NAME)}</h1>` + strip();
   const today = `${FOOTER}, ${dated(now)}`;
+  const letter =
+    '<div class="letter column">' +
+    `<p class="lead">${esc(LEAD)}</p>` +
+    LETTER.map(block).join('') +
+    '</div>';
   // Signed off with a small mounted portrait beside the name and dateline.
-  // In the reel the sign-off waits for the last beat, Now.
-  const closing = (reel = false) =>
-    (reel
-      ? `<footer class="closing column rev"${when('from', SIGN_OFF)}>`
-      : '<footer class="closing column">') +
-    '<div class="sign-off">' +
+  const closing =
+    '<footer class="closing column"><div class="sign-off">' +
     `<img class="portrait" src="/images/portrait-small.jpg" width="120" height="150" alt="Portrait of ${esc(NAME)}" loading="lazy" decoding="async">` +
     `<div><p class="signature">${esc(SIGNATURE)}</p>` +
     `<p class="dateline">${esc(today)}</p></div>` +
     '</div></footer>';
-  if (!reel) {
-    const letter =
-      '<div class="letter column">' +
-      `<p class="lead">${esc(LEAD)}</p>` +
-      LETTER.map(block).join('') +
-      '</div>';
-    return `<main class="page">${jsonLd(person)}${top}${letter}${closing()}</main>`;
-  }
-  // The letter sits in the pinned view, under the caption, on a sheet the
-  // reel can slide up to bring a change into view.
-  const letter =
-    `<div class="letter column">${draftLetter()}</div>` + closing(true);
-  return (
-    '<main class="page page--reel">' +
-    jsonLd(person) +
-    `<div class="reel"><div class="reel-view">${top}` +
-    `<div class="reel-letter"><div class="reel-sheet">${letter}</div></div>` +
-    // The reel says each beat as it reaches it (reel.js, which makes this a
-    // live region while the reel runs): the caption isn't one, so the
-    // strip's beats are read once, by label.
-    `</div>${reelStops()}<p class="visually-hidden reel-say"></p></div></main>`
-  );
+  return `<main class="page">${jsonLd(person)}${top}${letter}${closing}</main>`;
 }
 
 /** "Venue, 2026. Poster. Award." from the parts that exist. */
