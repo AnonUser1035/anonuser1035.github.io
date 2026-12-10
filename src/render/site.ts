@@ -14,7 +14,9 @@ export interface SiteOptions {
   now?: Date;
 }
 
-const BASE_STYLES = ['tokens', 'base', 'strip', 'page'];
+// The strip's styles are for the homepage; /talks/ and the 404 skip them.
+const PAGE_STYLES = ['tokens', 'base', 'page'];
+const HOME_STYLES = ['tokens', 'base', 'strip', 'page', 'marks', 'fidgets'];
 
 const RELOAD = "new EventSource('/__reload').onmessage=()=>location.reload();";
 
@@ -23,7 +25,7 @@ export function renderSite({
   gaId,
   now = new Date(),
 }: SiteOptions = {}): Record<string, string> {
-  const css = styles(BASE_STYLES);
+  const css = styles(PAGE_STYLES);
   const reload = dev ? RELOAD : '';
   const homeScript = scripts(['strip', 'marks', 'fidgets']);
 
@@ -31,7 +33,7 @@ export function renderSite({
     'index.html': document({
       meta: { description: DESCRIPTION, path: '/' },
       body: home(now),
-      css: styles([...BASE_STYLES, 'marks', 'fidgets']),
+      css: styles(HOME_STYLES),
       script: [homeScript, reload].join('\n').trim(),
       gaId,
     }),
