@@ -99,8 +99,15 @@ export function minifyJs(js: string): string {
       }
       emit(js.slice(i, j + 1));
       i = j + 1;
+    } else if ((c === '+' || c === '-') && js[i + 1] === c) {
+      // One token, so a slash after `x++` reads as a division: a regex
+      // can't follow `++` or `--`.
+      emit(c + c);
+      i += 2;
     } else if (
       c === '/' &&
+      last !== '++' &&
+      last !== '--' &&
       (last === '' ||
         (!/[\w$)\]}]$/.test(last) && !word.test(last[0])) ||
         BEFORE_REGEX.has(last))
