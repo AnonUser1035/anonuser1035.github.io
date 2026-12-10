@@ -229,8 +229,13 @@ function startMarks() {
   /**
    * A figure (mm), drawn with a slightly unsteady hand.
    * @param {Note} n @param {Pt[][]} runs @param {number} [unsteady] mm
+   * @param {boolean} [ruled] crisp: no bow, no shake
    */
-  const draw = (n, runs, unsteady = 0.14) => {
+  const draw = (n, runs, unsteady = 0.14, ruled = false) => {
+    if (ruled) {
+      n.strokes.push(stroke(runs, false));
+      return;
+    }
     // Straight lines bow a little, the way a hand draws them.
     const bowed = runs.map((run) => {
       if (run.length !== 2) return run;
@@ -354,12 +359,12 @@ function startMarks() {
    * mirrored. "kick" and "sig" are drawn by code.
    */
   const DOODLES = JSON.parse(
-    '[[["","F",[0,0,0.25,"cfOOOPPNV_hhhUTJIIHIBBC1CDNONOO"]],["","F",[0,0,0.35,"fcPOLLLYPLLLhqhLLLHHLLLIHLLL(1( lcqhq liOOO igrL.LPLdL* daqqqqqq"]],["","F",[0,0,0.3,"lsg]80)<ar hkSCN jjSCN lkSCN tkg]80)<ar pdKCV rcJCW tdJCW"]]],[["m","R",[-0.7,-2.6,0.35,"xl618f]dddUVG=OO<+O nm[R pr^ sjU"]],["","F",[0,0,0.3,"bo;1+FEOOlsq[I[RH7/ ej=j4a3k dn=j4j=X rriX<0 stO"]],["m","F",[0,0,0.4,"so^RH@9;=Pb` il.0 efW: efA ql43 vfR: vfE hp[ hrd rpb rrl lnKM onKM"]]],[["","R",[0,-2.9,0.35,"hr<FXa eo4OEXNk bm,GFYXu nsJN"]],["","F",[1.9,0,0.2,"maqhqqhq hqtsLLL+*",["bp",-1.7,0.7,0.95,0.5]]],["","F",[0,0,0.35,"jlhSIA0;EOW_ hl^K9DMV jmu4t5"]]],["kick",["","F",[0,0,0.3,"od^J9;N` lgiii mibE optr opmQ cgON blON dqP xhf?<P"]],["","F",[0,0,0.3,"faqqqqqq taqqqqqq fmPXPO"]]],[["","F",[0,0,0.3,"ji10LjL*LrL4Lhg hjFEXNthhnSRA@$:1+ jiXF mjhgrr hmpr"]],["","F",[3.2,0,0.2,"sj3WqIHIofJ6"],[-1.6,-0.1,0.35,"wm0L^LULKL1LTL^LJL0LTL_LKL@A^WU[7)"]],["","F",[0,0,0.25,"gcrirh^PP:0)2) gcPPP wuRQII@?GFPXPW"]]],[["m","F",[0,0,0.35,"bq(1(LLLOPOOLLLqhqLLLIIHI oq1(LLLONLLLtLLLMLLLhLLLIII pkOLLLjLLLJILLL1 hr^J9;N` vr^J9;N` cjOOO"]],["","F",[-1.7,2.5,0.2,"sig^dJ@#:1,OEls jh]8 rh]7 kk_ bsh_LLLPOPPOPLLL:1 bsOEOPXPO",["z",1.9,-0.9,0.75,0.5],["z",3.4,-2.4,0.95,0.5]]],["","F",[0,0,0.3,"dnrhrLOPOL)1) rnSRHA@FEYOW rpYqSI hk03& nk/4%"]]],[["m","R",[-0.8,-0.1,0.7,":btEN<DDE;;D xfRHLaL_L=3"]],["","F",[0,0,0.35,"fbPOPOLqqqLIHIHL((( heOPO hhON nl1LLLNLh ingqg qniqi"]],["","F",[0,0,0.3,"fdPOPObqqeHHf[;1J.((= ghPPP glPP"]]],[["m","F",[0,0,0.25,"bq(1(LOPOOLjaLcLqLIHIHIH hih_ fkON ngrLLLP jr^J8<N` ur^I9;O`"]],["","F",[0,0,0.3,"jh11LOOLhhLF<Lj`L[RLbXLg]LA7LhhLIIL11L]RL9/LF=L@7L<2LbW mcjmlduf"]],["","F",[0.1,0,0.5,"jm13<PWjr mf1ENi rgPLh_L]L8L:1 wmMTIQIZdeV5+("]]],["sig",["","F",[-9,-4.2,0.4,"",["et al.",0,1,0.8,0.5]]],["","F",[0,0,0.3,"ceqqqqLPPPPP gqTD kmTD noKDU riSCN ugTCM dt5=5=5"]]],[["","F",[0,0,0.35,"tf/7Rf_iYMqhq`VD;(((( kd7Sia spKM"]],["","F",[0,0,0.35,"hf3PcrhgofR9 hfprir jt4+&@]hW;"]],["","F",[0,1.6,0.4,"",["ow!",0,1.6,1.3,0.5]]]],[["","F",[0,0,0.4,"kmgpgEa1)1 omiriA]1&1 sh_UeJI-(:=OEl_U qhgSJA0;ENW`",["1",0,-1,0.75,0.5]]],["","F",[0,0,0.3,"fcrhLtLOOL+L2(LIHIH feHrY tePpQ mnh_ isPPLrLIHIL)"]],["","F",[0,0,0.35,"cr11LPOL(LOOLhhLPOLqLHHHHH jlhh pnq ljDqh"]]],[["m","F",[0,0,0.3,"jfgI8:<Oi wfgI8:<Oi ihh^i`j`<2;2:0?Q klTBMM qlTBMM nvTBDV kr@I@ ktIII orFOF otOOO"]],["","T",[-0.2,-5.4,0.45,"mbpqpiri lvaLLL2",["R2: clarify",-0.4,-10.8,0.8,0.5]]],["","F",[0,0,0.45,"flOPOLhLIHIL1 fmJI fm. akh_ pmP tmXN klU"]]],[["","F",[0,0.1,0.25,"bs2)4PGcbri bsPOPPOP ms++ dnW mg_ vnS"]],["","F",[0,0,0.35,"kbTKCDV eeOPOhih[II8111 eiO elO iqULLLOLLLC irqLLLOLLL( ktKCV jvaXF4"]],["","F",[0,0,0.2,"mx##0%33XOr)OFjjpfmm"]]],[["m","T",[0.1,-1.9,0.25,"cq1L>L*LPFLtLXLiLHQHQH iq^J9;N` up^J9;N`"],[0,0,0.4,"",["z",3,2.2,0.7,0.5],["z",4.5,0.2,0.95,0.5]]],["","F",[0,0,0.35,"ax*2**2* yx%/%%/% :mx(&1(("]],["","F",[0.1,0,0.35,"msZA@0:14OEaHe_sVP sfiL7LPL[L2 vqiL8LOL[L2"]]],[["m","R",[-4.1,5,0.4,"hcTBDV qcTCCV gdriX pdqgR llpaN` su_SA:CEWU ruTKCDV"]],["","F",[-8.8,-4.6,0.4,"",["Rx",-1.4,1.4,1.15,0]]],["","F",[0,0,0.3,"cfPPPPPLqhqhLHHHHHL1(1( cfklk454"]]],[["","F",[0,0,0.7,"mflLqL-LqLlLdL-L(LlL(L-L5 mfq mt("]],["","F",[0,0,0.25,"ahPPPPLqqqqLHHHHL(((( ah55LPPPPLdd ybqqqqLdd"]],["","F",[0,0,0.25,"vhihgf]RI@871032F<XOba jjTCCV qjUBDU ro]RA7"]],["m","F",[0,0,0.35,"nboeoLONLpgpL4*4*LIIL)("]],["m","F",[0,0,0.3,"rmf[7/3=bj tnY otj ire fl? kf/ qh4"]],["m","F",[0,0,0.3,"es/2=3GbiPjpJHIHH"]],["m","F",[0,0.1,0.35,"pe^SA9;NN` mhhhh hmF<bW hw43kj"]],["","F",[0,0,0.3,"jcqqqqq pcqqqqq cjPPPPP cpPPPPP ddu hdm om^J9;N`"]],["","F",[0,0.1,0.25,"eeqrqq jeqqqq oeqqqq teqqqq cq>>G>>"]],["","F",[0,0,0.25,"mcrrjrrL-6--LPPPPPLddZdL))3))"]]]]',
+    '[[["","F",[0,0,0.25,"cfOOOPPNV_hhhUTJIIHIBBC1CDNONOO"]],["","F",[0,0,0.35,"fcPOLLLYPLLLhqhLLLHHLLLIHLLL(1( lcqhq liOOO igrL.LPLdL* daqqqqqq"]],["s","F",[0,0,0.35,"gp<a_ghJ911 klU il hlU sf8]h`hN;:( oc qbU rcU"]]],[["m","R",[-0.7,-2.7,0.35,"xl690f]dmdPFPF=3F nnRR prg sk"]],["","F",[0,0,0.3,"bo;1+FEOOtkgfRRR@?/ ej=j4a3k dn=j4j=X rru<0 stO"]],["m","F",[0,0,0.35,"tq][H87;GGba in$ vdje@:1 qn+ hdif?;1 kn0 kkKM on2 pkKM fq[ gse tqb ssk"]]],[["","R",[0,-2.9,0.35,"hrF<bW eo4OEXNk bm,GFYXu nsJN"]],["","F",[1.9,0,0.2,"maqhqqhq hqtsLLL+*",["bp",-1.7,0.7,0.95,0.5]]],["s","F",[0,0,0.35,"kmg]I702=Oai hmTACX hm4c4X uhOLqLIL("]]],["kick",["","F",[0,0,0.3,"od[9;b lgiii miXN optr opdZ cgON blON dqP xhf?<P"]],["s","F",[0,0,0.4,"ibqhqqhq rbqhqqhq iqOOO ibRLX rbWLS"]]],[["","F",[0,0,0.3,"ji10LjL*LrL4Lhg hjFEXNthhnSRA@$:1+ jiOO mjqiqh hmpr"]],["","F",[3.2,0,0.2,"sj3i`IHIof@@"],[-1.6,-0.1,0.35,"wm0L^LULKL1LTL^LJL0LTL_LKLA@^a[7)"]],["s","F",[0,0,0.35,"hhiiig^`OO1&222IHI ikPP fxPOPO lf<8"]]],[["m","F",[0,0,0.35,"bq(1(LLLOPOOLLLqhqLLLIIHI oq1(LLLONLLLtLLLMLLLhLLLIII pkOLLLjLLLJILLL1 hr^7;b vr^7;b cjOOO"]],["","F",[-1.7,2.6,0.2,"sinn7@72*2XOXi` jhH rhJI kk_ bsh_LLLPOPPOPLLL:1 bsPOPPOP",["z",1.9,-0.9,0.75,0.5],["z",3.4,-2.4,0.95,0.5]]],["","F",[0,0,0.3,"dnrhrLOPOL)1) rnSR@I@FEXOX rpYqSI hk03& nk/4%"]]],[["m","R",[-0.8,-0.1,0.7,":btEN<DDE;;D xfRHLaL_L=3"]],["","F",[0,0,0.35,"fbPOPOLqqqLIHIHL((( heOPO hhON nl1LLLNLh ingqg qniqi"]],["","F",[0,0,0.3,"fdPOPObqqeHHf[;1A7((= ghPPP glPP"]]],[["m","F",[0,0,0.25,"bq(1(LOPOOLjaLcLqLIHIHIH hih_ fkON ngrLLLP jr^6<b ur^6;c"]],["","F",[0,0,0.3,"jh11LOOLhhLF<Lj`L[RLbXLg]LA7LhhLIIL11L]RL9/LF=L@7L<2LbW mcjmlduf"]],["","F",[-0.1,0,0.5,"km21=XOri mf1ENi rgPLh_L]L8L:1 wmUIRISReeV4+)"]]],["sig",["","F",[-9,-4.2,0.4,"",["et al.",0,1,0.8,0.5]]],["","F",[0,0,0.3,"ceqqqqLPPPPP gqTD kmTD noKM riSE ugTD dt5=5=5"]]],[["","F",[0,0,0.35,"tf/7Rfi_XNqhqj3(((( kd7Sj` spKM"]],["","F",[0,0,0.35,"hf3PcrhgofR9 hfprir jt4+&@]hW;"]],["","F",[0,1.6,0.4,"",["ow!",0,1.6,1.3,0.5]]]],[["","F",[0,0,0.4,"kmgpgEa1)1 omiriA]1&1 shheJI-11=OElh qhnJ$4Nk",["1",0,-1,0.75,0.5]]],["","F",[0,0,0.3,"fcrhLtLOOL+L2(LIHIH feHrY tePpQ mnh_ isPPLrLIHIL)"]],["","F",[0,0,0.35,"cr11LPOL(LOOLhhLPOLqLHHHHH jlhh pnq ljDqh"]]],[["m","F",[0,0,0.3,"jfd8*l wfd8*l ihh^jrj<21)1HH klJN qlJN nvJN kr@I@ ktIII orFOF otOOO"]],["","T",[-0.2,-5.4,0.45,"mbpqpiri lvaLLL2",["R2: clarify",-0.4,-10.8,0.8,0.5]]],["","F",[0,0,0.45,"flOPOLhLIHIL1 fmJI fm. akh_ pmP tmXN klU"]]],[["","F",[0,0.1,0.25,"bs3)3PGcbri bsPOPPOP ms++ dnW mg_ vnS"]],["","F",[0,0.2,0.35,"kbJN eeOPOrqeII/(( ehO ekO ip_LLLOLLL: irhLLLOLLL1 ksKM jubW=="]],["","F",[0,0,0.2,"mh;4Ysg^mnTB$#90*Gk`"]]],[["m","T",[0.1,-1.9,0.25,"cq1L>L*LPFLtLXLiLHQHQH iq[9;b up[9;b"],[0,0,0.4,"",["z",3,2.2,0.7,0.5],["z",4.5,0.2,0.95,0.5]]],["","F",[0,0,0.35,"ax*2**2* yx%/%%/% :mx(&1(("]],["","F",[0.1,0,0.3,"otRRA7&&<3XOXJIffsYX verL-LONLdL*"]]],[["m","R",[-4.1,5.1,0.35,"gaKM raJN fbrrc qbpp[ llihl tvf.4j svS;V"]],["","F",[-8.8,-4.6,0.4,"",["Rx",-1.4,1.4,1.15,0]]],["","F",[0,0,0.3,"cfPPPPPLqhqhLHHHHHL1(1( cfklk454"]]],[["s","F",[0,0,0.56,"majjLqL] maffLqLuLq mgqLuLqLffL//L(L<"]],["","F",[0,0,0.25,"ahPPPPLqqqqLHHHHL(((( ah55LPPPPLdd ybqqqqLdd"]],["","F",[0,0,0.25,"vhihgf]RI@871032F<XOba jjKM qjKM ro]RA7"]],["m","F",[0,0,0.35,"nboeoLONLpgpL4*4*LIIL)("]],["m","F",[0,0,0.3,"rmf[7/3=bj tnY otj ire fl? kf/ qh4"]],["m","F",[0,0,0.3,"es/2===kcknHIHH"]],["m","F",[0,0.1,0.35,"pee.=b mhhhh hmF<bW hw43kj"]],["","F",[0,0,0.3,"jcqqqqq pcqqqqq cjPPPPP cpPPPPP ddu hdm om^7;b"]],["","F",[0,0.1,0.25,"eeqrqq jeqqqq oeqqqq teqqqq cq>>G>>"]],["","F",[0,0,0.25,"mcrrjrrL-6--LPPPPPLddZdL))3))"]]]]',
   );
 
   /**
    * @typedef {{ kind: number, runs: Pt[][] }} Line
-   * @typedef {{ anchor: string, mirror: boolean, min: number, parts: { lines: Line[], words: [string, number, number, number, number][] }[], pts: number[], rad: number } | { special: string }} Doodle
+   * @typedef {{ anchor: string, mirror: boolean, min: number, parts: { lines: Line[], words: [string, number, number, number, number][] }[], pts: number[], rad: number, steady: boolean } | { special: string }} Doodle
    */
   /**
    * Samples a polyline every 0.3 mm.
@@ -385,6 +390,7 @@ function startMarks() {
     const doodle = {
       anchor,
       mirror: flags.includes('m'),
+      steady: flags.includes('s'),
       min: 0.55,
       pts,
       rad: 0,
@@ -677,6 +683,10 @@ function startMarks() {
         }
         const one = moved[0];
         const [a, z] = [one[0], one[one.length - 1]];
+        if (d.steady) {
+          draw(n, moved, 0, true);
+          continue;
+        }
         if (
           moved.length === 1 &&
           one.length > 5 &&
@@ -729,7 +739,7 @@ function startMarks() {
         );
       }
     }
-    if (chance(0.12)) {
+    if (!d.steady && chance(0.12)) {
       // The longest line, gone over again.
       const lines = n.strokes.filter((s) => !s.text && s.runs[0].length > 3);
       const longest = lines.sort((p, q) => q.length - p.length)[0];
@@ -1036,7 +1046,8 @@ function startMarks() {
         Math.max(...ys) - Math.min(...ys),
       ) / 2;
     const away = Math.hypot(cx - mx, cy - my);
-    if (away > 15) {
+    // Only a beat's own doodles point back to it.
+    if (away > 15 && /^\d+$/.test(id)) {
       const [ux, uy] = [(cx - mx) / away, (cy - my) / away];
       const long = Math.min(4.5, away - rad - 1.5);
       if (long > 2) {
@@ -1104,7 +1115,7 @@ function startMarks() {
     for (;;) {
       const got = search(cx, cy, (f) => fits(doodle, f, null), {
         min: doodle.min,
-        turn: 0.26,
+        turn: doodle.steady ? 0.02 : 0.26,
         mirror: doodle.mirror,
       });
       if (got) {

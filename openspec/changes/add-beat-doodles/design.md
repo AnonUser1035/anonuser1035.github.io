@@ -114,3 +114,5 @@ Ryan's review of sheet v2 changed the art and the placement; this is what shippe
 - Cool S is drawn on whole 0.7 mm cells as the classic outline plus two pillar strokes; small doodles get a steadier hand.
 - "lupus?" is capped at one per sheet.
 - Build size 24.0 KB gzipped (23.2 KB before).
+
+- Follow-up: the Cool S is traced from the Wikipedia outline as 14 straight segments and drawn crisp (doodle flag `s`: no bow, shake, overshoot or tilt; also used for the heart, goalposts, estekan, electrode and footprints). Leader arrows are drawn only for a beat's own doodles, never for the idle pool. Crab, estekan, footprints, electrode, goalposts and heart were redrawn; the stroke simplification tolerance went to 0.4 mm to stay at 24.0 KB.
