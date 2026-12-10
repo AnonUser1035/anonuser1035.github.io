@@ -1,111 +1,92 @@
 ## Context
 
-The homepage strip is 250 mm by 30 mm, with the baseline 20 mm from the top, R peaks reaching 7 mm from the top, and beats 14 to 20 mm apart (the first gaps are wider; from beat 7 on they are about 14 mm, so the T wave nearly meets the next P wave and the free paper is above the trace and below the baseline). On a 1280 px desktop that is about 5 px/mm; a 390 px phone shows the strip about 900 px wide, 3.6 px/mm. A 6 mm doodle is therefore 20 to 30 px on screen. Everything below is judged at that scale.
+The homepage strip is 250 mm by 30 mm, the baseline 20 mm from the top, R peaks reaching 7 mm from the top, beats 14 to 20 mm apart (from beat 7 on about 14 mm, so the T wave nearly meets the next P wave and the free paper is above the trace and below the baseline). On a 1280 px desktop that is about 5 px/mm; a 390 px phone shows the strip about 900 px wide, 3.6 px/mm. A 6 mm doodle is 20 to 30 px on screen. Everything is judged at that scale.
 
-`marks.js` already has the hand: `GLYPHS` (letter-pair strokes), `write` (jitter, slant, flicks), `stroke` (smooth runs, corners at repeated points), `shake`, `draw` (bowed straight lines, unsteady points), `loop`, `hand()` (size, slant, speed, width), the wet/dry classes, stroke-by-stroke animation, the 40-note cap and `misfit` placement scoring against the trace, printed labels and other notes. The doodles reuse all of it.
-
-The sketch sheet (`sheet.html`) runs the real functions lifted from `marks.js`, so what is approved is what ships.
+`marks.js` already has the hand: `GLYPHS` (letter-pair strokes), `write`, `stroke` (smooth runs, corners at repeated points), `shake`, `draw` (bowed lines, unsteady points), `loop`, `hand()`, the wet and dry classes, stroke-by-stroke animation, the 40-note cap and `misfit` placement scoring. The doodles reuse all of it. The sheet (`sheet-v2.html`) runs the functions lifted from `marks.js`, so what is approved is what ships.
 
 ## Goals / Non-Goals
 
-**Goals**
+**Goals**: doodles that look like something a person would draw in pen on a real ECG printout (single stroke, varied, a little messy, never clip-art, nothing animating by itself); each says something about Ryan; nothing private, political, crude or solemn; lightweight and dependency-free.
 
-- Doodles that look like something a person would draw in pen on a real ECG printout: single stroke, varied, a little messy, never clip-art, nothing that animates by itself or calls attention. Slightly obvious, but you would not find them all without looking.
-- Every doodle says something about Ryan. Nothing private, political, crude or solemn; med-school interviewers and PIs will read the site.
-- Lightweight: no dependencies, compact data.
+**Non-Goals**: no new UI, label or hint; no change to the strip geometry, the caption model or the tear-off.
 
-**Non-Goals**
+## Decisions (settled with Ryan after round 1)
 
-- No new UI, label or hint. The clicks already exist; the pen marks are still found by clicking.
-- No change to the strip geometry, the caption model, or the tear-off.
+1. **Scribbles: option A (idle pen). The clinical marks are retired.** Removed from `marks.js`: `boxed`, `parens`, `ring`, `asterisk`, `bracket`, `ticks`, `jot`, `sec`, `circled`, `named`, `measured`, `KINDS`, `FAMILIES`, `part`, the position-picking click logic, and the glyphs only they use (`H P Q S T / ≈` and digits 3, 4, 6 to 9). That is about 2.9 KB gzipped. The page no longer carries numbers a clinician could check, so `AGENTS.md` loses "every number is measured".
+2. **Random order within a beat.** Each beat has a shuffled queue of its doodles. A click draws the next one in the queue; when the queue is empty, the click scribbles. The click position no longer chooses what is drawn; it only nudges which side scribbles and the aside prefer.
+3. **A tear-off resets every beat.** Fresh paper reshuffles every queue, so a reader who tears off sees new things first.
+4. **One aside kept: "lupus?" struck through** (House MD), about 1 click in 12, any beat, never the first click on a beat, and it does not use up a doodle. The "p<.05*" aside is dropped.
+5. **"et al." and "Rx" stay.**
 
-## Decisions
+At the 40-note cap the oldest note gives way, as today; a beat's queue is not refilled when its oldest doodle is removed (it scribbles instead of repeating). Keyboard Enter on a held beat (detail 0) draws exactly as a click, with the preferred side random. Under reduced motion doodles appear whole.
 
-### The doodles (data lives in letter pairs)
+## The doodles
 
-One line per beat, in click order. Anchors are the beat's R tip, P or T peak, or the next beat's R tip.
+All 28, by beat. Doodles are drawn in random order within a beat.
 
 | # | Beat | Doodles |
 |---|------|---------|
-| 1 | Jun 2022, first research jobs | 1. lone star (Dallas) left of the peak; 2. three streamlines with arrowheads curving over the peak (thermo-fluids) |
-| 2 | Aug 2023, Hopkins | 1. a jay (crest, tail) perched on the R tip; 2. a brain, top view, beside the peak |
-| 3 | Aug 2024, Thakor Lab | 1. three converging arcs and a dot at the R tip (focused ultrasound); 2. "bp" with a down arrow |
-| 4 | Sep 2024, rugby | 1. a ball kicked from the T wave's top in a dotted arc, landing on the next R tip; 2. a stick runner with the ball under one arm and speed lines (the wing) |
-| 5 | Dec 2024, Iranian Cultural Society | 1. a boteh (paisley) growing from the P wave, with a ring and dots; 2. "merci mersi" |
-| 6 | May 2025, Neuro Safety Systems | 1. a heavy-lidded eye with a drooping brow over the P wave; 2. a yawning face (closed eyes, "o") |
-| 7 | Jun 2025, PURA poster | 1. a paper plane at the end of a dashed trail that climbs over the peak; 2. a poster on an easel with title and chart lines |
-| 8 | Nov 2025, EMT | 1. an ambulance riding below the baseline; 2. a Star of Life (asterisk with a staff) |
-| 9 | Nov 2025, Scientific Reports | 1. "p<.05*" beside the T wave; 2. "et al." (a co-author's note) |
-| 10 | Feb 2026, Cho Lab | 1. an ear with an inner spiral and a little signal entering it |
-| 11 | Apr 2026, DMD paper, Best Poster | 1. a scalloped rosette with a "1" and two ribbon tails |
-| 12 | Jul 2026, J Med Devices | 1. a wrist wearable with a heartbeat on its face (AURIS); 2. "R2: clarify" with a long arrow down to the T wave |
-| 13 | Oct 2026, Nature Biomed Eng | 1. a blood drop inside a circular arrow (closed loop); 2. a gauge with a needle |
-| 14 | Nov 2026, "Fighting Sleep" | 1. a tiny car riding the T wave's top with "z z"; 2. a swerve that straightens into an arrow |
-| 15 | Now, medical school | 1. a stethoscope draped over the R tip, tubing hanging either side (ear tips left, chestpiece right); 2. "Rx" |
+| 1 | Jun 2022, first research jobs | a circle with a hand-lettered "a" (Abbott's mark); the Texas flag: hoist band with the lone star, the horizontal split of the fly, a short pole |
+| 2 | Aug 2023, Hopkins | a jay (crest, tail) perched on the R tip; a brain in side view (cerebrum with gyri, temporal lobe, cerebellum, stem) |
+| 3 | Aug 2024, Thakor Lab | three converging arcs and a dot at the R tip; "bp" with a down arrow |
+| 4 | Sep 2024, rugby | a ball kicked from the T wave's top in a dotted arc that lands on the next R tip; a stick runner with the ball and speed lines (the wing) |
+| 5 | Dec 2024, Iranian Cultural Society | a pomegranate (round, crown of pointed sepals, ridges); **مرسی** (mersi) in Persian script, right to left, as two pieces: the meem's head and tail joined to the reh, then the seen's teeth joined to the final yeh |
+| 6 | May 2025, Neuro Safety Systems | a box truck with a cab and three wheels (the fleet pivot); a sleeping guy on a pillow with closed eyes and "z z z" |
+| 7 | Jun 2025, PURA poster | a paper plane on a dashed trail climbing over the peak; a poster on an easel |
+| 8 | Nov 2025, EMT and fire | an ambulance below the baseline; a Star of Life (outlined arms, staff and snake); a leather fire helmet (comb, front shield, long back brim) |
+| 9 | Nov 2025, Scientific Reports | a significance bracket from this beat's R peak to the next with "*" on top; an error bar over the R tip; "et al." |
+| 10 | Feb 2026, Cho Lab | an earbud (bulb, nozzle, stem; no logo); the ear alone, with an inner spiral |
+| 11 | Apr 2026, DMD paper, Best Poster | a scalloped rosette with a "1" and two ribbon tails |
+| 12 | Jul 2026, AURIS | a rat's face (round ears, pointed snout, eyes, whiskers); "R2: clarify" with a long arrow down to the T wave's peak |
+| 13 | Oct 2026, Nature Biomed Eng | a gauge with a needle; an IV bag with drip chamber and line |
+| 14 | Nov 2026, "Fighting Sleep" | a car riding the T wave's top with "z z"; a road in perspective with a dashed center line |
+| 15 | Now, medical school | a stethoscope (two earpiece tips, Y, one tube, chestpiece with an inner ring) beside the peak; "Rx" |
 
-Considered and dropped: a streamline circle around the peak (read as a cup), a neuron (read as a stick figure), wings on the peak (read as a bat), a head with a headband (read as a car), a loop circling the peak for "closed loop" (read as a tree), a spine with a bolt (read as noise), a headband on beat 6. Off limits: private jokes, politics, anything crude or solemn.
+Choices Ryan asked me to make:
 
-### Encoding
+- **Star of Life: kept.** At 5 px/mm the outlined six-arm star reads as the symbol; the snake in the staff is only visible when you look closely. If Ryan finds it weak it goes, leaving the ambulance and the helmet.
+- **Nature BME: the IV bag** (a norepinephrine infusion closes the loop). A control block diagram with a feedback arrow was sketched too; at 5 px/mm its two boxes and loop read as a pair of glasses, so it is not used.
+- **zzz at beats 6 and 14.** Both keep their zzz (the sheet shows them side by side); the beat 6 doodle is a sleeping guy, the beat 14 one a car, so the pairs differ in what the z's belong to. If Ryan finds it repeats, the z's go from beat 14.
+- Persian script: the sheet shows the typeset word (Geeza Pro) next to the strokes, which were traced from the thinned outline of that typeset word, so the letter shapes and the joins are the typeset ones. Reh does not join forward, so there is a gap between the two pieces.
+- Abbott: drawn from memory as a circle with a lowercase "a"; Ryan should confirm it is how he remembers the mark.
+- R2 in "R2: clarify" is Reviewer 2, not an ECG term (a second R wave is R′). The arrow is anchored to the T peak, so it lands on the T wave whatever the beat's rate.
 
-A doodle is a few strokes written as letter pairs on a 25 by 25 grid, like `GLYPHS`: `[anchor, dx, dy, u, "strokes", ...words]`, where `u` is the mm per grid cell (0.2 to 0.8, chosen per doodle to fit), `(dx, dy)` is the grid's center from the anchor, strokes are separated by spaces, a repeated point is a corner, and a leading `.` or `:` makes a dotted or dashed stroke (one dot or dash at each point). Words are `[text, x, y, scale, align]` written with `write()`. A doodle can be several parts at their own scale (`['*', part, part]`), which the rugby kick needs (a long arc and a small ball). The rosette is a short function: it calls the existing `loop(..., 'scallop')`.
+Dropped over both rounds: a lone star on its own, streamlines, a neuron (read as a stick figure), wings (read as a bat), an eye, a yawning face, a paisley, a drop in a loop, a wrist watch, a swerve, a draped stethoscope (read as a tent).
 
-Every click re-draws the doodle with fresh variation: the hand (`hand()`), the grid scale (plus or minus 5 percent), a small tilt (plus or minus 0.06 rad), unsteady points, bowed straight lines. The same doodle never comes out identically twice.
+## Encoding
 
-New glyphs (all single stroke, same style): `e r c i a l f y z o u x t`, `:`, `<`, `*`, `?`. The existing digits, `. p m s b` and `R` are reused; `H P Q S T / ≈` and several digits are only needed by the clinical marks and can be dropped with them.
+A doodle is a few strokes written as letter pairs on a 25 by 25 grid, like `GLYPHS`: `[anchor, dx, dy, u, "strokes", ...words]`. `u` is the mm per grid cell (0.2 to 0.8, chosen per doodle to fit), `(dx, dy)` is the grid's center from the anchor, strokes are separated by spaces, a repeated point is a corner, a leading `.` or `:` makes a dotted or dashed stroke. Anchors are the beat's R tip, the next beat's R tip, the P peak or the T peak (the T peak moves with the rate, so doodles that sit on it use it). Words are `[text, x, y, scale, align]` written with `write()`. A doodle can be several parts at their own scale (`['*', part, part]`), which the rugby kick, the Persian word and the R2 arrow need. Three are short functions over the existing helpers: the rosette (`loop(..., 'scallop')`), the significance bracket (it spans two R peaks) and the scribbles.
 
-Doodles draw on the trace itself and are allowed to touch it. Text is placed by the existing `misfit` score (text must keep off the trace, printed labels and other notes), so a doodle is tried at a few small offsets and the best fit is drawn.
+Every drawing varies: the hand (`hand()`), grid scale (plus or minus 5 percent), a small tilt, unsteady points, bowed straight lines.
 
-### Click behavior
+New glyphs, single stroke: `e r c i a l f y z o u x t`, `:`, `<`, `*`, `?` (`<` and `?` can go if unused).
 
-- The held beat has a counter `k` (the number of doodles already on the paper for that beat). Click `k` draws doodle `k`. When `k` reaches the beat's count, each click draws a scribble.
-- Click position no longer chooses what is drawn (the sequence is fixed). It still nudges placement: for scribbles and for the aside, the side of the beat that was clicked is the preferred free area.
-- The order is the beat's: the milestone's most telling doodle first, the supporting one second, so a reader who clicks once sees the best one.
+Doodles may touch the trace. Text is placed by the existing `misfit` score (off the trace, the printed labels and other notes), so a doodle is tried at a few small offsets and the best fit is drawn.
 
-### Ink and lifecycle (unchanged)
+## Scribbles and the aside
 
-Crimson while wet (the held beat's fresh doodles), dry to `--color-pen` when another beat or nothing is held; written stroke by stroke at the hand's pace, then whole under reduced motion; hidden from screen readers (`aria-hidden` on the SVG already covers it); stay until the tear-off, then leave with the torn sheet.
+Five scribbles, all through `draw()`: a row of cursive loops, a spiral, cross-hatching in a patch, a zigzag, and going over the wave again (the pen re-tracing the beat a fraction of a millimeter off, sampled from the drawn trace path). Each lands on free paper beside the beat chosen by `misfit`. The aside is "lupus?" in the hand with a stroke through it.
 
-### Scribbles
+## Tests
 
-- **Option A, idle pen (recommended).** Five kinds, all drawn with `draw()`: a row of cursive loops, a spiral, cross-hatching in a patch, a zigzag, and "going over the wave again" (the pen re-tracing the beat a fraction of a mm off the real trace, sampled from the drawn trace path). Each lands in free paper beside the beat, chosen by `misfit`. Retiring the clinical marks removes about 464 lines of `marks.js` (the `boxed`, `parens`, `ring`, `asterisk`, `bracket`, `ticks`, `jot`, `circled`, `named`, `measured` helpers, the `KINDS` table, `FAMILIES`, `part`, the click-position logic) and about 2.8 KB gzipped, which makes the page lighter. It also removes the numbers that clinicians could check, so `AGENTS.md` loses the "every number is measured" promise.
-- **Option B, clinical marks.** Falling back to today's annotations. Cheaper to build, keeps the clinical flavor, but keeps the 2.8 KB and the "not fun" register for every click after the doodles.
+`marks.test.ts` today checks clinical numbers against the waveform; those go. In their place, seeded as now:
 
-### Rare asides
+- every beat has 1 to 3 doodles; a beat's clicks draw each of them exactly once (in any order), then scribble
+- the order differs between seeds, and a tear-off reshuffles it
+- each doodle stays on the paper; its text stays clear of the printed labels
+- wet while held, dry after another hold, gone with the tear-off, the 40-note cap, hidden from screen readers, whole under reduced motion
+- the aside never lands on the first click of a beat and does not consume a doodle
+- decode checks: every doodle's letters are inside `a` to `y`, every character in a doodle's text has a glyph, and the Persian doodle is two parts
+- an allowlist of the words doodles may write (`bp`, `et al.`, `R2: clarify`, `Rx`, `z`, `lupus?`, `1`, `a`, `*`), so nothing private slips in
 
-Any beat can, about 1 click in 12, draw an aside instead of its next doodle, without using the doodle up: "lupus?" struck through (House MD), or "p<.05*". Not on the first click of a beat, so the first thing anyone sees is the beat's own doodle.
+## Size
 
-### Tests
+With the repo's own minifier: `marks.js` is 19.1 KB minified, 7.3 KB gzipped. Retiring the clinical marks and their glyphs saves about 2.9 KB gzipped. The doodle data is 1.5 KB gzipped, and with the runtime, scribbles, aside and glyphs the additions are about 3.2 KB gzipped. Net about +0.4 KB, taking the homepage from 21.6 KB to about 22.0 KB gzipped (the rewritten click handler and queue are inside that estimate). `marks.css` is unchanged.
 
-`marks.test.ts` today checks clinical numbers (PR .16, QRS .08, QT by beat, 76 to 107 bpm) against the waveform. Those go with option A. In their place (seeded, as now):
+## Risks
 
-- every beat has at least 1 and at most 3 doodles, in a fixed order
-- the n-th click on a beat draws doodle n; clicks after the last draw scribbles; the beat counter is per beat
-- each doodle's strokes stay on the paper and clear of the printed labels (the existing `misfit` bounds)
-- wet while held, dry after another hold, leave with the tear-off, the 40-note cap, hidden from screen readers, reduced motion draws whole
-- no doodle text contains a digit or word outside an allowlist (`bp`, `merci mersi`, `p<.05*`, `et al.`, `R2: clarify`, `Rx`, `z`, `lupus?`, `1`), so nothing private slips in
-- data decode: every doodle's letters are inside `a` to `y`, every `*` word has a glyph
-
-If option B is chosen the clinical tests stay as they are and these are added.
-
-### Size
-
-From a minified build: `marks.js` is 22.2 KB minified, 7.7 KB gzipped. Added for option A or B: doodle data about 2.2 KB (1.2 KB gzipped), the doodle runtime, scribbles, asides and glyphs about 4.5 KB; together about 6.7 KB minified, about +2.9 KB gzipped on top of the current script. Retiring the clinical marks removes 9.5 KB minified, 2.8 KB gzipped, so option A nets about +0.15 KB gzipped (plus the clinical-only glyphs, perhaps another 0.15 KB, back out). The homepage is 23.8 KB gzipped now: about 26.7 KB with option B, about 24.0 KB with option A. `marks.css` is unchanged.
-
-## Open questions (recommended defaults, for Ryan)
-
-1. **Fixed order or shuffled?** Recommend fixed: the best doodle first and a predictable second, so a reader's first click never lands on the weaker one, and tests are simple. Shuffling would add replay value for the few readers who tear off and start again; not worth the weaker first impression.
-2. **Does the click position still matter?** Recommend no for what is drawn; it only picks the side for scribbles and asides. Choosing a doodle by part of the beat would mean three doodles per wave, which most beats do not have.
-3. **Do doodles come back after a tear-off?** Recommend yes: fresh paper starts every beat at its first doodle (the counters reset with the sheet).
-4. **At the 40-mark cap?** Recommend the oldest note gives way, as today. Doodles are the larger marks, so 40 is plenty (all 28 doodles plus scribbles); a beat's counter is not decreased when its oldest doodle is removed, so it does not redraw the same one.
-5. **Scribbles: A (idle pen) or B (clinical)?** Recommend A: it matches the new direction and makes the page lighter. B is kept in the sheet for comparison.
-6. **Keyboard holds.** Recommend the same as clicks: Enter (detail 0) on a held beat draws the next doodle; it has no point on the paper so the side is random, as today.
-7. **Reduced motion.** Recommend as today: doodles appear whole, no stroke-by-stroke writing, no dry transition.
-8. **Rare asides at 1 in 12.** Recommend yes, including "lupus?"; say if the House MD joke is too much for the site.
-9. **"et al." and "Rx".** Both are mild jokes (co-author, doctor). Recommend keeping; they are the first to cut if anything reads as presumptuous.
-
-## Risks and things that may not read at real scale
-
-- Small details disappear at 3.6 px/mm (the phone): the stethoscope's ear tips, the rosette's scallops, the brain's folds, the ambulance's cross and roof light. The shapes still read as a mark, but the specifics only come out when you look closely, which is the intent ("slightly obvious").
-- Handwriting under about 2 mm cap height ("R2: clarify", "merci mersi", "et al.") is the least legible thing on the sheet; they are scaled 0.7 to 0.8 and placed over free paper.
-- Beats 7 to 15 have only 14 mm of pitch; doodles are kept to roughly 6 mm either side of the R peak. Two neighbors' doodles can meet in the 14 mm gap; `misfit` shifts the second away from the first.
-- Beat 15 sits next to the printed "25 mm/s · 10 mm/mV" label; doodles there stay under 4.5 mm from the top.
+- Small details disappear at 3.6 px/mm (phone): the stethoscope's ear tips, the helmet shield, the rat's whiskers, the snake in the Star of Life, the poster's chart lines. The shapes read as marks; the specifics come out when you look closely, which is the intent.
+- Handwriting under about 2 mm cap height ("R2: clarify", "et al.", the Persian word) is the least legible thing on the sheet.
+- Beats 7 to 15 are 14 mm apart; neighbors' doodles can meet and `misfit` moves the later one.
+- Beat 15 sits near the printed "25 mm/s · 10 mm/mV" label; its doodles stay below that.
+- Two beats carry zzz (6 and 14); see above.
