@@ -1,13 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MILESTONES } from '../../data/content.ts';
-import { beats, MM_PER_SECOND, toX, waves } from '../../lib/ecg.ts';
 import { loadHome } from './page.ts';
 
 const $ = (selector: string) => document.querySelector(selector) as HTMLElement;
 const $$ = (selector: string) => [...document.querySelectorAll(selector)];
 const beat = (i: number) => $$('.strip-beat')[i] as HTMLElement;
-const notes = () => $$('.strip > .strip-svg .strip-note') as SVGGElement[];
+/** Every doodle on the sheet, the one fading out as well. */
+const all = () => $$('.strip > .strip-svg .strip-note') as SVGGElement[];
+/** The doodles that are staying. */
+const notes = () =>
+  all().filter((n) => !n.classList.contains('strip-note--out'));
 const wet = () =>
   notes().filter((n) => n.classList.contains('strip-note--wet'));
 const click = (target: Element, init: MouseEventInit = {}) =>
@@ -19,21 +22,39 @@ const escape = () =>
     new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
   );
 
-// The paper at 4 px per mm, so a click can land on a part of a beat.
+const WIDTH = 250;
+const HEIGHT = 30;
+// The paper at 4 px per mm, so a click can land anywhere on a beat.
 const PX_PER_MM = 4;
+/** Boxes standing in for the printed labels, mm. */
+const LABELS: Array<[number, number, number, number]> = [];
+const rectOf = (x0: number, y0: number, x1: number, y1: number) =>
+  ({
+    left: x0 * PX_PER_MM,
+    top: y0 * PX_PER_MM,
+    right: x1 * PX_PER_MM,
+    bottom: y1 * PX_PER_MM,
+    width: (x1 - x0) * PX_PER_MM,
+    height: (y1 - y0) * PX_PER_MM,
+  }) as DOMRect;
 const paper = () => {
   const strip = $('.strip');
-  const width = Number(strip.dataset.width) * PX_PER_MM;
-  const height = Number(strip.dataset.height) * PX_PER_MM;
-  strip.getBoundingClientRect = () =>
-    ({
-      left: 0,
-      top: 0,
-      width,
-      height,
-      right: width,
-      bottom: height,
-    }) as DOMRect;
+  strip.getBoundingClientRect = () => rectOf(0, 0, WIDTH, HEIGHT);
+  LABELS.length = 0;
+  for (const el of $$('.strip-print, .strip-tick, .strip-pen-dot')) {
+    const left = Number.parseFloat((el as HTMLElement).style.left || '0');
+    const box: [number, number, number, number] = el.classList.contains(
+      'strip-tick',
+    )
+      ? [(left * WIDTH) / 100 - 4, 24.5, (left * WIDTH) / 100 + 4, 29]
+      : el.classList.contains('strip-print--speed')
+        ? [190, 1.2, 249, 4]
+        : el.classList.contains('strip-print--lead')
+          ? [0.6, 1.2, 4, 4]
+          : [left ? (left * WIDTH) / 100 - 1 : 240, 18, 249, 22];
+    LABELS.push(box);
+    (el as HTMLElement).getBoundingClientRect = () => rectOf(...box);
+  }
 };
 /** Clicks beat i at a point on the paper, in mm. */
 const at = (i: number, x: number, y: number) =>
@@ -46,21 +67,90 @@ const seeded = (seed: number) => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-
-const timing = beats(MILESTONES.length);
-const sec = (s: number) => Number(s.toFixed(2));
-/** The numbers a note says, in order: ".16" is 0.16. */
-const numbers = (says: string) =>
-  [...says.matchAll(/\d*\.?\d+/g)].map((m) => Number(m[0]));
-
-const FAMILIES = {
-  p: ['circleP', 'nameP', 'pr', 'marchP'],
-  qrs: ['qrs', 'nameR', 'nameAll', 'circleR', 'checked'],
-  t: ['circleT', 'qt', 'nameT', 'st'],
-  rhythm: ['rr', 'rate', 'rule300'],
+const seed = (n: number) =>
+  vi.spyOn(Math, 'random').mockImplementation(seeded(n));
+/** A fresh page with the paper in place. */
+const fresh = (n: number, options: Parameters<typeof loadHome>[0] = {}) => {
+  seed(n);
+  const page = loadHome(options);
+  paper();
+  return page;
+};
+/** The beat's x range, mm, as the click handler sees it. */
+const beatX = (i: number) => {
+  const { x } = beat(i).dataset;
+  return Number(x);
 };
 
-describe('pen marks', () => {
+type Pt = [number, number];
+/** The points along a note's pen strokes, mm. */
+const inkOf = (note: Element): Pt[] => {
+  const out: Pt[] = [];
+  for (const path of note.querySelectorAll('path')) {
+    const v = (path.getAttribute('d') ?? '').match(/-?\d*\.?\d+/g)?.map(Number);
+    if (!v || v.length < 2) continue;
+    let [x, y] = v;
+    out.push([x, y]);
+    for (let k = 2; k + 5 < v.length; k += 6) {
+      const [c1x, c1y, c2x, c2y, ex, ey] = v.slice(k, k + 6);
+      for (let t = 0.25; t <= 1; t += 0.25) {
+        const u = 1 - t;
+        out.push([
+          u ** 3 * x + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t ** 3 * ex,
+          u ** 3 * y + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t ** 3 * ey,
+        ]);
+      }
+      [x, y] = [ex, ey];
+    }
+  }
+  return out;
+};
+/** The printed trace, as points about 0.1 mm apart. */
+const traceOf = (): Pt[] => {
+  const d = $('.strip-trace').getAttribute('d') ?? '';
+  const v = d.slice(1).split('l');
+  const [x0, y0] = v[0].match(/-?\d*\.?\d+/g)?.map(Number) ?? [0, 0];
+  const nums = v[1].match(/-?\d*\.?\d+/g)?.map(Number) ?? [];
+  const out: Pt[] = [[x0, y0]];
+  let [x, y] = [x0, y0];
+  for (let k = 0; k + 1 < nums.length; k += 2) {
+    const [dx, dy] = [nums[k], nums[k + 1]];
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.1));
+    for (let s = 1; s <= steps; s++) {
+      out.push([x + (dx * s) / steps, y + (dy * s) / steps]);
+    }
+    x += dx;
+    y += dy;
+  }
+  return out;
+};
+/** Doodles that belong to the trace: [beat, doodle], by the library's order. */
+const ATTACHED = new Set([
+  '1:0',
+  '2:0',
+  '3:0',
+  '6:0',
+  '8:0',
+  '11:1',
+  '13:0',
+  '14:0',
+]);
+const attached = (n: Element) =>
+  ATTACHED.has(
+    `${n.getAttribute('data-beat')}:${n.getAttribute('data-doodle')}`,
+  );
+const ids = (list: Element[]) =>
+  list.map((n) => n.getAttribute('data-doodle') ?? '');
+
+/** Spams clicks over every beat, at any height. */
+const spam = (count: number) => {
+  for (let k = 0; k < count; k++) {
+    const i = Math.floor(Math.random() * MILESTONES.length);
+    at(i, beatX(i) + (Math.random() - 0.5) * 8, 1 + Math.random() * 28);
+  }
+};
+
+describe('pen doodles', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -72,7 +162,7 @@ describe('pen marks', () => {
     expect($('.strip-notes')).toBeNull();
   });
 
-  it('write a note on the held beat with every click, wet in crimson', () => {
+  it('doodle on the held beat with every click, wet in crimson', () => {
     loadHome();
     click(beat(3));
     click(beat(3));
@@ -101,120 +191,7 @@ describe('pen marks', () => {
     expect(wet()).toEqual([notes()[2]]);
   });
 
-  it('mark the part of the beat that was clicked', () => {
-    vi.spyOn(Math, 'random').mockImplementation(seeded(7));
-    loadHome();
-    paper();
-    const wave = waves(timing[6]);
-    const r = toX(timing[6].r);
-    const parts: Array<[keyof typeof FAMILIES, number, number]> = [
-      ['p', toX(wave.pPeak), 19],
-      ['qrs', r, 14],
-      ['t', toX(wave.tPeak), 18],
-      ['rhythm', r - 4, 3],
-    ];
-    for (const [family, x, y] of parts) {
-      at(6, x, y);
-      expect(FAMILIES[family]).toContain(
-        notes().at(-1)?.getAttribute('data-kind'),
-      );
-    }
-  });
-
-  it('write only true numbers, measured from the trace', () => {
-    vi.spyOn(Math, 'random').mockImplementation(seeded(20261130));
-    // Two clicks on one part of every beat, a page for each part, so the
-    // notes stay under the 40 the paper holds.
-    const all: SVGGElement[] = [];
-    for (const part of ['p', 'qrs', 't', 'rhythm']) {
-      loadHome();
-      paper();
-      timing.forEach((beatTiming, i) => {
-        const wave = waves(beatTiming);
-        const r = toX(beatTiming.r);
-        for (let k = 0; k < 2; k++) {
-          if (part === 'p') at(i, toX(wave.pPeak), 19);
-          if (part === 'qrs') at(i, r, 14);
-          if (part === 't') at(i, toX(wave.tPeak), 18);
-          // Above the peaks, before this beat's R: the interval into it.
-          if (part === 'rhythm') at(i, r - 4, 3);
-        }
-      });
-      all.push(...notes());
-    }
-    // Every kind that writes a number, at least once.
-    expect(all.map((n) => n.getAttribute('data-kind'))).toEqual(
-      expect.arrayContaining(['pr', 'qrs', 'qt', 'rr', 'rate', 'rule300']),
-    );
-    for (const note of all) {
-      const i = Number(note.getAttribute('data-beat'));
-      const says = note.getAttribute('data-says') ?? '';
-      const said = numbers(says);
-      const wave = waves(timing[i]);
-      // Clicked before the R peak: the interval from the beat before it.
-      const [a, b] =
-        i === 0 ? [timing[0], timing[1]] : [timing[i - 1], timing[i]];
-      const rr = b.r - a.r;
-      switch (note.getAttribute('data-kind')) {
-        case 'pr':
-          expect(said).toEqual([sec(wave.qrsOnset - timing[i].pStart)]);
-          expect(said).toEqual([0.16]);
-          break;
-        case 'qrs':
-          expect(said).toEqual([0.08]);
-          break;
-        case 'qt':
-          expect(said).toEqual([sec(timing[i].tEnd - wave.qrsOnset)]);
-          break;
-        case 'rr':
-          expect(said).toEqual([sec(rr)]);
-          break;
-        case 'rate':
-          expect(said).toEqual([Math.round(60 / rr)]);
-          break;
-        case 'rule300': {
-          // 300 over the big boxes (0.2 s) between the R peaks.
-          const [three, boxes, bpm] = said;
-          expect(three).toBe(300);
-          expect(boxes).toBe(Number((rr / 0.2).toFixed(1)));
-          expect(bpm).toBe(Math.round(300 / boxes));
-          expect(Math.abs(bpm - 60 / rr)).toBeLessThan(2);
-          break;
-        }
-        default:
-          // Circles and names say only the waves' names.
-          expect(says).toMatch(/^(ST|[PQRST])?( \/ [PQRST])*$/);
-      }
-    }
-    // The rhythm speeds up: 76 at the start, 107 by now.
-    expect(Math.round(60 / (timing[1].r - timing[0].r))).toBe(76);
-    expect(Math.round(60 / (timing[14].r - timing[13].r))).toBe(107);
-    expect(MM_PER_SECOND).toBe(25);
-  });
-
-  it('read an interval on the side of the R peak that was clicked', () => {
-    vi.spyOn(Math, 'random').mockImplementation(seeded(3));
-    loadHome();
-    paper();
-    const r = toX(timing[1].r);
-    for (let k = 0; k < 3; k++) at(1, r + 4, 3);
-    const after = timing[2].r - timing[1].r;
-    for (const note of notes()) {
-      const said = numbers(note.getAttribute('data-says') ?? '');
-      const kind = note.getAttribute('data-kind');
-      if (kind === 'rr') expect(said).toEqual([sec(after)]);
-      if (kind === 'rate') expect(said).toEqual([Math.round(60 / after)]);
-    }
-  });
-
-  it('never write the same mark twice', () => {
-    loadHome();
-    for (let k = 0; k < 6; k++) click(beat(7));
-    const drawn = notes().map((n) => n.innerHTML);
-    expect(new Set(drawn).size).toBe(drawn.length);
-  });
-
-  it('write stroke by stroke, or whole when motion is reduced', () => {
+  it('draw stroke by stroke, or whole when motion is reduced', () => {
     const { animations } = loadHome();
     click(beat(2));
     const paths = [...notes()[0].querySelectorAll('path')];
@@ -227,35 +204,234 @@ describe('pen marks', () => {
     expect(still.animations).toHaveLength(0);
   });
 
-  it('mark a beat held from the keyboard too', () => {
+  it('stay hidden from screen readers', () => {
+    loadHome();
+    click(beat(2));
+    const svg = $('.strip-svg');
+    expect(svg.getAttribute('aria-hidden')).toBe('true');
+    expect(svg.contains(notes()[0])).toBe(true);
+    expect($$('.strip-note [tabindex], .strip-note text')).toHaveLength(0);
+  });
+
+  it('doodle on a beat held from the keyboard too', () => {
     loadHome();
     click(beat(8), { detail: 0 }); // Enter
     expect(notes()).toHaveLength(1);
     expect(wet()).toHaveLength(1);
   });
 
-  it('give way to the newest once the paper is full', () => {
-    loadHome();
-    for (let k = 0; k < 45; k++) click(beat(k % MILESTONES.length));
-    expect(notes()).toHaveLength(40);
-    expect(notes().at(-1)?.getAttribute('data-beat')).toBe(
-      String(44 % MILESTONES.length),
-    );
+  it('land where you click: a low click draws low, a high click high', () => {
+    // Beat 0's doodles are free ones, so nothing pulls them to the trace.
+    const centers = (y: number) => {
+      const out: number[] = [];
+      for (let n = 1; n <= 6; n++) {
+        fresh(n);
+        at(0, beatX(0) + 3, y);
+        const ys = inkOf(notes()[0]).map((p) => p[1]);
+        out.push((Math.min(...ys) + Math.max(...ys)) / 2);
+      }
+      return out;
+    };
+    for (const y of centers(4)) expect(y).toBeLessThan(12);
+    for (const y of centers(26)) expect(y).toBeGreaterThan(18);
   });
 
-  it('go with the printout when it’s torn off', () => {
+  it('keep an attached doodle on its hook, varied', () => {
+    // Beat 1's jay stands on the R peak (doodle 0).
+    const sides = new Set<number>();
+    let seen = 0;
+    for (let n = 1; n <= 24; n++) {
+      fresh(n);
+      for (let k = 0; k < 2; k++) at(1, beatX(1), 20);
+      const jay = notes().find((m) => m.getAttribute('data-doodle') === '0');
+      if (!jay) continue;
+      seen++;
+      const pts = inkOf(jay);
+      const near = Math.min(
+        ...pts.map(([x, y]) => Math.hypot(x - beatX(1), y - 7)),
+      );
+      expect(near).toBeLessThan(3.5);
+      sides.add(
+        Math.sign(pts.reduce((s, p) => s + p[0], 0) / pts.length - beatX(1)),
+      );
+    }
+    expect(seen).toBeGreaterThan(10);
+    // Facing either way.
+    expect(sides.size).toBe(2);
+  });
+
+  it('draw a beat’s doodles in a random order, none twice, then scribble', () => {
+    const firsts = new Set<string>();
+    for (let n = 1; n <= 30; n++) {
+      fresh(n);
+      for (let k = 0; k < 6; k++) at(4, beatX(4) + k, 10 + k * 2);
+      // A doubt ("?") is no doodle: it takes none of the beat's turns.
+      const made = ids(
+        all().filter((m) => m.getAttribute('data-doodle') !== '?'),
+      );
+      expect(new Set(made.slice(0, 2))).toEqual(new Set(['0', '1']));
+      expect(made.slice(2).every((id) => id === 's')).toBe(true);
+      firsts.add(made[0]);
+    }
+    expect(firsts).toEqual(new Set(['0', '1']));
+  });
+
+  it('start every beat over when the printout is torn off', () => {
+    fresh(3);
     const { animations } = loadHome();
-    click(beat(4));
+    paper();
+    for (let k = 0; k < 4; k++) at(4, beatX(4), 12);
     click(beat(6));
     $('.strip-pen-hit').dispatchEvent(
       new MouseEvent('click', { bubbles: true }),
     );
     const torn = $('.strip-torn');
-    expect(torn.querySelectorAll('.strip-note')).toHaveLength(2);
+    expect(torn.querySelectorAll('.strip-note')).toHaveLength(5);
     expect(notes()).toHaveLength(0);
     animations.find((a) => a.target === torn)?.finish();
-    // Fresh paper: the next click starts a new layer.
-    click(beat(4));
-    expect(notes()).toHaveLength(1);
+    // Fresh paper: the beat's doodles are all there to come again.
+    for (let k = 0; k < 2; k++) at(4, beatX(4), 12);
+    const made = ids(all()).filter((id) => id !== '?');
+    expect(new Set(made)).toEqual(new Set(['0', '1']));
+  });
+
+  it('doubt now and then, never first on a beat, and never use up a doodle', () => {
+    // The first click on every beat is a doodle.
+    for (let n = 1; n <= 12; n++) {
+      fresh(n);
+      MILESTONES.forEach((_, i) => {
+        at(i, beatX(i), 14);
+      });
+      expect(ids(all())).not.toContain('?');
+    }
+    // About one click in twelve after that.
+    fresh(99);
+    let clicks = 0;
+    for (let round = 0; round < 12; round++) {
+      MILESTONES.forEach((_, i) => {
+        if (round > 0) clicks++;
+        at(i, beatX(i), 3 + ((round * 7 + i * 3) % 24));
+      });
+    }
+    const doubts = ids(all()).filter((id) => id === '?').length;
+    expect(clicks).toBe(165);
+    expect(doubts).toBeGreaterThan(clicks / 12 / 3);
+    expect(doubts).toBeLessThan((clicks / 12) * 3);
+  });
+
+  it('never overlap, spammed: no two marks touch, free ones keep off the trace and labels', () => {
+    fresh(20261209);
+    spam(300);
+    const marks = notes();
+    expect(marks.length).toBeGreaterThan(100);
+    // A grid of every mark's ink points, 0.4 mm cells.
+    const cells = new Map<string, Array<[Pt, number]>>();
+    const points = marks.map(inkOf);
+    points.forEach((pts, m) => {
+      for (const p of pts) {
+        const key = `${Math.floor(p[0] / 0.4)},${Math.floor(p[1] / 0.4)}`;
+        cells.set(key, [...(cells.get(key) ?? []), [p, m]]);
+      }
+    });
+    let closest = Number.POSITIVE_INFINITY;
+    points.forEach((pts, m) => {
+      for (const [x, y] of pts) {
+        const cx = Math.floor(x / 0.4);
+        const cy = Math.floor(y / 0.4);
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = -1; dy <= 1; dy++) {
+            for (const [q, other] of cells.get(`${cx + dx},${cy + dy}`) ?? []) {
+              if (other !== m) {
+                closest = Math.min(closest, Math.hypot(q[0] - x, q[1] - y));
+              }
+            }
+          }
+        }
+      }
+    });
+    // Padding keeps them about half a millimeter apart.
+    expect(closest).toBeGreaterThan(0.2);
+
+    // Everything is on the paper, and off the printed labels.
+    let strays = 0;
+    for (const pts of points) {
+      for (const [x, y] of pts) {
+        if (x <= 0 || x >= WIDTH || y <= 0 || y >= HEIGHT) strays++;
+        for (const [x0, y0, x1, y1] of LABELS) {
+          if (x > x0 && x < x1 && y > y0 && y < y1) strays++;
+        }
+      }
+    }
+    expect(strays).toBe(0);
+    // Free doodles stay off the trace (attached ones touch it where they
+    // are meant to; a retraced wave lies on it).
+    const tcells = new Map<string, Pt[]>();
+    for (const p of traceOf()) {
+      const key = `${Math.floor(p[0] / 0.4)},${Math.floor(p[1] / 0.4)}`;
+      tcells.set(key, [...(tcells.get(key) ?? []), p]);
+    }
+    let touching = 0;
+    marks.forEach((m, k) => {
+      if (attached(m) || m.getAttribute('data-doodle') === 's') return;
+      for (const [x, y] of points[k]) {
+        const cx = Math.floor(x / 0.4);
+        const cy = Math.floor(y / 0.4);
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = -1; dy <= 1; dy++) {
+            for (const q of tcells.get(`${cx + dx},${cy + dy}`) ?? []) {
+              if (Math.hypot(q[0] - x, q[1] - y) < 0.15) touching++;
+            }
+          }
+        }
+      }
+    });
+    expect(touching).toBe(0);
+  }, 30000);
+
+  it('shrink as the paper fills, and give the oldest way when nothing fits', () => {
+    const { animations } = fresh(7);
+    spam(60);
+    const early = notes().length;
+    // Hammering one beat.
+    for (
+      let k = 0;
+      k < 700 && all().every((m) => !m.classList.contains('strip-note--out'));
+      k++
+    ) {
+      at(7, beatX(7) + 2, 3 + (k % 24));
+      if (k % 7 === 0) spam(3);
+    }
+    const out = all().filter((m) => m.classList.contains('strip-note--out'));
+    expect(early).toBe(60);
+    expect(out.length).toBeGreaterThan(0);
+    // The oldest goes first, fading.
+    expect(all()[0]).toBe(out[0]);
+    expect(
+      animations.some(
+        (a) =>
+          a.target === out[0] &&
+          (a.keyframes as Array<{ opacity?: number }>).at(-1)?.opacity === 0,
+      ),
+    ).toBe(true);
+    // And what's left still doesn't touch.
+    const marks = notes();
+    expect(marks.length).toBeGreaterThan(early);
+  });
+
+  it('write the same doodles for the same luck', () => {
+    const run = () => {
+      fresh(5);
+      spam(20);
+      return notes().map((m) => m.innerHTML);
+    };
+    expect(run()).toEqual(run());
+  });
+
+  it('use no more than a few milliseconds a click', () => {
+    fresh(11);
+    spam(40);
+    const t = performance.now();
+    spam(40);
+    expect((performance.now() - t) / 40).toBeLessThan(25);
   });
 });

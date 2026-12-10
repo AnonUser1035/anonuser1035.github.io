@@ -1,12 +1,19 @@
 // @ts-check
 /*
- * Pen marks. Every click on the strip marks up the beat it holds, the way a
- * reader marks up a printout: a wave circled or named, an interval
- * bracketed and measured, the rate worked out. Where the click lands picks
- * what gets marked (the P wave, the QRS, the T wave, or above the peaks for
- * the rhythm); which mark, where it fits, and the hand that writes it
- * change every time. Every number is measured from the trace (the build's
- * landmarks on each beat, data-waves), so the notes are true.
+ * Pen doodles. Every click on the strip doodles on the beat it holds, the
+ * way a reader scribbles on a printout: something from Ryan's life for that
+ * beat (each beat has two or so, in a random order, none twice until they
+ * run out; then idle scribbles). It lands where you click: a low click draws
+ * low, a high click high. Some doodles belong to the trace (a jay on the R
+ * peak, a ball kicked to the next beat's); the rest go wherever there's
+ * room near the click, a little different each time (size, tilt, mirrored
+ * where that doesn't matter, loops left open, a line gone over twice).
+ *
+ * Nothing overlaps: an occupancy map of the actual ink (0.5 mm cells, with
+ * a little padding) is checked before a doodle is drawn and filled the
+ * moment it is, so rapid clicks can't collide. As the paper fills, doodles
+ * shrink to fit, then land further out with an arrow back to their beat;
+ * only when nothing fits anywhere does the oldest give way.
  *
  * The held beat's fresh marks are in the pen's crimson; once another beat
  * is held, or none, they dry to the reader's navy. They stay until the
@@ -27,9 +34,6 @@ function startMarks() {
   }
   const NS = 'http://www.w3.org/2000/svg';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const MM_PER_SECOND = 25;
-  /** Notes the paper holds before the oldest gives way. */
-  const MOST = 40;
   const { dataset } = strip;
   // The paper in mm: its size, the baseline, how high the R peaks reach,
   // and how high the P and T waves peak and how low Q and S dip.
@@ -69,14 +73,21 @@ function startMarks() {
   const rnd = (a, b) => a + Math.random() * (b - a);
   /** @param {number} p */
   const chance = (p) => Math.random() < p;
-  /** @template T @param {T[]} list @returns {T} */
-  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  /** @template T @param {T[]} list @returns {T[]} */
+  const shuffled = (list) => {
+    const out = [...list];
+    for (let j = out.length - 1; j > 0; j--) {
+      const r = Math.floor(Math.random() * (j + 1));
+      [out[j], out[r]] = [out[r], out[j]];
+    }
+    return out;
+  };
 
   /**
    * @typedef {[number, number]} Pt
    * @typedef {{ x0: number, y0: number, x1: number, y1: number }} Box
-   * @typedef {{ d: string, length: number, text: boolean }} Stroke
-   * @typedef {{ strokes: Stroke[], text: Box[], figure: Box[], says: string[] }} Note
+   * @typedef {{ d: string, length: number, text: boolean, runs: Pt[][] }} Stroke
+   * @typedef {{ strokes: Stroke[], text: Box[] }} Note
    * @typedef {{ h: number, slant: number, tilt: number, shake: number, speed: number, width: number }} Hand
    */
   /** @returns {Hand} */
@@ -97,29 +108,28 @@ function startMarks() {
    */
   const GLYPHS = Object.fromEntries(
     Object.entries({
-      0: 'kdgacdakcrgukrmkleibfb',
       1: 'cegagagu',
       2: 'bfebialdkibubumt',
-      3: 'bcgakckgfjfjkllpiteuas',
-      4: 'iaananmn jgiu',
-      5: 'cabjbjgikklpiteuas cala',
-      6: 'kbfdbkbqfuksloikekbo',
-      7: 'abmamahjeu',
-      8: 'kdgacccggjkmlqhuctbpfkjhkdha',
-      9: 'kggjcibefajblfkmiu',
       '.': 'btcu',
-      '/': 'iabu',
-      '≈': 'ajchfiikli aocmfnipln',
-      H: 'babu lalu bklk',
-      P: 'babu bbhaldkifkbk',
-      Q: 'hacdakcrhumrokmdhafb jopv',
       R: 'babu bbhaldkifkbkbkflmu',
-      S: 'kdgacbbffjkmlqhubs',
-      T: 'abna hagu',
+      a: 'ilfjclbpctfuis ijiu',
       b: 'cabubucogjjlkqgubt',
-      m: 'bibubucleigjhuhuilkimjnu',
+      c: 'ilfjclbpctfuis',
+      e: 'bpioilfjclbpctfuit',
+      f: 'icfadcdu ajhj',
+      i: 'cjcu cfcg',
+      l: 'cacthu',
       p: 'cibz ckgijkjpfscr',
+      r: 'bjbu bmdjgijj',
       s: 'ikeibkcngpiseuat',
+      t: 'dcdretgu aihi',
+      u: 'bjbqdtguiq ijju',
+      x: 'bjiu ijbu',
+      y: 'bjer jjgsdwby',
+      z: 'bjijijbubuiu',
+      ':': 'cjck ctcu',
+      '*': 'fffp bijm bmji',
+      '?': 'cfdbhajefkfo ftfu',
     }).map(([ch, strokes]) => [
       ch,
       strokes
@@ -148,8 +158,6 @@ function startMarks() {
     x1: Math.max(...pts.map((p) => p[0])) + pad,
     y1: Math.max(...pts.map((p) => p[1])) + pad,
   });
-  /** @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 */
-  const box = (x0, y0, x1, y1) => ({ x0, y0, x1, y1 });
   /** @param {number} n */
   const f = (n) => String(Math.round(n * 100) / 100);
 
@@ -172,7 +180,7 @@ function startMarks() {
         length += Math.hypot(c[0] - b[0], c[1] - b[1]);
       }
     }
-    return { d, length, text };
+    return { d, length, text, runs };
   };
   /**
    * Runs of points, split at the corners (a repeated point).
@@ -213,7 +221,7 @@ function startMarks() {
   };
 
   /** @returns {Note} */
-  const note = () => ({ strokes: [], text: [], figure: [], says: [] });
+  const note = () => ({ strokes: [], text: [] });
   /**
    * A figure (mm), drawn with a slightly unsteady hand.
    * @param {Note} n @param {Pt[][]} runs @param {number} [unsteady] mm
@@ -238,7 +246,6 @@ function startMarks() {
       y + rnd(-unsteady, unsteady),
     ]);
     n.strokes.push(stroke(drawn, false));
-    n.figure.push(boxOf(drawn.flat()));
   };
   /**
    * Writes `str` in the hand, its baseline at y, starting, centered on or
@@ -311,154 +318,8 @@ function startMarks() {
         0.45,
       ),
     );
-    n.says.push(str);
   };
 
-  /**
-   * A loop around a wave: once round or not quite (loop), twice (double),
-   * with a tail flicked off the end (lasso), or bumpy like a cloud
-   * (scallop). Where it starts, its tilt and its wobble change every time.
-   * @param {Note} n @param {number} cx @param {number} cy @param {number} rx @param {number} ry
-   * @param {string} style
-   */
-  const loop = (n, cx, cy, rx, ry, style) => {
-    let turns = chance(0.25) ? rnd(0.84, 0.95) : rnd(1.05, 1.3);
-    if (style === 'double') turns = rnd(1.75, 2.25);
-    if (style === 'lasso' || style === 'scallop') turns = rnd(1, 1.12);
-    const way = chance(0.8) ? -1 : 1; // mostly anticlockwise
-    const start = rnd(0, 2 * Math.PI);
-    const tilt = rnd(-0.35, 0.35);
-    const drift =
-      style === 'double'
-        ? rnd(0.18, 0.32) * (chance(0.5) ? -1 : 1)
-        : rnd(-0.18, 0.18);
-    const wobble = [rnd(0, 6.3), rnd(0, 6.3)];
-    const bumps = style === 'scallop' ? Math.round(rnd(6, 9)) : 0;
-    const steps = Math.ceil(turns * (bumps ? 72 : 32));
-    /** @type {Pt[]} */
-    const points = [];
-    for (let k = 0; k <= steps; k++) {
-      const u = k / steps;
-      const a = start + way * u * turns * 2 * Math.PI;
-      const r =
-        1 +
-        drift * u +
-        0.06 * Math.sin(2 * a + wobble[0]) +
-        0.045 * Math.sin(3 * a + wobble[1]) +
-        (bumps ? 0.13 * Math.abs(Math.sin((bumps * a) / 2)) : 0);
-      const ex = rx * r * Math.cos(a);
-      const ey = ry * r * Math.sin(a);
-      points.push([
-        cx + ex * Math.cos(tilt) - ey * Math.sin(tilt),
-        cy + ex * Math.sin(tilt) + ey * Math.cos(tilt),
-      ]);
-    }
-    if (style === 'lasso') {
-      const [ex, ey] = points[points.length - 1];
-      const d = Math.hypot(ex - cx, ey - cy) || 1;
-      const [ux, uy] = [(ex - cx) / d, (ey - cy) / d];
-      const long = rnd(0.9, 1.7);
-      const curl = rnd(-0.3, 0.3);
-      points.push(
-        [ex + ux * long * 0.5 - uy * curl, ey + uy * long * 0.5 + ux * curl],
-        [ex + ux * long, ey + uy * long],
-      );
-    }
-    draw(n, [points], 0.03);
-  };
-  /**
-   * A rough box: soft corners, a little crooked, closing past its start.
-   * @param {Note} n @param {number} cx @param {number} cy @param {number} rx @param {number} ry
-   */
-  const boxed = (n, cx, cy, rx, ry) => {
-    const w = rx * rnd(0.95, 1.1);
-    const h = ry * rnd(0.85, 1);
-    /** @type {Pt[]} */
-    const corners = [
-      [-w, -h],
-      [w, -h],
-      [w, h],
-      [-w, h],
-    ];
-    if (chance(0.5)) corners.reverse();
-    const first = Math.floor(Math.random() * 4);
-    const tilt = rnd(-0.12, 0.12);
-    const off = () => rnd(-0.18, 0.18);
-    /** @type {Pt[]} */
-    const points = [];
-    for (let j = 0; j < 5; j++) {
-      const [ax, ay] = corners[(first + j) % 4];
-      const [bx, by] = corners[(first + j + 1) % 4];
-      points.push([
-        ax + (bx - ax) * 0.14 + off(),
-        ay + (by - ay) * 0.14 + off(),
-      ]);
-      // The last edge only part way: past where it started.
-      const far = j < 4 ? 0.86 : rnd(0.3, 0.5);
-      points.push([ax + (bx - ax) * far + off(), ay + (by - ay) * far + off()]);
-    }
-    draw(n, [
-      points.map(([x, y]) => [
-        cx + x * Math.cos(tilt) - y * Math.sin(tilt),
-        cy + x * Math.sin(tilt) + y * Math.cos(tilt),
-      ]),
-    ]);
-  };
-  /**
-   * A wave set off between parentheses.
-   * @param {Note} n @param {number} cx @param {number} cy @param {number} rx @param {number} ry
-   */
-  const parens = (n, cx, cy, rx, ry) => {
-    for (const side of [-1, 1]) {
-      const x = cx + side * rx * rnd(0.8, 1);
-      draw(n, [
-        [
-          [x, cy - ry * rnd(0.85, 1)],
-          [x + side * rnd(0.35, 0.6) * rx, cy + rnd(-0.2, 0.2)],
-          [x, cy + ry * rnd(0.85, 1)],
-        ],
-      ]);
-    }
-  };
-  /**
-   * Something drawn around a wave, a different way each time.
-   * @param {Note} n @param {number} cx @param {number} cy @param {number} rx @param {number} ry
-   */
-  const ring = (n, cx, cy, rx, ry) => {
-    const style = pick([
-      'loop',
-      'loop',
-      'double',
-      'lasso',
-      'scallop',
-      'box',
-      'parens',
-    ]);
-    if (style === 'box') boxed(n, cx, cy, rx, ry);
-    else if (style === 'parens') parens(n, cx, cy, rx, ry);
-    else loop(n, cx, cy, rx, ry, style);
-  };
-  /**
-   * A small asterisk, as a reader marks out each P wave.
-   * @param {Note} n @param {number} x @param {number} y @param {number} size
-   */
-  const asterisk = (n, x, y, size) => {
-    const spin = rnd(0, Math.PI);
-    for (let k = 0; k < 3; k++) {
-      const a = spin + (k * Math.PI) / 3 + rnd(-0.15, 0.15);
-      const [dx, dy] = [Math.cos(a) * size, Math.sin(a) * size];
-      draw(
-        n,
-        [
-          [
-            [x - dx, y - dy],
-            [x + dx, y + dy],
-          ],
-        ],
-        0.05,
-      );
-    }
-  };
   /**
    * An arrow from one point to another, slightly bowed.
    * @param {Note} n @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1
@@ -490,437 +351,638 @@ function startMarks() {
       0.05,
     );
   };
-  /**
-   * An interval bracketed on the line y, its ends turned toward the wave
-   * (toward -1 up, 1 down): a cup, two measuring lines, or arrows.
-   * @param {Note} n @param {number} x0 @param {number} x1 @param {number} y @param {number} toward
-   * @returns {number} how far it reaches away from the wave
+
+  /* ===== the doodles =====
+   * One list a beat. A doodle is [flags, anchor, ...parts], a part
+   * [x, y, u, strokes, ...words]: strokes are letter pairs on a 25 x 25
+   * grid of u mm, centered on (x, y) from the anchor (the R tip or the T
+   * peak for doodles that belong to the trace, the doodle's own center
+   * for the rest, "F"), like GLYPHS; a "." leads a dotted stroke and a ":"
+   * a dashed one; words are [text, x, y, scale, align]. Flag m: may be
+   * mirrored. "kick" and "sig" are drawn by code.
    */
-  const bracket = (n, x0, x1, y, toward) => {
-    const end = rnd(0.7, 1.2);
-    const rise = rnd(-0.2, 0.2);
-    /** @type {Pt} */
-    const a = [x0, y];
-    /** @type {Pt} */
-    const b = [x1, y + rise];
-    // Measuring lines only from below, where they reach up to the trace.
-    const styles = ['cup'];
-    if (toward < 0) styles.push('lines');
-    if (x1 - x0 >= 3) styles.push('arrows');
-    const style = pick(styles);
-    if (style === 'cup') {
-      draw(n, [
-        [[x0 + rnd(-0.15, 0.15), y + toward * end], a],
-        [a, b],
-        [b, [x1 + rnd(-0.15, 0.15), y + rise + toward * end]],
-      ]);
-      return 0.2;
-    }
-    if (style === 'lines') {
-      for (const [x, at] of [
-        [x0, y],
-        [x1, y + rise],
-      ]) {
-        draw(n, [
-          [
-            [x + rnd(-0.15, 0.15), BASE + rnd(0.5, 0.9)],
-            [x, at + 0.5],
-          ],
-        ]);
+  const DOODLES = JSON.parse(
+    '[[["","F",[0,0,0.25,"cflftfvfwgwiwrwsvtttgtfsereqenemflhlmlsl"]],["","F",[0,0,0.35,"fcmcmcmcmcududududununununmnmnmnmnfnfnfnfnfc lcln liui igjkjkghghkhkhgkgkig dady"]]],[["m","R",[-0.7,-2.6,0.35,"xlvltjtgrephnjlljnfpbsbtcugsjrmrprrptnulxl nmkohp prot sjsk"]],["","F",[0,0,0.3,"bncifekdqdufwkwotqqpnqksgsdqbn ejhgjjmgojqgti dnglinllnnqltn grjpno rqstvuxswq stvs msnvpwps"]]],[["","R",[0,-2.8,0.35,"hqipjolomonopoqprq eogmhlkkmkokrlsmuo bmdjfhjgmgpgthvjxm nsmslsmrns"]],["","F",[1.9,0,0.2,"mamw hqmymymymyrq",["bp",-1.7,0.7,0.95,0.5]]]],["kick",["","F",[0,0,0.3,"odnflfkdlbnbod lgmlop mipkrj oprtsx opktgu cghg blgl dqhq xhwjvkskrjsithwhxh"]]],[["","F",[0,0,0.3,"jiicickfkfmbmbnfnfqcqcpi hjmhriumusrwmyhwesenhj jimjpi mjlpnx hmgqhu qnrqqt"]],["","F",[3.3,0,0.2,"rjshugvhwjwlulrlnlmllnkqisgsdscq"],[-1.6,-0.1,0.35,"wmvjvjululumumtmtmtjtjskskrmrmpmpmojojnknknmnmmmmmkmjlikhkglgmhniniohpfqdpcocncldk"]]],[["m","F",[0,0,0.35,"bqbfbfbfbfofofofofoqoqoqoqbq oqojojojojtjtjtjtjwnwnwnwnxnxnxnxnxqxqxqxqoq pkskskskskununununpnpnpnpnpk hrgtetdrepgphr vrutstrrspupvr cjlj"]],["","F",[-1.7,2.5,0.2,"siqnmqhpdldghcmbqesi jhiihjgifh rhqipjnimh kkkm bsbxbxbxbxxxxxxxxxxs bsgrpsxs",["z",0.7,0.5,0.55,0.5],["z",1.9,-0.9,0.75,0.5],["z",3.4,-2.4,0.95,0.5]]]],[["m","R",[-0.8,-0.1,0.7,":btdsfshqipjolnmlnjoi xfqgqgsisiskskxf xfsi"]],["","F",[0,0,0.35,"fbtbtbtntnfnfnfb here hhmh nlninininipipipl ingx qnsx"]]],[["m","F",[0,0,0.25,"btbibioioisnsnwowowtwtbt hlhq fnkn njononononsn juiwgweugrirju uutwqwpuqrtruu gfjf edec ldmc"]],["","F",[0,0,0.3,"jhjbjbpbpbphphueuexjxjrmrmxpxpuuuuprprpxpxjxjxjrjreueubpbphmhmbjbjeeeejh mcofkjomkpotmw"]],["","F",[0.1,0,0.5,"jmjjlgneretfviwm mfmcobqbre oeob rgvgvgvlvltntnrlrlrg wmxmwnsnmoiqetbwcxgujqjm"]]],["sig",["","F",[-9,-4.2,0.4,"",["et al.",0,1,0.8,0.5]]]],[["","F",[0,0,0.35,"tfsdrcqboanblbkcjejgjhkjmkokpkpppvqxrysxtvtptf kdhbfcgfih sprprosp"]],["","F",[0,0,0.35,"hfjcncresiropsnvkwju hfgjhoju jtmppmoilhjjjmlnml"]]],[["","F",[0,0,0.4,"kmhwjvlxmn omrwpvnxmn shsisjskrlqlqmpnonnnmnlnknjnimilhlgkgjgighgggfgeheidicjbkblbmcnbobpbqcqdresesfsgsh qhpknllljkihjflenepfqh",["1",0,-1,0.75,0.5]]]],[["m","F",[0,0,0.3,"jeihfidgddfbicje wevhsiqgqdsbvcwe ihhljrmwprrlqhmgih kljliljkkl qlplolpkql nvmwlvmunv krbo ksbt jucx orxo osxt puwx"]],["","T",[-0.2,-5.4,0.45,"mbknnx lvnxnxnxnxou",["R2: clarify",-0.4,-10.8,0.8,0.5]]]],[["","F",[0,0.1,0.25,"bsbodlgikhohsivlxoxs bsxs mssk dnfo hjil mgmi rjql vnto"]],["","F",[0,0,0.35,"kbjcicibjakb eeiekeoepjpnmpjqgpenejee eihi elhl iqiriririrlrlrlrlrlq irivivivivlvlvlvlvlr ktjtjskt jvlxoyrxuu"]]],[["m","T",[0.1,-1.9,0.25,"cqcncnglglihihpgpgskskvlvlwowocq iqhsfseqfohoiq uptrrrqprntnup"],[0,0,0.4,"",["z",3,2.2,0.7,0.5],["z",4.5,0.2,0.95,0.5]]],["","F",[0,0,0.35,"axkb yxmb :mxmtlplmlile"]]],[["m","R",[-4.1,5,0.4,"hcgdfcgbhc qcpdpcpbqc gdhhikll pdphokll llkpmrorpt suswqxowouotqsstsu ruqvpvpuqtru"]],["","F",[-8.8,-4.6,0.4,"",["Rx",-1.4,1.4,1.15,0]]]]]',
+  );
+
+  /**
+   * @typedef {{ kind: number, runs: Pt[][] }} Line
+   * @typedef {{ anchor: string, mirror: boolean, min: number, parts: { lines: Line[], words: [string, number, number, number, number][] }[], pts: number[], rad: number } | { special: string }} Doodle
+   */
+  /**
+   * Samples a polyline every 0.3 mm.
+   * @param {Pt[]} run @param {(x: number, y: number) => void} out
+   */
+  const sample = (run, out) => {
+    out(run[0][0], run[0][1]);
+    for (let k = 1; k < run.length; k++) {
+      const [x0, y0] = run[k - 1];
+      const [x1, y1] = run[k];
+      const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.3);
+      for (let s = 1; s <= steps; s++) {
+        out(x0 + ((x1 - x0) * s) / steps, y0 + ((y1 - y0) * s) / steps);
       }
-      return 0.6;
     }
-    for (const [x, at] of [
-      [x0, y],
-      [x1, y + rise],
+  };
+  /** @param {any[]} raw @returns {Doodle} */
+  const prepare = (raw) => {
+    if (typeof raw === 'string') return { special: raw };
+    const [flags, anchor, ...parts] = raw;
+    /** @type {number[]} */
+    const pts = [];
+    const words = parts.some((part) => part.length > 4);
+    const doodle = {
+      anchor,
+      mirror: flags.includes('m'),
+      min: words ? 0.6 : 0.5,
+      pts,
+      rad: 0,
+      /** @type {{ lines: Line[], words: [string, number, number, number, number][] }[]} */
+      parts: [],
+    };
+    for (const [ox, oy, u, strokes, ...texts] of parts) {
+      /** @type {Line[]} */
+      const lines = [];
+      for (const word of strokes.split(' ').filter(Boolean)) {
+        const kind = '.:'.indexOf(word[0]);
+        const runs = runsOf(
+          [...word.slice(kind < 0 ? 0 : 1)].map((c) => c.charCodeAt(0) - 97),
+        ).map((run) =>
+          run.map(
+            ([a, b]) =>
+              /** @type {Pt} */ ([ox + (a - 12) * u, oy + (b - 12) * u]),
+          ),
+        );
+        lines.push({ kind, runs });
+        for (const run of runs) sample(run, (x, y) => pts.push(x, y));
+      }
+      doodle.parts.push({ lines, words: texts });
+      // Words are reserved as a box, at the biggest the hand writes.
+      for (const [text, x, y, scale, align] of texts) {
+        const h = 2.7 * scale;
+        const w = measure(text, h) + h * 0.34;
+        for (let bx = 0; bx <= w; bx += 0.4) {
+          for (let by = -h - 0.3; by <= 0.5; by += 0.4) {
+            pts.push(x - align * w + bx, y + by);
+          }
+        }
+      }
+    }
+    for (let k = 0; k < pts.length; k += 2) {
+      doodle.rad = Math.max(doodle.rad, Math.hypot(pts[k], pts[k + 1]));
+    }
+    return doodle;
+  };
+  const LIBRARY = DOODLES.map((/** @type {any[]} */ list) => list.map(prepare));
+
+  /* ===== the paper's ink: an occupancy map ===== */
+  const CELL = 0.5; // mm
+  const CW = Math.ceil(W / CELL);
+  const CH = Math.ceil(H / CELL);
+  const TRACE = 1; // the printed wave: attached doodles may touch it
+  const PRINT = 2; // labels, the pen, the paper's edge: nothing may
+  /** What the paper has printed on it: the wave, and the edge. */
+  const printed = new Uint8Array(CW * CH);
+  /** What's printed now: those, and the labels as they sit on screen. */
+  let fixed = printed;
+  /** The pen's ink, a count a cell, from the doodles on the paper. */
+  const ink = new Uint8Array(CW * CH);
+  /**
+   * @param {Uint8Array} map @param {number} x @param {number} y mm
+   * @param {number} bit @param {number} [pad] cells
+   */
+  const stamp = (map, x, y, bit, pad = 1) => {
+    const cx = Math.floor(x / CELL);
+    const cy = Math.floor(y / CELL);
+    for (let dy = -pad; dy <= pad; dy++) {
+      for (let dx = -pad; dx <= pad; dx++) {
+        const px = cx + dx;
+        const py = cy + dy;
+        if (px >= 0 && px < CW && py >= 0 && py < CH) map[py * CW + px] |= bit;
+      }
+    }
+  };
+  /** @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 */
+  const segment = (x0, y0, x1, y1) => {
+    const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.25);
+    for (let s = 0; s <= steps; s++) {
+      stamp(
+        printed,
+        x0 + ((x1 - x0) * s) / (steps || 1),
+        y0 + ((y1 - y0) * s) / (steps || 1),
+        TRACE,
+      );
+    }
+  };
+  /**
+   * A hump from x0 up to its peak and down to x1, filled in.
+   * @param {number} x0 @param {number} xp @param {number} x1 @param {number} y
+   */
+  const hump = (x0, xp, x1, y) => {
+    for (let x = x0; x <= x1; x += 0.4) {
+      const up = x < xp ? (x - x0) / (xp - x0) : (x1 - x) / (x1 - xp);
+      segment(x, BASE - (BASE - y) * up, x, BASE);
+    }
+  };
+  /** The trace through a beat, mm: the P wave, the QRS, and the T wave. */
+  const waveLine = (/** @type {Geo} */ g) =>
+    /** @type {Pt[]} */ ([
+      [g.p, BASE],
+      [g.pPeak, P_Y],
+      [g.pEnd, BASE],
+      [g.on, BASE],
+      [g.on + (g.x - g.on) * 0.45, Q_Y],
+      [g.x, TOP],
+      [g.x + (g.off - g.x) * 0.4, S_Y],
+      [g.off, BASE],
+      [g.tStart, BASE],
+      [g.tPeak, T_Y],
+      [g.t, BASE],
+    ]);
+  segment(0, BASE, END, BASE);
+  for (const g of geo) {
+    hump(g.p, g.pPeak, g.pEnd, P_Y);
+    hump(g.tStart, g.tPeak, g.t, T_Y);
+    const [, , , a, b, c, d, e] = waveLine(g);
+    for (const [from, to] of [
+      [a, b],
+      [b, c],
+      [c, d],
+      [d, e],
     ]) {
-      draw(n, [
-        [
-          [x, at - 0.8],
-          [x + rnd(-0.1, 0.1), at + 0.8],
-        ],
-      ]);
+      segment(from[0], from[1], to[0], to[1]);
     }
-    const head = rnd(0.5, 0.7);
-    draw(n, [[a, b]]);
-    draw(n, [
-      [[x0 + head, y - head * 0.6], a],
-      [a, [x0 + head, y + head * 0.6]],
-    ]);
-    draw(n, [
-      [[x1 - head, y + rise - head * 0.6], b],
-      [b, [x1 - head, y + rise + head * 0.6]],
-    ]);
-    return 0.9;
-  };
-  /**
-   * Ticks at two R peaks' x, from the line y away from the trace (toward
-   * -1 up, 1 down), joined or not: how a reader lays out an RR interval.
-   * @param {Note} n @param {number} xa @param {number} xb @param {number} y @param {number} toward
-   * @returns {number} the far edge
-   */
-  const ticks = (n, xa, xb, y, toward) => {
-    const long = rnd(1, 1.5);
-    for (const x of [xa, xb]) {
-      draw(n, [
-        [
-          [x, y],
-          [x + rnd(-0.1, 0.1), y + toward * long],
-        ],
-      ]);
-    }
-    const mid = y + toward * long * rnd(0.45, 0.65);
-    const join = pick(['line', 'arc']);
-    if (join === 'line') {
-      draw(n, [
-        [
-          [xa, mid],
-          [xb, mid + rnd(-0.2, 0.2)],
-        ],
-      ]);
-    }
-    const bulge = join === 'arc' ? rnd(0.8, 1.3) : 0;
-    if (join === 'arc') {
-      draw(n, [
-        [
-          [xa, mid],
-          [(xa + xb) / 2, mid + toward * bulge],
-          [xb, mid],
-        ],
-      ]);
-    }
-    return y + toward * Math.max(long, long * 0.55 + bulge);
-  };
-
-  /** @param {number} mm @returns {string} seconds, as 0.16 */
-  const sec = (mm) => (mm / MM_PER_SECOND).toFixed(2);
-  /**
-   * An interval as a reader jots it: 0.16, .16, PR .16, PR 0.16 or 0.16s.
-   * @param {string} name @param {number} mm
-   */
-  const jot = (name, mm) => {
-    const v = sec(mm);
-    return pick([
-      v,
-      v.slice(1),
-      `${name} ${v.slice(1)}`,
-      `${name} ${v}`,
-      `${v}s`,
-    ]);
-  };
-  /**
-   * One note made each way.
-   * @template T @param {T[]} ways @param {(way: T, n: Note) => void} make
-   */
-  const each = (ways, make) =>
-    ways.map((way) => {
-      const n = note();
-      make(way, n);
-      return n;
-    });
-
-  /**
-   * A wave circled, maybe named beside the circle.
-   * @param {string} name @param {number} cx @param {number} top the wave's peak
-   * @param {number} x0 @param {number} x1 where it starts and ends @param {Hand} by
-   */
-  const circled = (name, cx, top, x0, x1, by) =>
-    each(['alone', 'over', 'left', 'right'], (where, n) => {
-      const rx = (x1 - x0) / 2 + rnd(0.6, 1);
-      const ry = (BASE - top) / 2 + rnd(0.8, 1.3);
-      const cy = (top + BASE) / 2 - rnd(0, 0.3);
-      ring(n, cx + rnd(-0.15, 0.15), cy, rx, ry);
-      if (where === 'over') write(n, name, cx, cy - ry - 0.5, by);
-      if (where === 'left') write(n, name, cx - rx - 0.5, cy - ry * 0.3, by, 1);
-      if (where === 'right')
-        write(n, name, cx + rx + 0.5, cy - ry * 0.3, by, 0);
-    });
-  /**
-   * A wave named: the letter over it, or higher with an arrow down to it.
-   * @param {string} name @param {number} cx @param {number} top @param {Hand} by
-   */
-  const named = (name, cx, top, by) =>
-    each(['over', 'arrow', 'aside'], (how, n) => {
-      if (how === 'over') {
-        write(n, name, cx + rnd(-0.3, 0.3), top - rnd(0.8, 1.4), by);
-      } else if (how === 'arrow') {
-        const y = top - rnd(3.4, 4.4);
-        write(n, name, cx + rnd(-0.4, 0.4), y, by);
-        arrow(n, cx + rnd(-0.2, 0.2), y + 0.6, cx, top - 0.5);
-      } else {
-        const x = cx - rnd(2.8, 3.6);
-        const y = top - rnd(2.2, 3);
-        write(n, name, x, y, by, 1);
-        arrow(n, x + 0.4, y - by.h * 0.4, cx - 0.4, top - 0.4);
+  }
+  // The strip opens on the T wave of the beat before it.
+  for (let x = 0; x < Math.min(8, geo[0]?.p ?? 8); x += 0.4) {
+    segment(x, T_Y, x, BASE);
+  }
+  for (let k = 0; k < CW; k++) {
+    for (const row of [0, 1, CH - 2, CH - 1]) printed[row * CW + k] |= PRINT;
+  }
+  for (let k = 0; k < CH; k++) {
+    for (const col of [0, 1, CW - 2, CW - 1]) printed[k * CW + col] |= PRINT;
+  }
+  /** Reads the labels and the pen dot off the screen into the map. */
+  const printedNow = () => {
+    const paper = strip.getBoundingClientRect();
+    fixed = printed;
+    if (!paper.width) return;
+    fixed = printed.slice();
+    const k = W / paper.width;
+    for (const el of strip.querySelectorAll(
+      '.strip-print, .strip-tick, .strip-pen-dot',
+    )) {
+      const r = el.getBoundingClientRect();
+      // With a little clearance, so doodles don't crowd them.
+      const x0 = (r.left - paper.left) * k - 0.5;
+      const x1 = (r.right - paper.left) * k + 0.5;
+      const y0 = (r.top - paper.top) * k - 0.5;
+      const y1 = (r.bottom - paper.top) * k + 0.5;
+      for (let y = y0; y <= y1; y += CELL) {
+        for (let x = x0; x <= x1; x += CELL) stamp(fixed, x, y, PRINT, 0);
       }
-    });
-  /**
-   * An interval bracketed below the waves or above them, with its value.
-   * @param {string} name @param {number} x0 @param {number} x1
-   * @param {number} below @param {number} above the bracket's line, either way
-   * @param {Hand} by
-   */
-  const measured = (name, x0, x1, below, above, by) => {
-    const says = jot(name, x1 - x0);
-    return each(
-      [0.5, 0, 1].flatMap((align) => [
-        [1, align],
-        [-1, align],
-      ]),
-      ([away, align], n) => {
-        const y = away > 0 ? below : above;
-        const reach = bracket(n, x0, x1, y, -away);
-        const x = align === 0.5 ? (x0 + x1) / 2 : align ? x1 : x0;
-        const baseline = away > 0 ? y + reach + 0.9 + by.h : y - reach - 0.9;
-        write(n, says, x, baseline, by, align);
-      },
-    );
+    }
   };
-  /** Whether the click was after the held beat's R peak. */
-  let after = false;
-  /**
-   * The two R peaks an RR interval is read between: the held beat's and the
-   * one on the side that was clicked.
-   * @param {number} i
-   */
-  const pair = (i) =>
-    (after && geo[i + 1]) || i === 0
-      ? [geo[i], geo[i + 1]]
-      : [geo[i - 1], geo[i]];
 
   /**
-   * The marks, by kind: each makes a few placements and the one that fits
-   * best is written.
-   * @type {Record<string, (g: Geo, i: number, by: Hand) => Note[]>}
+   * The cells a note's ink covers, `pad` cells wider.
+   * @param {Note} n @param {number} pad
    */
-  const KINDS = {
-    circleP: (g, _, by) => circled('P', g.pPeak, P_Y, g.p, g.pEnd, by),
-    nameP: (g, _, by) => named('P', g.pPeak, P_Y, by),
-    // Marching out the P waves: a mark over this beat's and its neighbors'.
-    marchP: (_, i) =>
-      each(['asterisks', 'ticks'], (how, n) => {
-        const size = rnd(0.45, 0.65);
-        const y = P_Y - rnd(1, 1.5);
-        for (const g of geo.slice(Math.max(0, i - 1), i + 2)) {
-          const x = g.pPeak + rnd(-0.15, 0.15);
-          if (how === 'asterisks') asterisk(n, x, y + rnd(-0.2, 0.2), size);
-          else
+  const cellsOf = (n, pad) => {
+    /** @type {Set<number>} */
+    const cells = new Set();
+    /** @param {number} x @param {number} y */
+    const add = (x, y) => {
+      const cx = Math.floor(x / CELL);
+      const cy = Math.floor(y / CELL);
+      for (let dy = -pad; dy <= pad; dy++) {
+        for (let dx = -pad; dx <= pad; dx++) {
+          const px = cx + dx;
+          const py = cy + dy;
+          if (px >= 0 && px < CW && py >= 0 && py < CH) cells.add(py * CW + px);
+        }
+      }
+    };
+    for (const s of n.strokes) for (const run of s.runs) sample(run, add);
+    for (const b of n.text) {
+      for (let y = b.y0; y <= b.y1; y += CELL) {
+        for (let x = b.x0; x <= b.x1; x += CELL) add(x, y);
+      }
+    }
+    return cells;
+  };
+  /**
+   * Whether a cell is free of ink and print. `by` is where the trace may be
+   * touched: nowhere, a disk [x, y, radius], or everywhere (true).
+   * @typedef {true | [number, number, number] | null} Touch
+   * @param {number} c @param {Touch} by
+   */
+  const taken = (c, by) => {
+    if (ink[c]) return true;
+    const bits = fixed[c];
+    if (!bits) return false;
+    if (bits & PRINT) return true;
+    if (by === true) return false;
+    if (!by) return true;
+    const x = ((c % CW) + 0.5) * CELL;
+    const y = (Math.floor(c / CW) + 0.5) * CELL;
+    return Math.hypot(x - by[0], y - by[1]) > by[2];
+  };
+  /** @param {Note} n @param {Touch} by */
+  const clear = (n, by) => {
+    for (const stroke of n.strokes) {
+      for (const run of stroke.runs) {
+        for (const [x, y] of run) {
+          if (x < 1 || x > W - 1 || y < 1 || y > H - 1) return false;
+        }
+      }
+    }
+    for (const c of cellsOf(n, 0)) if (taken(c, by)) return false;
+    return true;
+  };
+
+  /**
+   * Where and how a doodle sits: its center, size, turn and side.
+   * @typedef {{ x: number, y: number, s: number, r: number, m: number, c: number, n: number }} Frame
+   * @param {number} x @param {number} y @param {number} s @param {number} r @param {number} m
+   * @returns {Frame}
+   */
+  const frame = (x, y, s, r, m) => ({
+    x,
+    y,
+    s,
+    r,
+    m,
+    c: Math.cos(r),
+    n: Math.sin(r),
+  });
+  /** @param {Frame} f @param {number} px @param {number} py @returns {Pt} */
+  const at = (f, px, py) => {
+    const x = px * f.m * f.s;
+    const y = py * f.s;
+    return [f.x + x * f.c - y * f.n, f.y + x * f.n + y * f.c];
+  };
+  /**
+   * Whether a doodle at this frame fits: every sample of its ink lands on a
+   * free cell.
+   * @param {Extract<Doodle, { pts: number[] }>} d @param {Frame} f @param {Touch} by
+   */
+  const fits = (d, f, by) => {
+    const { pts } = d;
+    for (let k = 0; k < pts.length; k += 2) {
+      const [x, y] = at(f, pts[k], pts[k + 1]);
+      const cx = Math.floor(x / CELL);
+      const cy = Math.floor(y / CELL);
+      if (cx < 0 || cx >= CW || cy < 0 || cy >= CH) return false;
+      if (taken(cy * CW + cx, by)) return false;
+    }
+    return true;
+  };
+
+  /**
+   * One doodle's pen strokes, from its data: loops left open or run past
+   * their start, corners overshot, now and then a line gone over twice.
+   * @param {Extract<Doodle, { pts: number[] }>} d @param {Frame} f @param {Hand} by
+   */
+  const draws = (d, f, by) => {
+    const n = note();
+    const turned = { ...by, tilt: by.tilt + f.r };
+    for (const { lines, words } of d.parts) {
+      for (const { kind, runs } of lines) {
+        const moved = runs.map((run) => run.map(([x, y]) => at(f, x, y)));
+        if (kind >= 0) {
+          // Dots and dashes along the line.
+          const pts = moved.flat();
+          pts.forEach(([x, y], j) => {
+            const [qx, qy] = pts[j + 1] ?? pts[j - 1];
+            const sign = pts[j + 1] ? 1 : -1;
+            const run = Math.hypot(qx - x, qy - y) || 1;
+            const len = (kind ? rnd(0.45, 0.65) : rnd(0.12, 0.2)) * sign;
             draw(
               n,
               [
                 [
-                  [x + rnd(-0.1, 0.1), y - 0.9],
-                  [x, y + 0.2],
+                  [x, y],
+                  [x + ((qx - x) / run) * len, y + ((qy - y) / run) * len],
                 ],
               ],
-              0.05,
+              0.03,
             );
+          });
+          continue;
         }
-      }),
-    pr: (g, _, by) =>
-      measured('PR', g.p, g.on, BASE + rnd(1.3, 1.7), P_Y - rnd(0.8, 1.2), by),
-    qrs: (g, _, by) =>
-      measured('QRS', g.on, g.off, S_Y + rnd(1, 1.4), TOP - rnd(0.8, 1.2), by),
-    circleR: (g, _, by) =>
-      each(['tip', 'whole', 'tip R', 'whole R'], (what, n) => {
-        const tip = what.startsWith('tip');
-        const cx = tip ? g.x + rnd(-0.1, 0.2) : (g.on + g.off) / 2;
-        const cy = tip ? TOP + rnd(1.2, 1.8) : (TOP + S_Y) / 2 + rnd(-0.3, 0.3);
-        const rx = tip ? rnd(0.9, 1.3) : (g.off - g.on) / 2 + rnd(0.7, 1.1);
-        const ry = tip ? rnd(1.6, 2.4) : (S_Y - TOP) / 2 + rnd(0.6, 1);
-        ring(n, cx, cy, rx, ry);
-        if (what.endsWith('R'))
-          write(n, 'R', cx + rx + 0.5, cy - ry * 0.4, by, 0);
-      }),
-    checked: (g) =>
-      each([0, -1.4, 1.4], (side, n) => {
-        const size = rnd(0.8, 1.25);
-        const x = g.x + side;
-        const y = TOP - rnd(1, 1.6);
-        /** @type {Pt} */
-        const low = [x - 0.15 * size, y];
-        draw(
-          n,
-          [
-            [[x - 0.7 * size, y - 0.75 * size], low],
-            [low, [x + 1.1 * size, y - 1.9 * size]],
-          ],
-          0.08,
-        );
-      }),
-    nameR: (g, _, by) =>
-      each(['right', 'left', 'over'], (where, n) => {
-        const y = TOP + by.h + rnd(0.3, 1);
-        if (where === 'right') write(n, 'R', g.off + rnd(0.4, 0.8), y, by, 0);
-        if (where === 'left') write(n, 'R', g.on - rnd(0.4, 0.8), y, by, 1);
-        if (where === 'over')
-          write(n, 'R', g.x + rnd(-0.2, 0.3), TOP - 0.9, by);
-      }),
-    nameAll: (g, _, by) =>
-      each(['beside', 'over'], (where, n) => {
-        const small = 0.8;
-        const h = by.h * small;
-        write(n, 'P', g.pPeak, P_Y - 1.2, by, 0.5, small);
-        write(n, 'Q', g.on - 0.7, Q_Y + 1.1 + h, by, 1, small);
-        if (where === 'beside')
-          write(n, 'R', g.off + 0.8, TOP + h + 0.4, by, 0, small);
-        else write(n, 'R', g.x, TOP - 0.8, by, 0.5, small);
-        write(n, 'S', g.off + 0.6, S_Y + 1 + h, by, 0, small);
-        write(n, 'T', g.tPeak, T_Y - 1.2, by, 0.5, small);
-      }),
-    circleT: (g, _, by) =>
-      circled('T', (g.tStart + g.t) / 2, T_Y, g.tStart, g.t, by),
-    qt: (g, _, by) =>
-      measured('QT', g.on, g.t, S_Y + rnd(1.1, 1.6), TOP - rnd(0.8, 1.2), by),
-    nameT: (g, _, by) => named('T', g.tPeak, T_Y, by),
-    // The ST segment, from the QRS's end to the T wave.
-    st: (g, _, by) =>
-      each(['below', 'arrow'], (how, n) => {
-        const x = (g.off + g.tStart) / 2;
-        if (how === 'below') {
-          const y = BASE + rnd(1.2, 1.6);
-          const reach = bracket(n, g.off, g.tStart, y, -1);
-          write(n, 'ST', x, y + reach + 0.9 + by.h, by);
-        } else {
-          const y = T_Y - rnd(2.6, 3.4);
-          write(n, 'ST', x + rnd(0.6, 1.2), y, by, 0);
-          arrow(n, x + 0.6, y + 0.5, x, BASE - 0.5);
+        const one = moved[0];
+        const [a, z] = [one[0], one[one.length - 1]];
+        if (
+          moved.length === 1 &&
+          one.length > 5 &&
+          a[0] === z[0] &&
+          a[1] === z[1]
+        ) {
+          // A loop that doesn't quite close, or goes past where it began.
+          const p = one[one.length - 2];
+          one[one.length - 1] = chance(0.5)
+            ? [(p[0] + a[0]) / 2, (p[1] + a[1]) / 2]
+            : [
+                a[0] + (one[1][0] - a[0]) * 0.5,
+                a[1] + (one[1][1] - a[1]) * 0.5,
+              ];
+          if (one[one.length - 1][0] === p[0]) one.pop();
         }
-      }),
-    rr: (_, i, by) => {
-      const [a, b] = pair(i);
-      const v = sec(b.x - a.x);
-      const says = pick([v, `${v}s`, v.slice(1), `RR ${v.slice(1)}`]);
-      return each([-1, 1], (toward, n) => {
-        const far = ticks(
-          n,
-          a.x,
-          b.x,
-          toward < 0 ? TOP - rnd(0.6, 1) : S_Y + rnd(1, 1.5),
-          toward,
-        );
+        draw(n, moved, 0.1);
+        // A corner now and then overshot.
+        for (let j = 0; j < moved.length - 1; j++) {
+          const run = moved[j];
+          const [px, py] = run[run.length - 2] ?? run[0];
+          const [cx, cy] = run[run.length - 1];
+          const long = Math.hypot(cx - px, cy - py);
+          if (long > 0.5 && chance(0.3)) {
+            const over = rnd(0.15, 0.35) / long;
+            n.strokes.push(
+              stroke(
+                [
+                  [
+                    [cx, cy],
+                    [cx + (cx - px) * over, cy + (cy - py) * over],
+                  ],
+                ],
+                false,
+              ),
+            );
+          }
+        }
+      }
+      for (const [text, x, y, scale, align] of words) {
+        const [wx, wy] = at(f, x, y);
         write(
           n,
-          says,
-          (a.x + b.x) / 2,
-          toward < 0 ? far - 0.9 : far + 0.9 + by.h,
-          by,
+          text,
+          wx,
+          wy,
+          turned,
+          f.m < 0 ? 1 - align : align,
+          scale * f.s,
         );
-      });
-    },
-    rate: (_, i, by) => {
-      const [a, b] = pair(i);
-      const bpm = Math.round((60 * MM_PER_SECOND) / (b.x - a.x));
-      const says = pick([`${bpm}`, `HR ${bpm}`, `${bpm} bpm`]);
-      return each([0, -0.5, 0.5, 2], (shift, n) => {
-        const y = shift === 2 ? rnd(12.5, 14) : TOP - rnd(1.2, 1.8);
-        const x = (a.x + b.x) / 2 + (shift === 2 ? 0 : shift) * (b.x - a.x);
-        write(n, says, x + rnd(-0.6, 0.6), y, by);
-        if (chance(0.3)) {
-          const { x0, x1 } = n.text[0];
-          draw(n, [
-            [
-              [x0 + 0.3, y + 0.8],
-              [x1 - 0.2, y + 0.7 + rnd(-0.2, 0.2)],
-            ],
-          ]);
-        }
-      });
-    },
-    rule300: (_, i, by) => {
-      // Rate by the big boxes between R peaks: 300 over their count.
-      const [a, b] = pair(i);
-      const boxes = ((b.x - a.x) / 5).toFixed(1).replace(/\.0$/, '');
-      const says = `300/${boxes}≈${Math.round(300 / Number(boxes))}`;
-      return each([0, -0.5, 0.5, 'ticks', 'between'], (where, n) => {
-        let y = where === 'between' ? rnd(12.5, 14) : TOP - rnd(1.2, 1.8);
-        if (where === 'ticks')
-          y = ticks(n, a.x, b.x, TOP - rnd(0.6, 1), -1) - 0.5;
-        const shift = typeof where === 'number' ? where * (b.x - a.x) : 0;
-        write(n, says, (a.x + b.x) / 2 + shift, y, by);
-      });
-    },
-  };
-  /** What a click on each part of a beat can mark. */
-  const FAMILIES = {
-    p: ['circleP', 'nameP', 'pr', 'marchP'],
-    qrs: ['qrs', 'nameR', 'nameAll', 'circleR', 'checked'],
-    t: ['circleT', 'qt', 'nameT', 'st'],
-    rhythm: ['rr', 'rate', 'rule300'],
-  };
-  /** @typedef {keyof typeof FAMILIES} Family */
-  /**
-   * The part of beat i under a point on the paper (mm).
-   * @param {Geo} g @param {number} x @param {number} y @returns {Family}
-   */
-  const part = (g, x, y) => {
-    if (y < TOP - 0.3) return 'rhythm';
-    if (x < g.on - 0.3) return 'p';
-    if (x < g.off + 0.6) return 'qrs';
-    return 't';
+      }
+    }
+    if (chance(0.12)) {
+      // The longest line, gone over again.
+      const lines = n.strokes.filter((s) => !s.text && s.runs[0].length > 3);
+      const longest = lines.sort((p, q) => q.length - p.length)[0];
+      if (longest) {
+        const [jx, jy] = [rnd(-0.14, 0.14), rnd(-0.14, 0.14)];
+        n.strokes.push(
+          stroke(
+            longest.runs.map((run) => run.map(([x, y]) => [x + jx, y + jy])),
+            false,
+          ),
+        );
+      }
+    }
+    return n;
   };
 
-  // What a note shouldn't cover: the trace, the printed labels, the paper's
-  // edge, and other notes.
-  const TRACE = [
-    ...geo.flatMap((g) => [
-      box(g.p, P_Y - 0.3, g.pEnd, BASE + 0.3),
-      box(g.on - 0.2, TOP - 0.3, g.off + 0.2, S_Y + 0.3),
-      box(g.tStart, T_Y - 0.3, g.t, BASE + 0.3),
-    ]),
-    box(0, BASE - 0.4, END, BASE + 0.4),
-    // The strip opens on the T wave of the beat before it.
-    box(0, T_Y - 0.3, Math.min(8, geo[0]?.p ?? 8), BASE + 0.3),
-  ];
-  const PAPER = box(0.6, 0.6, W - 0.6, H - 0.6);
-  const labels = () => {
-    const paper = strip.getBoundingClientRect();
-    if (!paper.width) return [];
-    const k = W / paper.width;
-    return [...strip.querySelectorAll('.strip-print, .strip-tick')].map(
-      (el) => {
-        const r = el.getBoundingClientRect();
-        // With a little clearance, so notes don't crowd them.
-        return box(
-          (r.left - paper.left) * k - 0.5,
-          (r.top - paper.top) * k - 0.5,
-          (r.right - paper.left) * k + 0.5,
-          (r.bottom - paper.top) * k + 0.5,
-        );
-      },
-    );
-  };
-  /** @param {Box} a @param {Box} b */
-  const overlap = (a, b) =>
-    Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) *
-    Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
-  /** @param {Box} a */
-  const area = (a) => (a.x1 - a.x0) * (a.y1 - a.y0);
-  /** @param {Box} a @param {Box[]} others */
-  const covers = (a, others) =>
-    others.reduce((sum, b) => sum + overlap(a, b), 0);
+  /* ===== scribbles: what a bored pen draws when the doodles are used up ===== */
+  /** @param {Pt[]} p corners at every point */
+  const sharp = (p) =>
+    p.flatMap((q, k) => (k === 0 || k === p.length - 1 ? [q] : [q, q]));
   /**
-   * How badly a note fits: text over anything, figures over labels or other
-   * notes, and anything off the paper.
-   * @param {Note} n @param {Box[]} printed @param {Box[]} taken
+   * Each is drawn about (cx, cy), k times its usual size.
+   * @type {Record<string, (n: Note, cx: number, cy: number, k: number) => void>}
    */
-  const misfit = (n, printed, taken) =>
-    n.text.reduce(
-      (sum, b) =>
-        sum +
-        6 * covers(b, TRACE) +
-        6 * covers(b, printed) +
-        3 * covers(b, taken),
-      0,
-    ) +
-    n.figure.reduce(
-      (sum, b) => sum + 4 * covers(b, printed) + 2 * covers(b, taken),
-      0,
-    ) +
-    [...n.text, ...n.figure].reduce(
-      (sum, b) => sum + 8 * (area(b) - overlap(b, PAPER)),
-      0,
+  const SCRIBBLES = {
+    loops: (n, cx, cy, k) => {
+      const turns = rnd(2.3, 3.2);
+      const [w, h] = [rnd(1.0, 1.3) * k, rnd(1.1, 1.5) * k];
+      /** @type {Pt[]} */
+      const pts = [];
+      for (let t = 0; t <= turns * 2 * Math.PI; t += Math.PI / 6) {
+        pts.push([
+          cx - turns * 1.4 * k + 0.45 * k * t - w * Math.sin(t),
+          cy - h * Math.cos(t) + t * rnd(0, 0.01),
+        ]);
+      }
+      draw(n, [pts], 0.05);
+    },
+    spiral: (n, cx, cy, k) => {
+      const turns = rnd(2.6, 3.4);
+      const r = rnd(1.7, 2.2) * k;
+      const spin = rnd(0, 6.3);
+      /** @type {Pt[]} */
+      const pts = [];
+      for (let u = 0; u <= 1; u += 1 / (turns * 14)) {
+        const a = spin + u * turns * 6.283;
+        pts.push([
+          cx + (0.15 + r * u) * Math.cos(a),
+          cy + (0.15 + r * u) * 0.9 * Math.sin(a),
+        ]);
+      }
+      draw(n, [pts], 0.04);
+    },
+    hatch: (n, cx, cy, k) => {
+      const [w, h, tilt] = [
+        rnd(3.4, 4.4) * k,
+        rnd(2.4, 3.2) * k,
+        rnd(-0.5, 0.5),
+      ];
+      const rows = Math.round(rnd(9, 12));
+      /** @type {Pt[]} */
+      const pts = [];
+      for (let j = 0; j <= rows; j++) {
+        pts.push([
+          cx - w / 2 + (w * j) / rows + (j % 2 ? tilt : -tilt) + rnd(-0.1, 0.1),
+          cy + (j % 2 ? h / 2 : -h / 2) + rnd(-0.2, 0.2),
+        ]);
+      }
+      draw(n, [sharp(pts)], 0.05);
+    },
+    zigzag: (n, cx, cy, k) => {
+      const rows = Math.round(rnd(7, 10));
+      /** @type {Pt[]} */
+      const pts = [];
+      for (let j = 0; j <= rows; j++) {
+        pts.push([
+          cx + (j - rows / 2) * 0.85 * k + rnd(-0.1, 0.1),
+          cy + (j % 2 ? 1 : -1) * rnd(0.8, 1.3) * k,
+        ]);
+      }
+      draw(n, [sharp(pts)], 0.04);
+    },
+  };
+  /**
+   * The pen goes over a beat's wave again, a little off, as if tracing it.
+   * @param {Geo} g
+   */
+  const retrace = (g) => {
+    const n = note();
+    const line = waveLine(g);
+    const [x0, x1] = [g.pPeak - 2, g.tPeak + 3.2];
+    /** @type {Pt[]} */
+    const pts = [];
+    let drift = 0;
+    const [ox, oy] = [rnd(-0.1, 0.35), rnd(-0.1, 0.35)];
+    for (let j = 1; j < line.length; j++) {
+      const [ax, ay] = line[j - 1];
+      const [bx, by] = line[j];
+      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.55));
+      for (let s = 0; s < steps; s++) {
+        const x = ax + ((bx - ax) * s) / steps;
+        if (x < x0 || x > x1) continue;
+        drift += rnd(-0.07, 0.07);
+        pts.push([
+          x + ox + drift * 0.5,
+          ay + ((by - ay) * s) / steps + oy + drift,
+        ]);
+      }
+    }
+    if (pts.length > 3) draw(n, [pts], 0.06);
+    return n;
+  };
+
+  /* ===== the doodles that are drawn by code ===== */
+  /**
+   * A significance bracket over this beat's R peak and the next, "*" on top.
+   * @param {number} i @param {Hand} by
+   */
+  const bracket = (i, by) => {
+    const n = note();
+    const a = geo[i].x;
+    const b = (geo[i + 1] ?? { x: a + 14 }).x;
+    const y = TOP - rnd(1.7, 3.1);
+    draw(
+      n,
+      [
+        [
+          [a, y + 1],
+          [a, y],
+        ],
+        [
+          [a, y],
+          [b, y],
+        ],
+        [
+          [b, y],
+          [b, y + 1],
+        ],
+      ],
+      0.08,
     );
+    write(n, '*', (a + b) / 2, y - 0.3, by, 0.5, 0.9);
+    return n;
+  };
+  /**
+   * A ball kicked off this beat's T wave to the next beat's R peak: a dotted
+   * arc, a ball (outlined, with its seams) part of the way along.
+   * @param {number} i
+   */
+  const kick = (i) => {
+    const nx = geo[i + 1];
+    if (!nx) return null;
+    const n = note();
+    const [x0, y0] = [geo[i].tPeak + 0.3, T_Y - 0.9];
+    const [x1, y1] = [nx.x - 0.9, TOP + 0.3];
+    const lift = rnd(20, 34);
+    /** @param {number} t @returns {Pt} */
+    const along = (t) => [
+      x0 + (x1 - x0) * t,
+      y0 * (1 - t) + y1 * t - lift * t * (1 - t),
+    ];
+    const t0 = rnd(0.42, 0.6);
+    for (let k = 0; k <= 20; k++) {
+      const t = k / 20;
+      if (Math.abs(t - t0) < 0.09) continue;
+      const [x, y] = along(t);
+      const [qx, qy] = along(t + 0.01);
+      const run = Math.hypot(qx - x, qy - y);
+      const len = rnd(0.12, 0.2);
+      draw(
+        n,
+        [
+          [
+            [x, y],
+            [x + ((qx - x) / run) * len, y + ((qy - y) / run) * len],
+          ],
+        ],
+        0.03,
+      );
+    }
+    const [bx, by] = along(t0);
+    const turn = rnd(-0.5, 0.2);
+    const k = rnd(0.85, 1.15);
+    /** @param {number} px @param {number} py @returns {Pt} */
+    const rot = (px, py) => [
+      bx + (px * Math.cos(turn) - py * Math.sin(turn)) * k,
+      by + (px * Math.sin(turn) + py * Math.cos(turn)) * k,
+    ];
+    /** @type {Pt[]} */
+    const outline = [];
+    for (let j = 0; j <= 14; j++) {
+      const t = (j / 14) * 2 * Math.PI;
+      const [c, s] = [Math.cos(t), Math.sin(t)];
+      outline.push(
+        rot(
+          1.8 * Math.sign(c) * Math.abs(c) ** 0.7,
+          1.05 * Math.sign(s) * Math.abs(s) ** 0.9,
+        ),
+      );
+    }
+    draw(n, [outline], 0.04);
+    for (const [ax, ay, cx, cy] of [
+      [-1.2, 0, 1.2, 0],
+      [-0.3, -0.4, -0.3, 0.4],
+      [0.4, -0.45, 0.4, 0.45],
+    ]) {
+      draw(n, [[rot(ax, ay), rot(cx, cy)]], 0.03);
+    }
+    return n;
+  };
+  /**
+   * "lupus?", struck through.
+   * @param {Frame} f @param {Hand} by
+   */
+  const lupus = (f, by) => {
+    const n = note();
+    const h = by.h * 0.9 * f.s;
+    write(
+      n,
+      'lupus?',
+      f.x,
+      f.y + h / 2,
+      { ...by, tilt: by.tilt + f.r },
+      0.5,
+      0.9 * f.s,
+    );
+    const { x0, x1, y0, y1 } = n.text[0];
+    const mid = (y0 + y1) / 2;
+    draw(
+      n,
+      [
+        [
+          [x0 + 0.4, mid + 0.3 + rnd(-0.2, 0.2)],
+          [x1 - 0.4, mid - 0.3 + rnd(-0.2, 0.2)],
+        ],
+      ],
+      0.05,
+    );
+    return n;
+  };
+
+  /* ===== placing ===== */
+  /** @type {{ el: Element, cells: Set<number> }[]} */
+  let marks = [];
+  /** What each beat has left to doodle, and how often it's been clicked. */
+  /** @type {number[][]} */
+  let queues = [];
+  /** @type {number[]} */
+  let clicks = [];
+  /** A fresh sheet: nothing on it, every beat's doodles to come. */
+  const reset = () => {
+    marks = [];
+    queues = [];
+    clicks = [];
+    ink.fill(0);
+  };
 
   const layer = () => {
     let notes = svg.querySelector('.strip-notes');
@@ -932,75 +994,18 @@ function startMarks() {
     return notes;
   };
   const written = () => [...svg.querySelectorAll('.strip-note')];
-  /** @param {Element} el @returns {Box[]} */
-  const boxesOf = (el) =>
-    (el.getAttribute('data-boxes') ?? '')
-      .split(',')
-      .filter(Boolean)
-      .map((s) => {
-        const [x0, y0, x1, y1] = s.split(' ').map(Number);
-        return box(x0, y0, x1, y1);
-      });
-
-  let last = '';
-  /**
-   * Marks beat i: a kind from the family that it doesn't carry yet (and
-   * not the last kind written), in the placement that fits best.
-   * @param {number} i @param {Family} family
-   */
-  const mark = (i, family) => {
-    const kinds = FAMILIES[family];
-    const done = new Set(
-      written()
-        .filter((el) => el.getAttribute('data-beat') === String(i))
-        .map((el) => el.getAttribute('data-kind')),
-    );
-    const fresh = kinds.filter((k) => !done.has(k) && k !== last);
-    const kind = pick(fresh.length ? fresh : kinds.filter((k) => k !== last));
-    const printed = labels();
-    const taken = written().flatMap(boxesOf);
-    // The kind picked first; if it can't find a clean spot, the family's
-    // others try, and the best fit wins.
-    /** @type {{ misfit: number, n: Note, kind: string, by: Hand } | undefined} */
-    let best;
-    for (const k of [kind, ...kinds.filter((other) => other !== kind)]) {
-      const by = hand();
-      const options = KINDS[k](geo[i], i, by);
-      // Shuffled, so placements that fit equally well take turns.
-      for (let j = options.length - 1; j > 0; j--) {
-        const r = Math.floor(Math.random() * (j + 1));
-        [options[j], options[r]] = [options[r], options[j]];
-      }
-      for (const n of options) {
-        const score = misfit(n, printed, taken);
-        if (!best || score < best.misfit - 1e-6) {
-          best = { misfit: score, n, kind: k, by };
-        }
-      }
-      if (best && best.misfit < 0.4) break;
-    }
-    if (!best) return;
-    put(best.n, i, best.kind, best.by);
-    last = best.kind;
-  };
 
   /**
-   * Puts a note on the paper, wet, written stroke by stroke.
-   * @param {Note} n @param {number} i @param {string} kind @param {Hand} by
+   * Puts a note on the paper, wet, written stroke by stroke, and fills its
+   * cells.
+   * @param {Note} n @param {number} i @param {string} id @param {Hand} by
    */
-  const put = (n, i, kind, by) => {
+  const put = (n, i, id, by) => {
     const g = document.createElementNS(NS, 'g');
     g.setAttribute('class', 'strip-note strip-note--wet');
-    g.setAttribute('stroke-width', f(by.width));
+    g.setAttribute('stroke-width', f2(by.width));
     g.setAttribute('data-beat', String(i));
-    g.setAttribute('data-kind', kind);
-    g.setAttribute('data-says', n.says.join(' / '));
-    g.setAttribute(
-      'data-boxes',
-      [...n.text, ...n.figure]
-        .map((b) => [b.x0, b.y0, b.x1, b.y1].map((v) => v.toFixed(1)).join(' '))
-        .join(','),
-    );
+    g.setAttribute('data-doodle', id);
     let at = 0;
     for (const s of n.strokes) {
       const path = document.createElementNS(NS, 'path');
@@ -1008,7 +1013,10 @@ function startMarks() {
       path.setAttribute('pathLength', '1');
       g.append(path);
       if (reduced.matches) continue;
-      const duration = Math.max(45, (s.length / by.speed) * 1000);
+      const duration = Math.max(
+        45,
+        (s.length / by.speed) * 1000 * rnd(0.75, 1.3),
+      );
       path.animate(
         [
           { strokeDasharray: '1 1', strokeDashoffset: 1, opacity: 0 },
@@ -1030,9 +1038,251 @@ function startMarks() {
       // The pen lifts between strokes, longer between figure and words.
       at += duration + (s.text ? rnd(40, 90) : rnd(90, 160));
     }
-    const notes = layer();
-    notes.append(g);
-    while (notes.children.length > MOST) notes.firstElementChild?.remove();
+    layer().append(g);
+    const cells = cellsOf(n, 1);
+    for (const c of cells) if (ink[c] < 255) ink[c]++;
+    marks.push({ el: g, cells });
+  };
+  /** @param {number} v */
+  const f2 = (v) => String(Math.round(v * 100) / 100);
+
+  /** The oldest doodle gives way: it fades, and its cells are free. */
+  const evict = () => {
+    const old = marks.shift();
+    if (!old) return false;
+    for (const c of old.cells) if (ink[c]) ink[c]--;
+    old.el.classList.add('strip-note--out');
+    if (reduced.matches) old.el.remove();
+    else {
+      old.el.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 700,
+        fill: 'forwards',
+      }).onfinish = () => old.el.remove();
+    }
+    return true;
+  };
+
+  /**
+   * Where a free doodle goes: sizes from a big one (1.3 at most) down to
+   * `min`, each tried at spots around the click (nearest that fits wins,
+   * with a little chance in it), then, if nothing near fits, further out.
+   * @template T
+   * @param {number} cx @param {number} cy
+   * @param {(f: Frame) => T | null | false} test
+   * @param {{ min: number, turn: number, mirror: boolean }} how
+   */
+  const search = (cx, cy, test, { min, turn, mirror }) => {
+    /** @type {number[]} */
+    const sizes = [];
+    for (let s = rnd(0.8, 1.3); s > min; s *= 0.86) sizes.push(s);
+    sizes.push(min);
+    /** @param {number} s @param {number} from @param {number} reach @param {number} tries */
+    const sweep = (s, from, reach, tries) => {
+      /** @type {{ f: Frame, got: T, score: number } | null} */
+      let best = null;
+      for (let k = 0; k < tries; k++) {
+        const r = from + reach * Math.random() ** 1.5;
+        const a = rnd(0, 2 * Math.PI);
+        const f = frame(
+          cx + r * Math.cos(a),
+          cy + r * Math.sin(a),
+          s,
+          rnd(-turn, turn),
+          mirror && chance(0.5) ? -1 : 1,
+        );
+        const score = r + rnd(0, 1.5);
+        if (best && score >= best.score) continue;
+        const got = test(f);
+        if (got) best = { f, got, score };
+      }
+      return best;
+    };
+    for (const s of sizes) {
+      const near = sweep(s, 0, 11, 40);
+      if (near) return near;
+    }
+    for (const s of sizes.slice(-3)) {
+      const far = sweep(s, 11, W, 160);
+      if (far) return far;
+    }
+    return null;
+  };
+
+  /**
+   * Finishes a free note: when it landed more than about a beat from the
+   * click, a quick arrow back toward it (if there's room), then puts it.
+   * @param {Note} n @param {number} i @param {string} id @param {Hand} by
+   * @param {number} cx @param {number} cy where it was clicked
+   */
+  const settle = (n, i, id, by, cx, cy) => {
+    const pts = n.strokes.flatMap((s) => s.runs.flat());
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    const mx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const my = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const rad =
+      Math.hypot(
+        Math.max(...xs) - Math.min(...xs),
+        Math.max(...ys) - Math.min(...ys),
+      ) / 2;
+    const away = Math.hypot(cx - mx, cy - my);
+    if (away > 15) {
+      const [ux, uy] = [(cx - mx) / away, (cy - my) / away];
+      const long = Math.min(4.5, away - rad - 1.5);
+      if (long > 2) {
+        const a = note();
+        const [sx, sy] = [mx + ux * (rad + 1), my + uy * (rad + 1)];
+        arrow(a, sx, sy, sx + ux * long, sy + uy * long);
+        if (clear(a, null)) n.strokes.push(...a.strokes);
+      }
+    }
+    put(n, i, id, by);
+  };
+
+  /**
+   * A doodle that belongs to the trace: its hook kept, its side, size and
+   * tilt varied until one fits where the pen can reach.
+   * @param {number} i @param {number} d
+   */
+  const attach = (i, d) => {
+    const doodle = LIBRARY[i][d];
+    const g = geo[i];
+    const by = hand();
+    if ('special' in doodle) {
+      if (doodle.special === 'kick') {
+        for (let k = 0; k < 6; k++) {
+          const n = kick(i);
+          if (n && clear(n, true)) {
+            put(n, i, String(d), by);
+            return true;
+          }
+        }
+      } else {
+        for (let k = 0; k < 6; k++) {
+          const n = bracket(i, by);
+          if (clear(n, null)) {
+            put(n, i, String(d), by);
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+    const [ax, ay] = doodle.anchor === 'T' ? [g.tPeak, T_Y] : [g.x, TOP];
+    for (let k = 0; k < 14; k++) {
+      const f = frame(
+        ax,
+        ay,
+        rnd(0.85, 1.15),
+        rnd(-0.1, 0.1),
+        doodle.mirror && chance(0.5) ? -1 : 1,
+      );
+      if (fits(doodle, f, [ax, ay, 2.8])) {
+        put(draws(doodle, f, by), i, String(d), by);
+        return true;
+      }
+    }
+    return false;
+  };
+  /**
+   * A free doodle, near the click, as big as fits; the oldest give way if
+   * nothing does.
+   * @param {number} i @param {number} d @param {number} cx @param {number} cy
+   */
+  const free = (i, d, cx, cy) => {
+    const doodle = /** @type {Extract<Doodle, { pts: number[] }>} */ (
+      LIBRARY[i][d]
+    );
+    for (;;) {
+      const got = search(cx, cy, (f) => fits(doodle, f, null), {
+        min: doodle.min,
+        turn: 0.26,
+        mirror: doodle.mirror,
+      });
+      if (got) {
+        const by = hand();
+        settle(draws(doodle, got.f, by), i, String(d), by, cx, cy);
+        return true;
+      }
+      if (!evict()) return false;
+    }
+  };
+  /**
+   * A made-up note, wherever it fits near the click.
+   * @param {number} i @param {string} id @param {number} cx @param {number} cy
+   * @param {(f: Frame, by: Hand) => Note} make
+   */
+  const idle = (i, id, cx, cy, make) => {
+    for (;;) {
+      const by = hand();
+      const got = search(
+        cx,
+        cy,
+        (f) => {
+          const n = make(f, by);
+          return clear(n, null) && n;
+        },
+        { min: 0.55, turn: 0.2, mirror: false },
+      );
+      if (got) return settle(got.got, i, id, by, cx, cy), true;
+      if (!evict()) return false;
+    }
+  };
+  /**
+   * An idle scribble: loops, a spiral, hatching, a zigzag, or the wave retraced.
+   * @param {number} i @param {number} cx @param {number} cy
+   */
+  const scribble = (i, cx, cy) => {
+    for (const kind of shuffled([...Object.keys(SCRIBBLES), 'retrace'])) {
+      if (kind === 'retrace') {
+        for (let k = 0; k < 4; k++) {
+          const n = retrace(geo[i]);
+          if (n.strokes.length && clear(n, true)) {
+            put(n, i, 's', hand());
+            return;
+          }
+        }
+      } else if (
+        idle(i, 's', cx, cy, (f) => {
+          const n = note();
+          SCRIBBLES[kind](n, f.x, f.y, f.s);
+          return n;
+        })
+      ) {
+        return;
+      }
+    }
+  };
+
+  /**
+   * Doodles on beat i where the click landed (mm).
+   * @param {number} i @param {number} cx @param {number} cy
+   */
+  const mark = (i, cx, cy) => {
+    // A fresh sheet (the old one was torn off): every beat starts over.
+    if (!svg.querySelector('.strip-notes')) reset();
+    printedNow();
+    clicks[i] = (clicks[i] ?? 0) + 1;
+    const queue = (queues[i] ??= shuffled(
+      LIBRARY[i].map((/** @type {unknown} */ _, /** @type {number} */ d) => d),
+    ));
+    // Now and then, not the first thing on a beat, a doubt (it's no doodle).
+    if (clicks[i] > 1 && chance(1 / 12)) {
+      const done = idle(i, '?', cx, cy, (f, by) => lupus(f, by));
+      if (done) return;
+    }
+    for (const [j, d] of queue.entries()) {
+      const doodle = LIBRARY[i][d];
+      const ok =
+        'special' in doodle || doodle.anchor !== 'F'
+          ? attach(i, d)
+          : free(i, d, cx, cy);
+      if (ok) {
+        queue.splice(j, 1);
+        return;
+      }
+    }
+    scribble(i, cx, cy);
   };
 
   // Holding another beat, or none, dries what the last hold wrote.
@@ -1040,20 +1290,21 @@ function startMarks() {
     for (const el of written()) el.classList.remove('strip-note--wet');
   });
   // strip.js has already held the clicked beat. A keyboard click (detail 0)
-  // has no point on the paper, so it marks any part of the beat.
+  // has no point on the paper: any point of the beat will do. The paper is
+  // measured as it is on screen, so a phone's sideways scroll doesn't matter.
   strip.addEventListener('click', (event) => {
     const i = beats.indexOf(/** @type {HTMLElement} */ (event.target));
     if (i < 0 || !beats[i].classList.contains('strip-beat--held')) return;
     const paper = strip.getBoundingClientRect();
     if (event.detail === 0 || !paper.width) {
-      after = chance(0.5);
-      mark(i, pick(/** @type {Family[]} */ (Object.keys(FAMILIES))));
+      mark(i, rnd(geo[i].p, geo[i].t), rnd(4, H - 4));
       return;
     }
-    const x = ((event.clientX - paper.left) / paper.width) * W;
-    const y = ((event.clientY - paper.top) / paper.height) * H;
-    after = x > geo[i].x;
-    mark(i, part(geo[i], x, y));
+    mark(
+      i,
+      ((event.clientX - paper.left) / paper.width) * W,
+      ((event.clientY - paper.top) / paper.height) * H,
+    );
   });
 }
 startMarks();
