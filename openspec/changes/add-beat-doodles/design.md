@@ -116,3 +116,9 @@ Ryan's review of sheet v2 changed the art and the placement; this is what shippe
 - Build size 24.0 KB gzipped (23.2 KB before).
 
 - Follow-up: the Cool S is traced from the Wikipedia outline as 14 straight segments and drawn crisp (doodle flag `s`: no bow, shake, overshoot or tilt; also used for the heart, goalposts, estekan, electrode and footprints). Leader arrows are drawn only for a beat's own doodles, never for the idle pool. Crab, estekan, footprints, electrode, goalposts and heart were redrawn; the stroke simplification tolerance went to 0.4 mm to stay at 24.0 KB.
+
+## Phase 4: frenzy
+
+- The oldest-gives-way fade is gone (and its CSS). The first click that fits nothing sets `raving`; from then every click calls `rave()`, one scrawl from `scrawl(x, y, e)` where e is the click count over 18, capped at 1 (step length, step count and reversals rise with e; half the scrawls are back-and-forth hatching creeping along a line, half a momentum walk with reversals and twirls). Points reflect at the paper's edge. The same generator, tight, draws the idle "loops".
+- Scrawls fill no occupancy cells and may overlap everything; the pen runs 1.5 to 3 times faster with a little width variation. Past 120 scrawls the oldest scrawl element is removed; doodles are never recycled. The minifier misreads `x++ / n` as a regex start, so write the increment on its own line.
+- Size: 24.2 KB gzipped.

@@ -13,7 +13,7 @@
  * a little padding) is checked before a doodle is drawn and filled the
  * moment it is, so rapid clicks can't collide. As the paper fills, doodles
  * shrink to fit, then land further out with an arrow back to their beat;
- * only when nothing fits anywhere does the oldest give way.
+ * only when nothing fits anywhere does the pen lose it and scrawl all over the paper.
  *
  * The held beat's fresh marks are in the pen's crimson; once another beat
  * is held, or none, they dry to the reader's navy. They stay until the
@@ -757,24 +757,45 @@ function startMarks() {
   };
 
   /* ===== scribbles: what a bored pen draws when the doodles are used up ===== */
+  /** Folds v back onto the paper, 1.5 mm in from its edges (0 to m). */
+  const fold = (/** @type {number} */ v, /** @type {number} */ m) => {
+    const p = 2 * (m - 3);
+    const w = (((v - 1.5) % p) + p) % p;
+    return 1.5 + (w > m - 3 ? p - w : w);
+  };
   /**
-   * Each is drawn about (cx, cy), k times its usual size.
-   * @type {Record<string, (n: Note, cx: number, cy: number, k: number) => void>}
+   * A scrawl from (cx, cy): a walk with momentum, sudden reversals and
+   * loops, or back-and-forth hatching creeping along a line. e (0 to 1)
+   * is how wild: small and tight, then long and slashing.
+   * @param {number} cx @param {number} cy @param {number} e @param {boolean} [zig]
    */
-  const SCRIBBLES = {
-    loops: (n, cx, cy, k) => {
-      const turns = rnd(2.3, 3.2);
-      const [w, h] = [rnd(1.0, 1.3) * k, rnd(1.1, 1.5) * k];
-      /** @type {Pt[]} */
-      const pts = [];
-      for (let t = 0; t <= turns * 2 * Math.PI; t += Math.PI / 6) {
-        pts.push([
-          cx - turns * 1.4 * k + 0.45 * k * t - w * Math.sin(t),
-          cy - h * Math.cos(t),
-        ]);
+  const scrawl = (cx, cy, e, zig = chance(0.45)) => {
+    const s = 0.7 + 3.4 * e ** 1.5;
+    const a0 = rnd(0, 6.3);
+    const amp = s * rnd(0.6, 1.6);
+    let [x, y, a, t] = [cx, cy, a0, 0];
+    /** @type {Pt[]} */
+    const pts = [[x, y]];
+    for (let j = 0; j < 6 + 44 * e + rnd(0, 6); j++) {
+      if (zig) {
+        const u = (j % 2 ? 1 : -1) * amp * rnd(0.6, 1.2);
+        x = cx + Math.cos(a0) * j * s * 0.35 - Math.sin(a0) * u;
+        y = cy + Math.sin(a0) * j * s * 0.35 + Math.cos(a0) * u;
+      } else {
+        a += rnd(-0.9, 0.9) + (t ? (t--, 0.9) : 0);
+        if (chance(0.12 + 0.2 * e)) a += Math.PI + rnd(-0.4, 0.4);
+        if (chance(0.08)) t = rnd(5, 9) | 0;
+        x += Math.cos(a) * s * rnd(0.5, 1.3);
+        y += Math.sin(a) * s * rnd(0.5, 1.3);
       }
-      draw(n, [pts], 0.05);
-    },
+      // On the paper: the hand turns back at its edge.
+      x = fold(x, W);
+      y = fold(y, H);
+      pts.push([x, y]);
+    }
+    const n = note();
+    n.strokes.push(stroke([pts], false));
+    return n;
   };
   /**
    * The pen goes over a beat's wave again, a little off, as if tracing it.
@@ -899,6 +920,10 @@ function startMarks() {
   /** @type {(number | string)[]} */
   let bag = [];
   let doubted = false;
+  /** Once nothing fits: the paper is in a frenzy, and how many scrawls so far. */
+  let raving = 0;
+  /** @type {Element[]} */
+  let scrawls = [];
   /** A fresh sheet: nothing on it, every beat's doodles to come. */
   const reset = () => {
     marks = [];
@@ -906,6 +931,8 @@ function startMarks() {
     clicks = [];
     bag = [];
     doubted = false;
+    raving = 0;
+    scrawls = [];
     ink.fill(0);
   };
 
@@ -924,8 +951,9 @@ function startMarks() {
    * Puts a note on the paper, wet, written stroke by stroke, and fills its
    * cells.
    * @param {Note} n @param {number} i @param {string} id @param {Hand} by
+   * @param {boolean} [scrawl] a frenzy scribble: it fills no cells
    */
-  const put = (n, i, id, by) => {
+  const put = (n, i, id, by, scrawl = false) => {
     const g = document.createElementNS(NS, 'g');
     g.setAttribute('class', 'strip-note strip-note--wet');
     g.setAttribute('stroke-width', f2(by.width));
@@ -964,6 +992,12 @@ function startMarks() {
       at += duration + (s.text ? rnd(40, 90) : rnd(90, 160));
     }
     layer().append(g);
+    if (scrawl) {
+      scrawls.push(g);
+      // Lost in the chaos: the oldest scrawl is recycled, never a doodle.
+      if (scrawls.length > 120) scrawls.shift()?.remove();
+      return;
+    }
     const cells = cellsOf(n, 1);
     for (const c of cells) if (ink[c] < 255) ink[c]++;
     marks.push({ el: g, cells });
@@ -971,15 +1005,18 @@ function startMarks() {
   /** @param {number} v */
   const f2 = (v) => String(Math.round(v * 100) / 100);
 
-  /** The oldest doodle gives way: it fades, and its cells are free. */
-  const evict = () => {
-    const old = marks.shift();
-    if (!old) return false;
-    for (const c of old.cells) if (ink[c]) ink[c]--;
-    // It fades (marks.css), then goes.
-    old.el.classList.add('strip-note--out');
-    setTimeout(() => old.el.remove(), 800);
-    return true;
+  /**
+   * Nothing fits any more: the pen loses it. Every click scrawls over
+   * whatever is there, wilder each time, anywhere on the paper.
+   * @param {number} i @param {number} cx @param {number} cy
+   */
+  const rave = (i, cx, cy) => {
+    const e = Math.min(raving / 18, 1);
+    raving++;
+    const by = hand();
+    by.speed *= 1.5 + 1.5 * e;
+    by.width *= rnd(0.85, 1.35);
+    put(scrawl(cx, cy, e), i, 'scrawl', by, true);
   };
 
   /**
@@ -1106,13 +1143,13 @@ function startMarks() {
     return false;
   };
   /**
-   * A free doodle, near the click, as big as fits; the oldest give way if
-   * nothing does.
+   * A free doodle, near the click, as big as fits; if nothing fits, the
+   * frenzy begins.
    * @param {number} i @param {Extract<Doodle, { pts: number[] }>} doodle @param {string} id
    * @param {number} cx @param {number} cy
    */
   const free = (i, doodle, id, cx, cy) => {
-    for (;;) {
+    {
       const got = search(cx, cy, (f) => fits(doodle, f, null), {
         min: doodle.min,
         turn: doodle.steady ? 0.02 : 0.26,
@@ -1123,7 +1160,9 @@ function startMarks() {
         settle(draws(doodle, got.f, by), i, id, by, cx, cy);
         return true;
       }
-      if (!evict()) return false;
+      // Nowhere at all: the frenzy begins (the doubt may just go unsaid).
+      if (id !== '?') raving ||= 1;
+      return false;
     }
   };
   /**
@@ -1132,7 +1171,7 @@ function startMarks() {
    * @param {(f: Frame, by: Hand) => Note} make
    */
   const idle = (i, id, cx, cy, make) => {
-    for (;;) {
+    {
       const by = hand();
       const got = search(
         cx,
@@ -1144,7 +1183,8 @@ function startMarks() {
         { min: 0.55, turn: 0.2, mirror: false },
       );
       if (got) return settle(got.got, i, id, by, cx, cy), true;
-      if (!evict()) return false;
+      raving ||= 1;
+      return false;
     }
   };
   /**
@@ -1162,11 +1202,7 @@ function startMarks() {
       }
       return false;
     }
-    return idle(i, kind, cx, cy, (f) => {
-      const n = note();
-      SCRIBBLES[kind](n, f.x, f.y, f.s);
-      return n;
-    });
+    return idle(i, kind, cx, cy, (f) => scrawl(f.x, f.y, 0.1, false));
   };
 
   /**
@@ -1181,6 +1217,7 @@ function startMarks() {
     const queue = (queues[i] ??= shuffled(
       LIBRARY[i].map((/** @type {unknown} */ _, /** @type {number} */ d) => d),
     ));
+    if (raving) return rave(i, cx, cy);
     // Now and then, not the first thing on a beat, a doubt (it's no doodle).
     if (!doubted && clicks[i] > 1 && chance(1 / 12)) {
       doubted = free(i, DOUBT, '?', cx, cy);
@@ -1196,6 +1233,7 @@ function startMarks() {
         queue.splice(j, 1);
         return;
       }
+      if (raving) return rave(i, cx, cy);
     }
     // The beat's own are used up: the bored pen, a shuffle bag for the sheet.
     if (!bag.length) {
@@ -1215,8 +1253,9 @@ function startMarks() {
           : scribble(i, cx, cy, item);
       // The retraced wave may have no room; it sits this pass out.
       if (ok) return;
+      if (raving) return rave(i, cx, cy);
     }
-    scribble(i, cx, cy, 'loops');
+    if (!scribble(i, cx, cy, 'loops')) rave(i, cx, cy);
   };
 
   // Holding another beat, or none, dries what the last hold wrote.

@@ -25,3 +25,9 @@
 - [x] 3.3 "lupus?" at most once per sheet
 - [x] 3.4 Delta-encoded stroke data to hold the build at 24.0 KB gzipped
 - [x] 3.5 Tests: three per beat, pool no repeats, lupus once, 300-click non-overlap
+
+## Phase 4: frenzy
+
+- [x] 4.1 Remove the oldest-fades eviction and its CSS
+- [x] 4.2 Escalating scrawls from the first click that fits nothing, bounded DOM (120), reset on tear-off
+- [x] 4.3 Tests: no removals, growth, on paper, DOM cap, tear-off reset, reduced motion

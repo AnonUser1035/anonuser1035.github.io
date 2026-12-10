@@ -85,7 +85,7 @@ The "thanks" doodle on the December 2024 beat SHALL be the Persian word مرسی
 
 ### Requirement: Ink and lifecycle are unchanged
 
-Doodles SHALL be crimson while the beat is held and dry to `--color-pen` when another beat is held or none; they SHALL be written stroke by stroke and appear whole under reduced motion; they SHALL stay hidden from screen readers; the oldest mark SHALL give way (fade out) only when nothing fits anywhere.
+Doodles SHALL be crimson while the beat is held and dry to `--color-pen` when another beat is held or none; they SHALL be written stroke by stroke and appear whole under reduced motion; they SHALL stay hidden from screen readers; when nothing fits anywhere the paper SHALL go into a frenzy (below) and no mark SHALL disappear.
 
 #### Scenario: Wet to dry
 
@@ -100,7 +100,7 @@ Doodles SHALL be crimson while the beat is held and dry to `--color-pen` when an
 #### Scenario: Full paper
 
 - **WHEN** a doodle fits nowhere at any size
-- **THEN** the oldest mark fades out, its cells are freed, placement is retried, and the removed doodle is not redrawn on that beat
+- **THEN** the sheet is in a frenzy until it is torn off: no doodle is removed or faded, and every further click draws a scrawl
 
 ### Requirement: Nothing overlaps
 
@@ -137,3 +137,17 @@ Doodles SHALL be encoded as letter-pair strokes in the style of `GLYPHS` and dra
 
 - **WHEN** the site is built
 - **THEN** the build's size line shows the homepage at about 23 KB gzipped, from 21.6 KB before the change
+
+### Requirement: A full sheet goes into a frenzy
+
+From the first click that fits nothing until the tear-off, every click SHALL draw one erratic single-stroke scrawl, and nothing SHALL be removed. Scrawls SHALL start a few millimetres across and grow, lengthen, speed up and turn wilder over about 18 clicks, then hold. They MAY overlap anything but SHALL stay on the paper. At most 120 scrawls SHALL be kept (the oldest scrawl is recycled, never a doodle), and the tear-off SHALL reset the frenzy.
+
+#### Scenario: Frenzy grows
+
+- **WHEN** a click fits nothing and clicking goes on
+- **THEN** scrawls get larger and no doodle is removed
+
+#### Scenario: Tear-off
+
+- **WHEN** the printout is torn off in a frenzy
+- **THEN** fresh paper draws doodles again and no scrawl until it fills

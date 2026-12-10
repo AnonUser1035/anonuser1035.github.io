@@ -6,11 +6,15 @@ import { loadHome } from './page.ts';
 const $ = (selector: string) => document.querySelector(selector) as HTMLElement;
 const $$ = (selector: string) => [...document.querySelectorAll(selector)];
 const beat = (i: number) => $$('.strip-beat')[i] as HTMLElement;
-/** Every doodle on the sheet, the one fading out as well. */
-const all = () => $$('.strip > .strip-svg .strip-note') as SVGGElement[];
-/** The doodles that are staying. */
-const notes = () =>
-  all().filter((n) => !n.classList.contains('strip-note--out'));
+/** Every doodle on the sheet (the frenzy's scrawls are apart). */
+const all = () =>
+  ($$('.strip > .strip-svg .strip-note') as SVGGElement[]).filter(
+    (n) => n.getAttribute('data-doodle') !== 'scrawl',
+  );
+const notes = all;
+/** The frenzy's scrawls, oldest first. */
+const scrawls = () =>
+  $$('.strip > .strip-svg .strip-note[data-doodle="scrawl"]') as SVGGElement[];
 const wet = () =>
   notes().filter((n) => n.classList.contains('strip-note--wet'));
 const click = (target: Element, init: MouseEventInit = {}) =>
@@ -354,7 +358,7 @@ describe('pen doodles', () => {
     fresh(20261209);
     spam(300);
     const marks = notes();
-    expect(marks.length).toBeGreaterThan(100);
+    expect(marks.length).toBeGreaterThan(60);
     // A grid of every mark's ink points, 0.4 mm cells.
     const cells = new Map<string, Array<[Pt, number]>>();
     const points = marks.map(inkOf);
@@ -419,30 +423,96 @@ describe('pen doodles', () => {
     expect(touching).toBe(0);
   }, 30000);
 
-  it('shrink as the paper fills, and give the oldest way when nothing fits', () => {
-    vi.useFakeTimers();
-    fresh(7);
-    spam(60);
-    const early = notes().length;
-    // Hammering one beat.
-    for (
-      let k = 0;
-      k < 700 && all().every((m) => !m.classList.contains('strip-note--out'));
-      k++
-    ) {
+  /** Hammers one beat until the paper gives up and the frenzy begins. */
+  const frenzy = () => {
+    for (let k = 0; k < 1500 && !scrawls().length; k++) {
       at(7, beatX(7) + 2, 3 + (k % 24));
       if (k % 7 === 0) spam(3);
     }
-    const out = all().filter((m) => m.classList.contains('strip-note--out'));
+    expect(scrawls().length).toBeGreaterThan(0);
+  };
+  const reach = (el: Element) => {
+    const pts = inkOf(el);
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    return Math.hypot(
+      Math.max(...xs) - Math.min(...xs),
+      Math.max(...ys) - Math.min(...ys),
+    );
+  };
+
+  it('shrink as the paper fills, then lose it: nothing fades, scrawls begin', () => {
+    fresh(7);
+    spam(60);
+    const early = notes().length;
+    frenzy();
     expect(early).toBe(60);
-    expect(out.length).toBeGreaterThan(0);
-    // The oldest goes first, fading, then gone.
-    expect(all()[0]).toBe(out[0]);
-    vi.advanceTimersByTime(1000);
-    expect(all()).not.toContain(out[0]);
-    // And what's left still doesn't touch.
-    const marks = notes();
-    expect(marks.length).toBeGreaterThan(early);
+    const kept = notes();
+    expect(kept.length).toBeGreaterThan(early);
+    for (let k = 0; k < 40; k++) at(7, beatX(7) + 2, 3 + (k % 24));
+    // Every doodle is still there, and nothing is fading.
+    for (const m of kept) expect(all()).toContain(m);
+    expect(notes()).toHaveLength(kept.length);
+    expect($$('.strip-note--out')).toHaveLength(0);
+    expect(scrawls().length).toBeGreaterThan(30);
+  });
+
+  it('scrawl wilder with every click, and stay on the paper', () => {
+    fresh(3);
+    spam(60);
+    frenzy();
+    for (let k = 0; k < 40; k++) at(7, beatX(7) + 2, 3 + (k % 24));
+    const sizes = scrawls().map(reach);
+    const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
+    // Tight at first, a few mm across; then sprawling over several beats.
+    expect(mean(sizes.slice(0, 4))).toBeLessThan(12);
+    expect(mean(sizes.slice(-10))).toBeGreaterThan(mean(sizes.slice(0, 4)) * 4);
+    expect(Math.max(...sizes)).toBeGreaterThan(60);
+    // Never off the paper.
+    for (const g of scrawls()) {
+      for (const [x, y] of inkOf(g)) {
+        // (The pen's curve may overshoot a turn by a fraction of a mm.)
+        expect(x).toBeGreaterThanOrEqual(-0.5);
+        expect(x).toBeLessThanOrEqual(WIDTH + 0.5);
+        expect(y).toBeGreaterThanOrEqual(-0.5);
+        expect(y).toBeLessThanOrEqual(HEIGHT + 0.5);
+      }
+    }
+  });
+
+  it('keep the page light in a frenzy: scrawls are recycled, doodles never', () => {
+    fresh(5);
+    spam(60);
+    frenzy();
+    const kept = notes();
+    for (let k = 0; k < 300; k++) at(k % 15, beatX(k % 15) + 2, 3 + (k % 24));
+    expect(scrawls().length).toBeLessThanOrEqual(120);
+    expect(scrawls().length).toBeGreaterThan(100);
+    expect(notes()).toHaveLength(kept.length);
+  });
+
+  it('start over when the printout is torn off in a frenzy', () => {
+    const { animations } = fresh(9);
+    spam(60);
+    frenzy();
+    click(beat(6));
+    $('.strip-pen-hit').dispatchEvent(
+      new MouseEvent('click', { bubbles: true }),
+    );
+    const torn = $('.strip-torn');
+    animations.find((a) => a.target === torn)?.finish();
+    // Fresh paper: doodles again, a frenzy only when it fills again.
+    for (let k = 0; k < 6; k++) at(4, beatX(4) + k, 4 + k * 3);
+    expect(scrawls()).toHaveLength(0);
+    expect(notes()).toHaveLength(6);
+  });
+
+  it('scrawl whole under reduced motion', () => {
+    const page = fresh(4, { reducedMotion: true });
+    spam(60);
+    frenzy();
+    expect(scrawls().length).toBeGreaterThan(0);
+    expect(page.animations).toHaveLength(0);
   });
 
   it('write the same doodles for the same luck', () => {
