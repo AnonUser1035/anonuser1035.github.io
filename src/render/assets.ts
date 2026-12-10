@@ -1,8 +1,8 @@
 /**
  * Reads the stylesheets and client scripts and minifies them just enough to
- * inline. Deliberately simple: the sources avoid the constructs these regexes
- * can't handle (comment markers inside strings, statements that rely on
- * automatic semicolon insertion across lines).
+ * inline. The CSS pass is regexes (the sources keep comment markers out of
+ * strings); the JS pass is a small tokenizer that only removes comments and
+ * spaces that don't matter, so it can't change what the code means.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -23,13 +23,111 @@ export function minifyCss(css: string): string {
     .trim();
 }
 
+/** Words after which a slash starts a regular expression, not a division. */
+const BEFORE_REGEX = new Set([
+  'return',
+  'typeof',
+  'case',
+  'in',
+  'of',
+  'void',
+  'delete',
+  'throw',
+  'new',
+  'else',
+  'do',
+]);
+
+/**
+ * Drops comments and the spaces that don't matter, one pass over the
+ * source. Line breaks stay (one per run), so statements never run together,
+ * and strings, templates and regular expressions are copied untouched.
+ */
 export function minifyJs(js: string): string {
-  return js
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith('//'))
-    .join('\n');
+  const word = /[\w$]/;
+  let out = '';
+  let i = 0;
+  let gap = false; // whitespace seen since the last token
+  let newline = false;
+  let last = ''; // the last token, for telling a regex from a division
+
+  const emit = (token: string) => {
+    if (out && newline) out += '\n';
+    else if (gap && out) {
+      const a = out[out.length - 1];
+      const b = token[0];
+      if (
+        (word.test(a) && word.test(b)) ||
+        (/[+-]/.test(a) && a === b) ||
+        (/\d/.test(a) && b === '.')
+      ) {
+        out += ' ';
+      }
+    }
+    out += token;
+    last = token;
+    gap = false;
+    newline = false;
+  };
+
+  while (i < js.length) {
+    const c = js[i];
+    if (c === '\n') {
+      newline = true;
+      gap = true;
+      i += 1;
+    } else if (/\s/.test(c)) {
+      gap = true;
+      i += 1;
+    } else if (c === '/' && js[i + 1] === '/') {
+      while (i < js.length && js[i] !== '\n') i += 1;
+    } else if (c === '/' && js[i + 1] === '*') {
+      const end = js.indexOf('*/', i + 2);
+      if (/\n/.test(js.slice(i, end))) newline = true;
+      gap = true;
+      i = end + 2;
+    } else if (c === '"' || c === "'" || c === '`') {
+      let j = i + 1;
+      let depth = 0; // ${ } nesting inside a template
+      while (j < js.length && (js[j] !== c || depth > 0)) {
+        if (js[j] === '\\') j += 1;
+        else if (c === '`' && js[j] === '$' && js[j + 1] === '{') {
+          depth += 1;
+          j += 1;
+        } else if (c === '`' && js[j] === '}' && depth > 0) depth -= 1;
+        j += 1;
+      }
+      emit(js.slice(i, j + 1));
+      i = j + 1;
+    } else if (
+      c === '/' &&
+      (last === '' ||
+        (!/[\w$)\]}]$/.test(last) && !word.test(last[0])) ||
+        BEFORE_REGEX.has(last))
+    ) {
+      let j = i + 1;
+      let inClass = false;
+      while (j < js.length && (js[j] !== '/' || inClass)) {
+        if (js[j] === '\\') j += 1;
+        else if (js[j] === '[') inClass = true;
+        else if (js[j] === ']') inClass = false;
+        j += 1;
+      }
+      j += 1;
+      while (j < js.length && /[a-z]/.test(js[j])) j += 1; // flags
+      emit(js.slice(i, j));
+      i = j;
+    } else if (word.test(c)) {
+      let j = i + 1;
+      while (j < js.length && word.test(js[j])) j += 1;
+      emit(js.slice(i, j));
+      i = j;
+    } else {
+      emit(c);
+      i += 1;
+    }
+  }
+  return out;
 }
 
 /** Stylesheets from src/styles, in order. */
