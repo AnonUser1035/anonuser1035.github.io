@@ -54,11 +54,27 @@
   animation: strip-print linear both;
 }
 
+/* The pen's position for the scripts (cx, cy and the delay); the dot itself
+   is .strip-pen-dot below, so the blink runs on the compositor. */
 .strip-pen {
-  fill: var(--color-marker);
-  animation:
-    strip-appear 0s both,
-    strip-pulse 1.6s ease-in-out infinite;
+  fill: none;
+}
+
+/* A 1.3 mm dot (r 0.65 on the 250 mm paper), centered on the pen. It
+   appears when the print finishes, then blinks. Only opacity animates. */
+.strip-pen-dot {
+  position: absolute;
+  width: 0.52%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background-color: var(--color-marker);
+  pointer-events: none;
+  will-change: opacity;
+  /* Hidden until the inline delay (the print's length) ends; one animation
+     only, since a second opacity animation keeps it off the compositor. */
+  opacity: 0;
+  animation: strip-pulse 1.6s ease-in-out infinite;
 }
 
 /* The shown beat (hovered, focused or held) in heavier ink. */
@@ -80,15 +96,6 @@
   }
 }
 
-@keyframes strip-appear {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @keyframes strip-pulse {
   0%,
   100% {
@@ -101,8 +108,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .strip-reveal,
-  .strip-pen,
   .strip-beat {
+    animation: none;
+  }
+
+  .strip-pen-dot {
+    opacity: 1;
     animation: none;
   }
 }

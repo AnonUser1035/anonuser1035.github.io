@@ -62,6 +62,10 @@ export function strip() {
     '<g class="strip-marks"></g>' +
     '</svg>';
 
+  // The pen's blink is an HTML dot over the strip, so it animates on the
+  // compositor; the SVG circle stays as the pen's position for the scripts.
+  const penDot = `<span class="strip-pen-dot" style="left:${pct(geometry.pen.x)};top:${fixed((geometry.pen.y / STRIP_HEIGHT_MM) * 100, 4)}%;${penStyle}" aria-hidden="true"></span>`;
+
   const ticks = items
     .filter((b) => b.tick)
     .map(
@@ -97,6 +101,7 @@ export function strip() {
     '<div class="strip-frame"><div class="strip-scroller">' +
     `<div class="strip" role="listbox" aria-orientation="horizontal" aria-label="Milestones on the rhythm strip" data-width="${STRIP_WIDTH_MM}" data-height="${STRIP_HEIGHT_MM}" data-marker-y="${fixed(R_MARKER_Y)}" data-baseline="${BASELINE_MM}" data-wave-y="${waveY}">` +
     svg +
+    penDot +
     '<span class="strip-print strip-print--lead" aria-hidden="true">II</span>' +
     '<span class="strip-print strip-print--speed" aria-hidden="true">25 mm/s · 10 mm/mV</span>' +
     ticks +
