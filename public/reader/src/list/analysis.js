@@ -3,6 +3,7 @@
 //   per-frame prediction from the fit actually used, blink and face filter,
 //   a session affine map fitted on guided-pass frames (target = highlighted item center),
 //   a per-page median shift on the free pass, nearest-item assignment within 180 px,
+//   guided-pass accuracy with its own per-page shift on the guided frames,
 //   dwell = assigned frames x 33.3 ms, then per-condition mean, SD, SE and 95% t interval.
 //   Several sessions are scaled to a common session mean before pooling (poolSessions).
 import { predict } from "../ridge.js";
@@ -253,22 +254,8 @@ export function analyzeSession(exp, opts = {}) {
     .map((it, i) => ({ item_index: i, item_id: it.item_id, condition: it.condition, text: it.text, frames: frames.get(i), dwell_ms: frames.get(i) * frameMs }))
     .filter((it) => freeItems.has(it.item_index));
 
-  // Guided accuracy: session map plus the page's free-pass shift; median of the item's frames nearest to it.
-  let correct = 0;
-  let scored = 0;
-  for (const [page, centers] of gCenters) {
-    const shift = shifts.get(page) ?? [0, 0];
-    for (const c of centers) {
-      const pts = guided.filter((g) => g.page_index === page && g.item_index === c.item_index).map((g) => {
-        const q = applyAffine(A, g.pred);
-        return [q[0] - shift[0], q[1] - shift[1]];
-      });
-      if (!pts.length) continue;
-      scored++;
-      const { k } = nearest(median2(pts), centers.map((x) => x.center));
-      if (centers[k].item_index === c.item_index) correct++;
-    }
-  }
+  const acc = guidedAccuracy(guided, A, gCenters, true);
+  const accRaw = guidedAccuracy(guided, A, gCenters, false);
   const nGuidedItems = (exp.list.guided_truth ?? []).length;
   const perPage = [...gCenters.values()].map((c) => c.length);
   const chance = perPage.length ? mean(perPage.map((n) => 1 / n)) : NaN;
@@ -284,9 +271,35 @@ export function analyzeSession(exp, opts = {}) {
     affine: A,
     pages,
     items: outItems,
-    guided_accuracy: { correct, scored, n_items: nGuidedItems, pct: scored ? (100 * correct) / scored : NaN, chance_pct: 100 * chance },
+    guided_accuracy: { ...acc, n_items: nGuidedItems, chance_pct: 100 * chance, without_shift: accRaw },
     by_condition: summarizeByCondition(outItems),
   };
+}
+
+// Guided-pass accuracy. Guided frames through the session map; with `shift`, per guided page the median of
+// that page's mapped guided frames is moved onto the mean of its guided-layout item centers. An item is correct
+// when the median of its own frames is nearest its own center among the page's items.
+export function guidedAccuracy(guided, A, gCenters, shift = true) {
+  let correct = 0;
+  let scored = 0;
+  for (const [page, centers] of gCenters) {
+    const onPage = guided.filter((g) => g.page_index === page).map((g) => ({ item_index: g.item_index, q: applyAffine(A, g.pred) }));
+    if (!onPage.length) continue;
+    let d = [0, 0];
+    if (shift) {
+      const mq = median2(onPage.map((f) => f.q));
+      const mc = mean2(centers.map((c) => c.center));
+      d = [mq[0] - mc[0], mq[1] - mc[1]];
+    }
+    const pts = centers.map((c) => c.center);
+    for (const c of centers) {
+      const own = onPage.filter((f) => f.item_index === c.item_index).map((f) => [f.q[0] - d[0], f.q[1] - d[1]]);
+      if (!own.length) continue;
+      scored++;
+      if (centers[nearest(median2(own), pts).k].item_index === c.item_index) correct++;
+    }
+  }
+  return { correct, scored, pct: scored ? (100 * correct) / scored : NaN };
 }
 
 // ---- several sessions ----
