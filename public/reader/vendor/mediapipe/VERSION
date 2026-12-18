@@ -1,0 +1,12 @@
+Package: @mediapipe/tasks-vision 1.4.0 (Apache-2.0, see LICENSE and NOTICE)
+Source: npm pack @mediapipe/tasks-vision@1.4.0
+Model URL: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+Model SHA-256: 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
+
+Files copied unchanged from the package: vision_bundle.mjs, wasm/vision_wasm_internal.js,
+wasm/vision_wasm_internal.wasm. The *_module_internal variants are not used (they load only
+when forVisionTasks is called with true) and were left out.
+
+Network note: vision_bundle.mjs contains a metrics logger that posts to
+https://odml.pa.googleapis.com/v1/log (see NOTICE). The page CSP (connect-src 'self')
+blocks it. Do not loosen connect-src.

@@ -1,0 +1,81 @@
+:root { color-scheme: dark; --bg: #14161a; --fg: #e8e8e6; --dim: #9aa0a6; --acc: #6cb6ff; --bad: #ff7a7a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 17px/1.5 system-ui, sans-serif; }
+main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+h2 { font-size: 1.1rem; margin: 1.5rem 0 .4rem; }
+ul, ol { padding-left: 1.3rem; margin: .3rem 0; }
+button { font: inherit; padding: .55rem 1.1rem; border-radius: 6px; border: 1px solid #4a4f57; background: #23272e; color: var(--fg); cursor: pointer; margin: .4rem .5rem .4rem 0; }
+button.primary { background: var(--acc); color: #06121f; border-color: var(--acc); font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+.dim { color: var(--dim); }
+.bad { color: var(--bad); }
+.row { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
+table { border-collapse: collapse; margin: .5rem 0; font-variant-numeric: tabular-nums; }
+th, td { padding: .2rem .8rem .2rem 0; text-align: left; border-bottom: 1px solid #2c3037; }
+th { color: var(--dim); font-weight: 500; }
+.flag { border: 2px solid var(--bad); padding: .7rem 1rem; border-radius: 8px; margin: 1rem 0; }
+.readout { font: 14px/1.5 ui-monospace, monospace; color: var(--dim); white-space: pre; }
+
+/* Camera preview: mirrored by CSS only. Landmarks are computed on the unmirrored frame. */
+#cam { position: fixed; right: 12px; bottom: 12px; width: 200px; height: 112px; object-fit: cover; transform: scaleX(-1); border-radius: 6px; border: 1px solid #333; z-index: 5; background: #000; }
+#cam.cam-large { right: auto; bottom: auto; top: 9.5rem; left: max(1.25rem, calc((100vw - 46rem) / 2 + 1.25rem)); width: 480px; height: 270px; z-index: 1; }
+.cam-space { height: 330px; }
+#cam.cam-off { opacity: 0; pointer-events: none; width: 160px; height: 90px; }
+
+/* Calibration and validation stage: full viewport. */
+#stage { position: fixed; inset: 0; background: var(--bg); z-index: 3; }
+.target { position: fixed; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: #ffd24a; box-shadow: 0 0 0 2px #14161a; animation: shrink 1.5s linear forwards; }
+.target::after { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #14161a; }
+@keyframes shrink { from { transform: scale(1); } to { transform: scale(.55); } }
+#dot { position: fixed; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: rgba(108, 182, 255, .75); border: 2px solid #fff; z-index: 4; pointer-events: none; }
+.hud { position: fixed; left: 16px; top: 16px; z-index: 6; }
+
+#warn { position: fixed; inset: 0; z-index: 10; background: rgba(10, 10, 12, .92); display: flex; align-items: center; justify-content: center; }
+#warn[hidden], #dot[hidden] { display: none; }
+#warn .box { max-width: 30rem; padding: 1.5rem; border: 2px solid var(--bad); border-radius: 10px; background: var(--bg); }
+
+.card-box { height: 90px; border: 2px solid var(--acc); border-radius: 8px; background: rgba(108, 182, 255, .12); margin: 1rem 0; display: flex; align-items: center; justify-content: center; color: var(--dim); }
+input[type=range] { width: min(100%, 32rem); }
+input[type=number] { font: inherit; width: 6rem; padding: .3rem; background: #23272e; color: var(--fg); border: 1px solid #4a4f57; border-radius: 4px; }
+
+/* Reading pages. Sizes come from JS in degrees. System fonts only. */
+html.reading-on, html.reading-on body { overflow: hidden; }
+#reading { position: fixed; inset: 0; z-index: 3; overflow: hidden; background: var(--bg); }
+.rtext { position: absolute; margin: 0; text-align: left; color: var(--fg); font-family: ui-serif, Georgia, "Times New Roman", serif; letter-spacing: .01em; }
+.rtext.hidden { visibility: hidden; }
+.rtext .w { white-space: nowrap; border-radius: 6px; }
+.rtext .w.hl { background: #ffd24a; color: #14161a; box-shadow: 0 0 0 3px #ffd24a; }
+.drift { position: fixed; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: #ffd24a; box-shadow: 0 0 0 2px #14161a; cursor: pointer; z-index: 4; }
+.drift::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #14161a; }
+.countdown { position: fixed; z-index: 4; font: 600 3rem/1 system-ui, sans-serif; color: var(--acc); transform: translate(-50%, -50%); }
+.done { position: fixed; right: 24px; bottom: 16px; z-index: 4; }
+.fixed-corner { position: fixed; right: 24px; bottom: 16px; z-index: 4; }
+
+/* List mode. Sizes come from JS in degrees. Same highlight as the reading page. */
+#listing { position: fixed; inset: 0; z-index: 3; overflow: hidden; background: var(--bg); }
+.lgrid.hidden { visibility: hidden; }
+.litem { position: fixed; transform: translate(-50%, -50%); white-space: nowrap; line-height: 1.25; color: var(--fg); font-family: ui-serif, Georgia, "Times New Roman", serif; letter-spacing: .01em; border-radius: 6px; }
+.litem.hl { background: #ffd24a; color: #14161a; box-shadow: 0 0 0 3px #ffd24a; }
+.countbar { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+.count-prompt { position: fixed; text-align: center; color: #6f757c; font-family: system-ui, sans-serif; white-space: nowrap; }
+.count-btn { position: fixed; margin: 0; padding: 0; pointer-events: auto; background: transparent; color: #7d838a; border: 1px solid #343941; border-radius: 6px; font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums; line-height: 1; }
+.count-btn:hover { color: var(--fg); border-color: #5a606a; }
+.count-btn:focus { outline: none; }
+.preview-info { position: fixed; left: 12px; top: 10px; z-index: 5; font: 13px/1.4 ui-monospace, monospace; color: var(--dim); white-space: pre; pointer-events: none; }
+.picker { list-style: none; padding: 0; }
+.picker li { margin: .3rem 0; }
+.picker .dim { margin-left: .4rem; font-size: .9rem; }
+
+/* Start page and results. The chart keeps a white background in the dark page. */
+main.wide { max-width: 78rem; }
+a.btn { display: inline-block; font: inherit; padding: .55rem 1.1rem; border-radius: 6px; border: 1px solid #4a4f57; background: #23272e; color: var(--fg); text-decoration: none; margin: .4rem .5rem .4rem 0; }
+a.btn.primary { background: var(--acc); color: #06121f; border-color: var(--acc); font-weight: 600; }
+.runs { margin: 1.2rem 0; }
+.privacy { border-left: 3px solid var(--acc); padding-left: .8rem; }
+.chart { background: #fff; border-radius: 6px; padding: 4px; margin: .8rem 0; }
+.chart svg { display: block; width: 100%; height: auto; }
+.summary { font-variant-numeric: tabular-nums; }
+.drop { border: 2px dashed #4a4f57; border-radius: 10px; padding: 1.6rem; text-align: center; color: var(--dim); margin: 1rem 0; }
+.drop.over { border-color: var(--acc); color: var(--fg); }
+.files { font-size: .95rem; }

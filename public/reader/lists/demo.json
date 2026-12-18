@@ -1,0 +1,111 @@
+{
+  "schema": "reader-list/1",
+  "list_id": "demo",
+  "title": "DEMO list (fake, for testing only)",
+  "kind": "pilot",
+  "block": null,
+  "repetition": null,
+  "seed": 1,
+  "task": {
+    "prompt": "How many items in this list were not real English words?",
+    "answer": 9
+  },
+  "items": [
+    {
+      "item_id": "demo01",
+      "text": "garden",
+      "condition": "word",
+      "base": null,
+      "length": 6,
+      "note": "FAKE demo item, not experiment data"
+    },
+    {
+      "item_id": "demo02",
+      "text": "gardin",
+      "condition": "pseudo_similar",
+      "base": "garden",
+      "length": 6,
+      "note": "FAKE demo item, not experiment data"
+    },
+    {
+      "item_id": "demo03",
+      "text": "plonter",
+      "condition": "pseudo_dissimilar",
+      "base": null,
+      "length": 7,
+      "note": "FAKE demo item, not experiment data"
+    },
+    {
+      "item_id": "demo04",
+      "text": "dnerag",
+      "condition": "scrambled",
+      "base": "garden",
+      "length": 6,
+      "note": "FAKE demo item, not experiment data"
+    },
+    {
+      "item_id": "demo05",
+      "text": "window",
+      "condition": "word",
+      "base": null,
+      "length": 6,
+      "note": "FAKE demo item, not experiment data"
+    },
+    {
+      "item_id": "demo06",
+      "text": "windaw",
+      "condition": "pseudo_similar",
+      "base": "window",
+      "length": 6,
+      "note": "FAKE demo item, not experiment data"
+    },
+    {
+      "item_id": "demo07",
+      "text": "brastik",
+      "condition": "pseudo_dissimilar",
+      "base": null,
+      "length": 7,
+      "note": "FAKE demo item, not experiment data"
+    },
+    {
+      "item_id": "demo08",
+      "text": "wdniow",
+      "condition": "scrambled",
+      "base": "window",
+      "length": 6,
+      "note": "FAKE demo item, not experiment data"
+    },
+    {
+      "item_id": "demo09",
+      "text": "river",
+      "condition": "word",
+      "base": null,
+      "length": 5,
+      "note": "FAKE demo item, not experiment data"
+    },
+    {
+      "item_id": "demo10",
+      "text": "rivor",
+      "condition": "pseudo_similar",
+      "base": "river",
+      "length": 5,
+      "note": "FAKE demo item, not experiment data"
+    },
+    {
+      "item_id": "demo11",
+      "text": "flomed",
+      "condition": "pseudo_dissimilar",
+      "base": null,
+      "length": 6,
+      "note": "FAKE demo item, not experiment data"
+    },
+    {
+      "item_id": "demo12",
+      "text": "rrevi",
+      "condition": "scrambled",
+      "base": "river",
+      "length": 5,
+      "note": "FAKE demo item, not experiment data"
+    }
+  ]
+}

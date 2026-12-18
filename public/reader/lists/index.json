@@ -1,0 +1,195 @@
+{
+  "schema": "reader-list-index/1",
+  "lists": [
+    {
+      "list_id": "demo",
+      "file": "demo.json",
+      "title": "DEMO list (fake, for testing only)",
+      "kind": "pilot",
+      "block": null,
+      "repetition": null,
+      "n_items": 12,
+      "warnings": 0
+    },
+    {
+      "list_id": "pilot",
+      "file": "pilot.json",
+      "title": "Pilot",
+      "kind": "pilot",
+      "block": null,
+      "repetition": null,
+      "n_items": 20,
+      "warnings": 0
+    },
+    {
+      "list_id": "session-1",
+      "file": "session-1.json",
+      "title": "Session 1 (99 items, read once)",
+      "kind": "main",
+      "block": null,
+      "repetition": 1,
+      "n_items": 99,
+      "warnings": 0
+    },
+    {
+      "list_id": "session-2",
+      "file": "session-2.json",
+      "title": "Session 2 (99 items, read once)",
+      "kind": "main",
+      "block": null,
+      "repetition": 1,
+      "n_items": 99,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b1-r1",
+      "file": "main-b1-r1.json",
+      "title": "Block 1, repetition 1",
+      "kind": "main",
+      "block": 1,
+      "repetition": 1,
+      "n_items": 40,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b1-r2",
+      "file": "main-b1-r2.json",
+      "title": "Block 1, repetition 2",
+      "kind": "main",
+      "block": 1,
+      "repetition": 2,
+      "n_items": 40,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b1-r3",
+      "file": "main-b1-r3.json",
+      "title": "Block 1, repetition 3",
+      "kind": "main",
+      "block": 1,
+      "repetition": 3,
+      "n_items": 40,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b2-r1",
+      "file": "main-b2-r1.json",
+      "title": "Block 2, repetition 1",
+      "kind": "main",
+      "block": 2,
+      "repetition": 1,
+      "n_items": 40,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b2-r2",
+      "file": "main-b2-r2.json",
+      "title": "Block 2, repetition 2",
+      "kind": "main",
+      "block": 2,
+      "repetition": 2,
+      "n_items": 40,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b2-r3",
+      "file": "main-b2-r3.json",
+      "title": "Block 2, repetition 3",
+      "kind": "main",
+      "block": 2,
+      "repetition": 3,
+      "n_items": 40,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b3-r1",
+      "file": "main-b3-r1.json",
+      "title": "Block 3, repetition 1",
+      "kind": "main",
+      "block": 3,
+      "repetition": 1,
+      "n_items": 40,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b3-r2",
+      "file": "main-b3-r2.json",
+      "title": "Block 3, repetition 2",
+      "kind": "main",
+      "block": 3,
+      "repetition": 2,
+      "n_items": 40,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b3-r3",
+      "file": "main-b3-r3.json",
+      "title": "Block 3, repetition 3",
+      "kind": "main",
+      "block": 3,
+      "repetition": 3,
+      "n_items": 40,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b4-r1",
+      "file": "main-b4-r1.json",
+      "title": "Block 4, repetition 1",
+      "kind": "main",
+      "block": 4,
+      "repetition": 1,
+      "n_items": 40,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b4-r2",
+      "file": "main-b4-r2.json",
+      "title": "Block 4, repetition 2",
+      "kind": "main",
+      "block": 4,
+      "repetition": 2,
+      "n_items": 40,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b4-r3",
+      "file": "main-b4-r3.json",
+      "title": "Block 4, repetition 3",
+      "kind": "main",
+      "block": 4,
+      "repetition": 3,
+      "n_items": 40,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b5-r1",
+      "file": "main-b5-r1.json",
+      "title": "Block 5, repetition 1",
+      "kind": "main",
+      "block": 5,
+      "repetition": 1,
+      "n_items": 40,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b5-r2",
+      "file": "main-b5-r2.json",
+      "title": "Block 5, repetition 2",
+      "kind": "main",
+      "block": 5,
+      "repetition": 2,
+      "n_items": 40,
+      "warnings": 0
+    },
+    {
+      "list_id": "main-b5-r3",
+      "file": "main-b5-r3.json",
+      "title": "Block 5, repetition 3",
+      "kind": "main",
+      "block": 5,
+      "repetition": 3,
+      "n_items": 40,
+      "warnings": 0
+    }
+  ]
+}

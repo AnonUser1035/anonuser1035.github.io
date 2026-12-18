@@ -3,3 +3,5 @@ node_modules/
 out/
 .dev/
 package-lock.json
+# The gaze tracker under public/reader is a copy of the reader repo, linted and tested there.
+public/reader/

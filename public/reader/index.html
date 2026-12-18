@@ -1,0 +1,29 @@
+<!doctype html>
+<!--
+  Reader, calibrating gaze tracker and reading page. Static site, no build step.
+  No params: start page. ?mode=list&list=<id>: a list session. ?mode=passage: the passage reading session.
+  results.html: results viewer for exported list session files.
+  Dev server:   python3 -m http.server 8000      then open http://localhost:8000/
+  Unit tests:   node --test
+  BLINK parity: PYTHONDONTWRITEBYTECODE=1 /Users/ryan/Projects/26-27/blink/.venv/bin/python analysis/parity_check.py
+  See README.md for the run steps.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <!-- Same-origin only. connect-src 'self' also blocks the metrics logger inside MediaPipe. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>Eye tracking check</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <video id="cam" playsinline muted class="cam-off"></video>
+  <main id="app"></main>
+  <div id="warn" hidden></div>
+  <div id="dot" hidden></div>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

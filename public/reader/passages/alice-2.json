@@ -1,0 +1,15 @@
+{
+  "id": "alice-2",
+  "title": "Alice's Adventures in Wonderland, Chapter V",
+  "source": {
+    "work": "Alice's Adventures in Wonderland",
+    "author": "Lewis Carroll",
+    "gutenberg_ebook": 11,
+    "url": "https://www.gutenberg.org/ebooks/11",
+    "chapter": "Chapter V, Advice from a Caterpillar",
+    "note": "Verbatim excerpt from the Project Gutenberg plain-text edition, whitespace normalized only. Public domain."
+  },
+  "pages": [
+    "The Caterpillar and Alice looked at each other for some time in silence: at last the Caterpillar took the hookah out of its mouth, and addressed her in a languid, sleepy voice."
+  ]
+}
