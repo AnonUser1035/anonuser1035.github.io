@@ -1,7 +1,7 @@
 // Results viewer: pick or drop exported list session files, analyze them here, pool, draw the chart.
 // No network: files are read with the File API and never leave the page.
-import { analyzeSession, poolSessions, dwellCsv, CONDITIONS, CONDITION_LABELS } from "./list/analysis.js";
-import { chartBlock, summaryLine, CSV_NAME } from "./list/results.js";
+import { analyzeSession, poolSessions, dwellCsv, CONDITIONS } from "./list/analysis.js";
+import { chartBlock, LABELS, CSV_NAME } from "./list/results.js";
 import { h } from "./screens.js";
 
 const root = document.getElementById("app");
@@ -43,7 +43,7 @@ function picker() {
     addFiles([...input.files]);
     input.value = "";
   });
-  const zone = h("div", { class: "drop" }, h("p", {}, "Drop reader-list-*.json session files here, or choose them:"), input);
+  const zone = h("div", { class: "drop" }, h("p", {}, "Drag session files here, or choose them:"), input);
   zone.addEventListener("dragover", (e) => {
     e.preventDefault();
     zone.classList.add("over");
@@ -57,18 +57,31 @@ function picker() {
   return zone;
 }
 
+// One row per session, before scaling. The file name sits under the session name to keep the table narrow.
 function sessionTable() {
-  const head = h("tr", {}, ["file", "list", "guided accuracy", ...CONDITIONS.map((c) => `${CONDITION_LABELS[c]} (ms)`)].map((t) => h("th", {}, t)));
-  const rows = loaded.map(({ name, analysis: a }) =>
-    h("tr", {}, [name, a.list_id, `${fmt(a.guided_accuracy.pct)}%`, ...CONDITIONS.map((c) => `${fmt(a.by_condition[c].mean)} \u00b1 ${fmt(a.by_condition[c].ci_half)}`)].map((t) => h("td", {}, t))),
+  const head = h(
+    "thead",
+    {},
+    h("tr", {}, h("th", { rowspan: "2" }, "Session"), h("th", { rowspan: "2" }, "Guided items correct"), h("th", { colspan: String(CONDITIONS.length), class: "group-head" }, "Mean dwell time per item, ms (\u00b1 95% CI half-width)")),
+    h("tr", {}, CONDITIONS.map((c) => h("th", {}, LABELS[c].join(" ")))),
   );
-  return h("table", { class: "files" }, head, rows);
+  const rows = loaded.map(({ name, analysis: a }) => {
+    const g = a.guided_accuracy;
+    return h(
+      "tr",
+      {},
+      h("td", {}, h("div", {}, a.list_id), h("div", { class: "file" }, name)),
+      h("td", {}, Number.isFinite(g?.pct) ? `${g.correct} of ${g.scored} (${fmt(g.pct)}%)` : "n/a"),
+      CONDITIONS.map((c) => h("td", { class: "num" }, `${fmt(a.by_condition[c].mean)} \u00b1 ${fmt(a.by_condition[c].ci_half)}`)),
+    );
+  });
+  return h("div", { class: "table-wrap" }, h("table", { class: "sessions" }, head, h("tbody", {}, rows)));
 }
 
 function render() {
   const nodes = [
     h("h1", {}, "Results viewer"),
-    h("p", {}, "Load one or more session files exported at the end of a list session. The analysis runs in this page; nothing is uploaded."),
+    h("p", { class: "lead" }, "Choose one or more session files (reader-list-...json) from your Downloads folder. The chart and table are computed in this page; nothing is uploaded."),
     picker(),
   ];
   if (problems.length) nodes.push(h("ul", { class: "bad" }, problems.map((p) => h("li", {}, p))));
@@ -85,12 +98,18 @@ function render() {
       render();
     });
     nodes.push(
-      h("p", { class: "summary" }, `${summaryLine(pooled)}${pooled.adjusted ? " (sessions scaled to a common mean)" : ""}.`),
       fig,
-      h("div", {}, png, svg, csv, clear),
-      h("h2", {}, "Per session (unadjusted, mean \u00b1 95% CI half-width)"),
+      h("div", { class: "actions" }, png, svg, csv, clear),
+      h("h2", {}, "Each session on its own"),
+      h("p", {}, "Values before the sessions are scaled to a common mean."),
       sessionTable(),
-      h("p", { class: "dim" }, "Each item's dwell is the free-pass time its nearest-item gaze frames add up to (33.3 ms per frame). With several sessions every item's dwell is multiplied by the grand mean over its session's mean, so session-wide speed differences cancel. Intervals treat items as independent."),
+      h("h2", {}, "How dwell time is measured"),
+      h("ul", { class: "notes" },
+        h("li", {}, "Gaze is first mapped onto the screen using the guided pass, where the looked-at item is known, then corrected for a small offset on each page."),
+        h("li", {}, "In the free pass, each gaze frame (33.3 ms) goes to the nearest item within 180 px. An item's dwell time is the total time of its frames."),
+        h("li", {}, "With more than one session, each item's dwell time is multiplied by the mean over all sessions divided by its own session's mean. This removes differences in overall reading speed between sessions."),
+        h("li", {}, "The intervals are 95% confidence intervals of the mean, based on the t distribution, and treat items as independent."),
+      ),
     );
   }
   nodes.push(h("p", { class: "dim" }, h("a", { href: "./" }, "Back to the start page")));

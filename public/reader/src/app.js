@@ -12,7 +12,7 @@ import { loadList, listSettings } from "./list/lists.js";
 import { runList } from "./list/flow.js";
 import { buildListExport, listFilename } from "./list/export.js";
 import { analyzeSession, poolSessions } from "./list/analysis.js";
-import { chartBlock, summaryLine } from "./list/results.js";
+import { chartBlock } from "./list/results.js";
 import { LANDING, landingLinks } from "./landing.js";
 import { displayFacts, geometryChanges } from "./geometry.js";
 import { DEFAULTS, shuffledGrid, shuffled, hashSeed, orderSeed, pointsToRepeat, chooseBest, enoughPoints } from "./calibrate.js";
@@ -377,14 +377,13 @@ async function listSession() {
   try {
     const pooled = poolSessions([analyzeSession(e)]);
     const block = chartBlock(pooled, saveFile, UI.h);
-    const acc = pooled.sessions[0].guided_accuracy;
-    results = { ...block, line: `${summaryLine(pooled)}. Guided-pass accuracy ${Math.round(acc.pct)}% (chance ${Math.round(acc.chance_pct)}%).` };
+    results = block;
     window.__results = pooled;
   } catch (err) {
     results = {
       error: preview
-        ? "Preview runs record no gaze, so there is no results chart. The file below has the layout and clicks only."
-        : `The results chart could not be made for this session: ${err.message}. The session file is still complete; download it below.`,
+        ? "Preview runs record no gaze, so there is no results chart. The session file has the layout and clicks only."
+        : `The results chart could not be made for this session: ${err.message}. The session file is still complete; download it with the button above.`,
     };
   }
   UI.finishScreen(root, summary, (c) => (c === "json" ? download() : downloadCsv()), results);
@@ -468,8 +467,8 @@ async function main() {
       root,
       title,
       [
-        "The page goes full screen and stays that way until you finish.",
-        "Look at each yellow dot until it disappears. First 9 dots, then 5 more.",
+        "When you press Start, the page switches to full screen. Stay in full screen until the end.",
+        "A yellow dot appears in different places. Look at the center of each dot until it disappears: 9 dots, then 5 more.",
         "Keep your head still and do not change the browser zoom.",
       ],
       "Start",

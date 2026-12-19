@@ -10,25 +10,24 @@ const perPage = (settings) => (settings.count ?? "page") === "page";
 
 export function listInstructions(settings) {
   const pp = perPage(settings);
-  const freeEnd = pp
-    ? "At the bottom of each page, click how many items on that page were not real words (or press that number key). That moves on to the next page."
-    : "Press Next page, and Done on the last page.";
   return [
-    "Sit at arm's length and keep your head still. Move only your eyes.",
-    "You will see letter strings in a grid. Some are real English words, some are not.",
-    settings.guided
-      ? `First a guided pass: a yellow highlight moves from item to item. Look at each highlighted item until the highlight moves. Then a free pass: read every item in order, left to right and top to bottom, and silently judge whether it is a real word.${pp ? " " + freeEnd : ""}`
-      : `Read every item in order, left to right and top to bottom, and silently judge whether it is a real word. ${freeEnd}`,
-    "Before each page a yellow dot appears. Look at the dot and click it while you look at it.",
-    pp ? "Keep count page by page; you do not need a total at the end." : "At the end you will be asked how many items were not real words.",
-    "Do not change the browser zoom and stay in fullscreen.",
-  ];
+    "Keep your head still and move only your eyes.",
+    "You will see a grid of letter strings. Some are real English words; the rest are not.",
+    "Before each page a yellow dot appears. Look at it and click it.",
+    settings.guided ? "Guided pass first: a yellow highlight moves from item to item by itself. Look at each highlighted item until the highlight moves on." : null,
+    `${settings.guided ? "Free pass next" : "Free pass"}: read the items in order, left to right and top to bottom, at your own pace. Decide silently whether each one is a real word.`,
+    pp
+      ? "At the bottom of each free-pass page, click how many items on that page were not real words, or press that number key. This opens the next page."
+      : "Press Next page to go on, and Done on the last page. At the end you will be asked how many items were not real words.",
+    "Stay in full screen and do not change the browser zoom.",
+  ].filter(Boolean);
 }
 
+// [title, ...lines] shown before each pass.
 const INTRO = {
-  guided: ["Guided pass", "A yellow highlight will move from item to item. Look at each highlighted item until the highlight moves on. Each page starts with a dot and a short countdown, and moves on by itself."],
-  free: ["Free pass", "Read every item in order, left to right, then top to bottom. Silently judge whether each is a real English word, and keep count of the ones that are not. Press Next page at the bottom right, and Done on the last page."],
-  free_page: ["Free pass", "Read every item in order, left to right, then top to bottom. Silently judge whether each is a real English word, and count the ones that are not. When you finish a page, click that number at the bottom of the page (or press the number key). That moves on to the next page."],
+  guided: ["Guided pass", "Each page starts with a yellow dot, and one more follows the last page. Look at each dot and click it.", "After a short countdown, look at each item while it is highlighted. The highlight moves on by itself.", "The pages move on by themselves; no other clicks are needed."],
+  free: ["Free pass", "Each page starts with a yellow dot, and one more follows the last page. Look at each dot and click it.", "Read every item in order, left to right and top to bottom, at your own pace.", "Count the items that are not real English words.", "Press Next page at the bottom right, and Done on the last page."],
+  free_page: ["Free pass", "Each page starts with a yellow dot, and one more follows the last page. Look at each dot and click it.", "Read every item in order, left to right and top to bottom, at your own pace.", "Count the items on the page that are not real English words.", "Then click that number at the bottom of the screen, or press the number key. This opens the next page."],
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -113,7 +112,7 @@ export async function runList(ctx) {
       cur.pass = pass;
       open("intro", null, pass);
       const intro = INTRO[pass === "free" && perPage(settings) ? "free_page" : pass];
-      await UI.readyScreen(root, intro[0], [intro[1]], "Continue");
+      await UI.readyScreen(root, intro[0], intro.slice(1), "Continue");
       UI.show(root);
       const page = new ListPage({
         items: list.items,

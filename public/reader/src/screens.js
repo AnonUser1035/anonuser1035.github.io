@@ -253,7 +253,7 @@ export function recalOfferScreen(root) {
 }
 
 // End screen. Calls onChoice("json" | "csv") each time a download is pressed.
-// results (list mode): { fig, png, svg, line } for the chart, or { error } when it could not be made.
+// results (list mode): { fig, png, svg } for the chart, or { error } when it could not be made.
 export function finishScreen(root, { pages, clicks, samples }, onChoice, results = null) {
   const json = h("button", { class: "primary" }, "Download session file");
   json.addEventListener("click", () => onChoice("json"));
@@ -262,15 +262,18 @@ export function finishScreen(root, { pages, clicks, samples }, onChoice, results
     e.preventDefault();
     onChoice("csv");
   });
-  const table = h("table", {}, [["pages read", pages], ["clicks logged", clicks], ["gaze samples in the reading period", samples]].map(([a, b]) => h("tr", {}, h("th", {}, a), h("td", {}, String(b)))));
+  const table = h("table", {}, [["Pages read", pages], ["Clicks logged", clicks], ["Gaze samples recorded", samples]].map(([a, b]) => h("tr", {}, h("th", {}, a), h("td", {}, String(b)))));
   if (results) root.classList.add("wide");
   const nodes = [
     h("h1", {}, "Session complete"),
-    h("p", {}, "Thank you."),
-    results?.fig ? h("div", {}, h("p", { class: "summary" }, results.line), results.fig) : null,
-    results?.error ? h("p", { class: "bad" }, results.error) : null,
-    h("div", {}, json, results?.png ?? null, results?.svg ?? null),
+    h("p", { class: "lead" }, "Thank you. Download your session file now. If you close this tab first, the session is lost."),
+    h("div", {}, json),
     h("p", {}, csv),
+    results?.fig ? h("h2", {}, "Your results") : null,
+    results?.fig ?? null,
+    results?.fig ? h("div", { class: "actions" }, results.png ?? null, results.svg ?? null) : null,
+    results?.error ? h("p", { class: "bad" }, results.error) : null,
+    h("h2", {}, "Session details"),
     table,
     h("p", { class: "dim" }, "Nothing has been uploaded. The file is saved only on this computer. Send it to the researcher yourself."),
   ];
@@ -320,14 +323,21 @@ export function taskScreen(root, prompt) {
   });
 }
 
-// Start page: what the experiment is, privacy, and links to each run and the results viewer.
+// Start page: what the experiment is, what you do, what you need, privacy, then the run links and the results viewer.
 export function landingScreen(root, content, links) {
+  root.classList.add("prose");
   show(
     root,
     h("h1", {}, content.title),
-    ...content.about.map((t) => h("p", {}, t)),
+    ...content.about.map((t) => h("p", { class: "lead" }, t)),
+    h("h2", {}, "What you do"),
+    list(content.steps, "ol"),
+    h("p", {}, content.time),
+    h("h2", {}, "What you need"),
+    list(content.needs),
+    h("h2", {}, "Privacy"),
     h("p", { class: "privacy" }, content.privacy),
-    h("p", { class: "dim" }, content.needs),
+    h("h2", {}, "Start"),
     h("nav", { class: "runs" }, links.map((l) => h("a", { class: `btn${l.primary ? " primary" : ""}`, href: l.href }, l.label))),
   );
 }

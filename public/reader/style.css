@@ -69,13 +69,32 @@ html.reading-on, html.reading-on body { overflow: hidden; }
 
 /* Start page and results. The chart keeps a white background in the dark page. */
 main.wide { max-width: 78rem; }
-a.btn { display: inline-block; font: inherit; padding: .55rem 1.1rem; border-radius: 6px; border: 1px solid #4a4f57; background: #23272e; color: var(--fg); text-decoration: none; margin: .4rem .5rem .4rem 0; }
+main.prose { max-width: 42rem; }
+main.prose p, main.prose li { line-height: 1.6; }
+main li { margin: .25rem 0; }
+.lead { font-size: 1.1rem; line-height: 1.6; }
+a.btn { display: inline-block; font: inherit; padding: .6rem 1.15rem; border-radius: 6px; border: 1px solid #4a4f57; background: #23272e; color: var(--fg); text-decoration: none; margin: .4rem .5rem .4rem 0; }
+a.btn:hover, button:hover { border-color: #7a808a; }
 a.btn.primary { background: var(--acc); color: #06121f; border-color: var(--acc); font-weight: 600; }
-.runs { margin: 1.2rem 0; }
+.runs { margin: .6rem 0 1.5rem; }
 .privacy { border-left: 3px solid var(--acc); padding-left: .8rem; }
-.chart { background: #fff; border-radius: 6px; padding: 4px; margin: .8rem 0; }
+.chart-fig { margin: 1rem 0; }
+.chart { background: #fff; border-radius: 6px; padding: 4px; }
 .chart svg { display: block; width: 100%; height: auto; }
+.chart-fig figcaption { margin-top: .6rem; max-width: 52rem; }
+.chart-fig figcaption p { margin: .15rem 0; }
+.chart-fig figcaption .accuracy { color: var(--dim); font-size: .9rem; }
+.actions { margin: .3rem 0 1rem; }
 .summary { font-variant-numeric: tabular-nums; }
-.drop { border: 2px dashed #4a4f57; border-radius: 10px; padding: 1.6rem; text-align: center; color: var(--dim); margin: 1rem 0; }
-.drop.over { border-color: var(--acc); color: var(--fg); }
-.files { font-size: .95rem; }
+.drop { border: 2px dashed #4a4f57; border-radius: 10px; padding: 1.4rem; text-align: center; color: var(--fg); margin: 1rem 0; }
+.drop p { margin: 0 0 .6rem; }
+.drop input { font: inherit; color: var(--dim); }
+.drop.over { border-color: var(--acc); }
+.table-wrap { overflow-x: auto; }
+table.sessions { font-size: .95rem; }
+table.sessions th, table.sessions td { padding: .45rem .9rem .45rem 0; vertical-align: bottom; }
+table.sessions td { vertical-align: top; }
+table.sessions th.group-head { text-align: center; color: var(--fg); border-bottom: 1px solid #4a4f57; }
+table.sessions td.num { white-space: nowrap; }
+table.sessions .file { color: var(--dim); font-size: .85rem; overflow-wrap: anywhere; }
+.notes li { margin: .35rem 0; line-height: 1.55; }

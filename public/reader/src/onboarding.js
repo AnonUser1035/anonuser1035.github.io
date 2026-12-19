@@ -33,16 +33,17 @@ export const INSTRUCTIONS = {
 };
 
 // List mode: the same privacy and tips, steps for the letter-string lists.
-export const LIST_TIME_ESTIMATE = "about 10 minutes";
+export const LIST_TIME_ESTIMATE = "about 5 minutes";
 
 export const LIST_INSTRUCTIONS = {
-  title: "Eye tracking: word lists",
+  title: "How the session works",
   steps: [
+    "Check that the camera sees your face.",
     "Measure your screen with a credit card (30 seconds).",
-    "Look at 9 dots, one at a time, then 5 more so we can measure accuracy (about 30 seconds).",
-    "Look at a grid of letter strings, page by page: a guided pass with a moving highlight for pilot lists, then a free pass at your own pace.",
-    "Say how many items were not real words.",
-    "Download one file.",
+    "Look at yellow dots as they appear: 9 to calibrate, then 5 to check accuracy (about 30 seconds).",
+    "Read pages of letter strings: first a guided pass that follows a moving highlight, then a free pass at your own pace.",
+    "Count the items that are not real words.",
+    "Download your data file.",
   ],
   privacy: INSTRUCTIONS.privacy,
   tips: INSTRUCTIONS.tips,
