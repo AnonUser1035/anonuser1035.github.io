@@ -114,8 +114,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .strip-reveal,
-  .strip-beat {
+  .strip-reveal {
     animation: none;
   }
 
@@ -177,6 +176,13 @@
 @keyframes strip-arm {
   from {
     visibility: hidden;
+  }
+}
+
+/* Nothing prints, so every beat is ready at once. */
+@media (prefers-reduced-motion: reduce) {
+  .strip-beat {
+    animation: none;
   }
 }
 
