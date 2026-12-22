@@ -174,3 +174,11 @@
 .paper-venue {
   font-style: italic;
 }
+
+.home-link {
+  margin-top: 1em;
+}
+
+.paper-list + .home-link {
+  margin-top: 3em;
+}

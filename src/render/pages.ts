@@ -81,6 +81,8 @@ const authors = (list: string) =>
     .join(`<span class="me">${esc(AUTHOR_KEY)}</span>`);
 
 const nameLink = `<p class="name"><a href="/">${esc(NAME)}</a></p>`;
+/** The name links home too, but nothing about it says so. */
+const homeLink = '<p class="home-link"><a href="/">Go to the homepage</a></p>';
 
 export function talks(): string {
   const items = TALKS.map(
@@ -97,6 +99,7 @@ export function talks(): string {
     '<h1 class="paper-group-name">Talks and posters</h1>' +
     `<p class="talks-note">${inline(`Publications are on [Google Scholar](${PROFILES.scholar}) and [ORCID](${PROFILES.orcid}).`)}</p>` +
     `<ul class="paper-list">${items}</ul>` +
+    homeLink +
     '</div></main>'
   );
 }
@@ -106,6 +109,7 @@ export function notFound(): string {
     '<main class="page page--papers"><div class="column">' +
     nameLink +
     '<p class="body-text">The page you’re looking for doesn’t exist or has been moved.</p>' +
+    homeLink +
     '</div></main>'
   );
 }

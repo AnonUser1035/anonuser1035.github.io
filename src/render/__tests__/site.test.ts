@@ -172,6 +172,16 @@ describe('/talks/', () => {
   });
 });
 
+describe('the way home', () => {
+  it('ends /talks/ and the 404 with a link that says where it goes', () => {
+    for (const doc of [talks, notFound]) {
+      const last = doc.querySelector('.column')?.lastElementChild;
+      expect(last?.textContent).toBe('Go to the homepage');
+      expect(last?.querySelector('a')?.getAttribute('href')).toBe('/');
+    }
+  });
+});
+
 describe('metadata', () => {
   it('titles the homepage with the name and points og:url at the root', () => {
     expect(home.title).toBe(NAME);
