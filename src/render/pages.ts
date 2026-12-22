@@ -50,7 +50,7 @@ export const dated = (now: Date) =>
 
 export function home(now: Date): string {
   const top = `<h1 class="name column">${esc(NAME)}</h1>` + strip();
-  const today = `${FOOTER}, ${dated(now)}`;
+  const today = `${esc(FOOTER)}, <span>${esc(dated(now))}</span>`;
   const letter =
     '<div class="letter column">' +
     `<p class="lead">${esc(LEAD)}</p>` +
@@ -59,9 +59,9 @@ export function home(now: Date): string {
   // Signed off with a small mounted portrait beside the name and dateline.
   const closing =
     '<footer class="closing column"><div class="sign-off">' +
-    `<img class="portrait" src="/images/portrait-small.jpg" width="120" height="150" alt="Portrait of ${esc(NAME)}" loading="lazy" decoding="async">` +
+    `<img class="portrait" src="/images/portrait-small.jpg" width="216" height="270" alt="Portrait of ${esc(NAME)}" loading="lazy" decoding="async">` +
     `<div><p class="signature">${esc(SIGNATURE)}</p>` +
-    `<p class="dateline">${esc(today)}</p></div>` +
+    `<p class="dateline">${today}</p></div>` +
     '</div></footer>';
   return `<main class="page">${jsonLd(person)}${top}${letter}${closing}</main>`;
 }
