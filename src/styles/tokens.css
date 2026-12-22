@@ -65,7 +65,8 @@
   --gutter-left: clamp(22px, calc(28vw - 112px), 17vw);
   --gutter-right: 22px;
   --measure: 35rem;
-  --strip-max: 1680px;
+  /* The strip runs edge to edge up to here. */
+  --strip-max: 2560px;
 }
 
 @media (prefers-color-scheme: dark) {
