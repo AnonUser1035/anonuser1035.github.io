@@ -45,7 +45,7 @@ describe('rhythm strip', () => {
     );
     // Labels are read as plain text, links and all.
     expect(labels).toContain(
-      'Aug 2024: Joined the Thakor Lab: focused ultrasound and autonomic control after spinal cord injury.',
+      'Aug 2024: Joined the Thakor Lab, where I study whether ultrasound can steady blood pressure after a spinal cord injury.',
     );
     expect(labels.join('')).not.toMatch(/[[\]()]http/);
   });

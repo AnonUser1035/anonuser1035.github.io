@@ -53,12 +53,12 @@ export const MILESTONES: Milestone[] = [
     id: 'thakor-lab',
     label: 'Aug 2024',
     tick: '2024',
-    text: 'Joined the [Thakor Lab](https://neuroengineering.bme.jhu.edu/): focused ultrasound and autonomic control after spinal cord injury.',
+    text: 'Joined the [Thakor Lab](https://neuroengineering.bme.jhu.edu/), where I study whether ultrasound can steady blood pressure after a spinal cord injury.',
   },
   {
     id: 'rugby',
     label: 'Sep 2024',
-    text: 'Joined the Hopkins rugby team.',
+    text: 'Joined the Hopkins rugby team. Three teammates later became my co-founders.',
   },
   {
     id: 'iranian-cultural-society',
@@ -69,12 +69,12 @@ export const MILESTONES: Milestone[] = [
     id: 'neuro-safety-systems',
     label: 'May 2025',
     tick: '2025',
-    text: 'Co-founded [Neuro Safety Systems](https://neurosafetysystems.com/): wearable EEG for fatigue detection.',
+    text: 'Co-founded [Neuro Safety Systems](https://neurosafetysystems.com/), building wearables that warn drivers before they fall asleep.',
   },
   {
     id: 'pura',
     label: 'Jun 2025',
-    text: 'PURA Fellow. [Poster at the Georgetown-TUM Neuroengineering Conference](/talks/).',
+    text: 'Provost’s Undergraduate Research Award. [Poster at the Georgetown-TUM Neuroengineering Conference](/talks/).',
   },
   {
     id: 'arbutus',
@@ -90,7 +90,7 @@ export const MILESTONES: Milestone[] = [
     id: 'cho-lab',
     label: 'Feb 2026',
     tick: '2026',
-    text: 'Joined the Cho Lab. Through May, postoperative delirium research in the Theodore/Lubelski Lab (Ceribell Project).',
+    text: 'Joined the Cho Lab to study pain using EEG from inside the ear. Through May, postoperative delirium research in the Theodore/Lubelski Lab.',
   },
   {
     id: 'best-poster',
@@ -100,17 +100,17 @@ export const MILESTONES: Milestone[] = [
   {
     id: 'auris',
     label: 'Jul 2026',
-    text: 'First-author paper in the Journal of Medical Devices: [wearable autonomic monitoring with AURIS](https://doi.org/10.1115/1.4072357).',
+    text: 'First-author paper in the Journal of Medical Devices on [AURIS](https://doi.org/10.1115/1.4072357), a sensor that reads an ECG from inside the ear, so far in rats.',
   },
   {
     id: 'nature-bme',
     label: 'Oct 2026',
-    text: 'Our collaborative paper on [closed-loop control of blood flow](https://doi.org/10.1038/s41551-026-01777-6) was published in Nature Biomedical Engineering.',
+    text: 'Co-author, Nature Biomedical Engineering: [closed-loop control of blood flow](https://doi.org/10.1038/s41551-026-01777-6) after spinal cord injury.',
   },
   {
     id: 'fighting-sleep',
     label: 'Nov 2026',
-    text: 'Posted [Fighting Sleep](https://doi.org/10.64898/2026.11.18.767417), a first-author bioRxiv preprint on minute-by-minute driver fatigue.',
+    text: 'Posted [Fighting Sleep](https://doi.org/10.64898/2026.11.18.767417), a first-author preprint. In one parked-car test, our headband’s alarm came nine minutes before the driver fell asleep.',
   },
   {
     id: 'now',
@@ -174,8 +174,8 @@ const ELSEWHERE = `[All publications are on Google Scholar](${PROFILES.scholar})
 const CONTACT = `The best way to reach me is [${EMAIL}](mailto:${EMAIL}). I’m also on [LinkedIn](${PROFILES.linkedin}), and here’s my [résumé (PDF)](/resume.pdf).`;
 
 export const LETTER: LetterBlock[] = [
-  'I grew up in Dallas, and I’m now a neuroscience senior at Johns Hopkins. In the [Thakor Lab](https://neuroengineering.bme.jhu.edu/), I research whether focused ultrasound can help regulate blood pressure after a spinal cord injury.',
-  'I play rugby for Hopkins. Three of my teammates and I started [Neuro Safety Systems](https://neurosafetysystems.com/). We’re building wearables that can tell when a driver is getting drowsy. [Here’s how we started](https://engineering.jhu.edu/magazine/inquiring-minds/change-agents/fighting-fatigue-on-the-road/), written by Johns Hopkins Engineering.',
+  'I grew up in Dallas, and I’m now a neuroscience senior at Johns Hopkins. In the [Thakor Lab](https://neuroengineering.bme.jhu.edu/), I research whether focused ultrasound can help regulate blood pressure after a spinal cord injury. I also work on AURIS, a sensor that reads an ECG from inside the ear, which is why there’s one at the top of this page.',
+  'I play rugby for Hopkins. Three of my teammates and I started [Neuro Safety Systems](https://neurosafetysystems.com/). We’re building wearables that warn drivers before they fall asleep. [Here’s how we started](https://engineering.jhu.edu/magazine/inquiring-minds/change-agents/fighting-fatigue-on-the-road/), written by Johns Hopkins Engineering.',
   'I’m Iranian American, and at Hopkins I helped bring back the Iranian Cultural Society. I also volunteer at Gandomak, a Farsi language school.',
   'In Baltimore County, I’m an EMT with the Arbutus Volunteer Fire Department. I’m applying to medical school because I want to care for patients and let what I learn from them shape what I study and build.',
   {
