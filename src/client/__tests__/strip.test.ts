@@ -471,6 +471,21 @@ describe('rhythm strip on a phone', () => {
     expect(print(0.9)).toBe(left);
   });
 
+  it('goes back to follow the pen when fresh paper prints', () => {
+    const { state, frames, printed, print } = setup();
+    print(1);
+    down(); // the tap that tore the old sheet off
+    state.progress = 0;
+    strip().dispatchEvent(new CustomEvent('strip:print'));
+    expect(state.left).toBe(-510);
+    expect(print(0.75)).toBeCloseTo(-0.25 * printed);
+    // The print moves the paper, not that finger: no beat is read.
+    scroller().dispatchEvent(new Event('scroll'));
+    expect(showsHint()).toBe(true);
+    expect(print(1)).toBe(-0);
+    expect(frames).toHaveLength(0);
+  });
+
   it('reads every beat in turn as the paper is dragged, there and back', () => {
     const { print, scrollTo } = setup();
     print(1);

@@ -38,6 +38,10 @@ describe('the easter egg', () => {
 
   it('tear off the printout from the pen dot and print fresh paper after', () => {
     const { animations, prints } = loadHome();
+    let fresh = 0;
+    $('.strip').addEventListener('strip:print', () => {
+      fresh += 1;
+    });
     pointer('pointerover', beat(5));
     click(beat(5));
     expect(beat(5).classList).toContain('strip-beat--held');
@@ -59,10 +63,12 @@ describe('the easter egg', () => {
 
     click($('.strip-pen-hit')); // ignored mid-tear
     expect($$('.strip-torn')).toHaveLength(1);
+    expect(fresh).toBe(0);
 
     animations.find((a) => a.target === torn)?.finish();
     expect($('.strip-torn')).toBeNull();
     expect(prints.every((p) => p.playing)).toBe(true);
+    expect(fresh).toBe(1);
   });
 
   it('leave everything else as it is: a clean slate for the pen', () => {

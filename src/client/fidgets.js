@@ -31,7 +31,7 @@
   // pen, tears from the bottom up in a few catches (still held at the top),
   // then lifts free and away. A thin band of paper fibers shows along the
   // torn edge. Fresh paper waits underneath, its labels held back, and
-  // starts printing once the old sheet is clear.
+  // starts printing once the old sheet is clear (strip:print tells the others).
   let tearing = false;
   /**
    * A torn edge from top to bottom around x: a wandering line with small
@@ -153,6 +153,7 @@
       torn.remove();
       strip.classList.remove('strip--fresh');
       for (const animation of prints) animation.play();
+      strip.dispatchEvent(new CustomEvent('strip:print'));
       tearing = false;
     };
   };

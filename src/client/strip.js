@@ -233,24 +233,21 @@ function startStrip() {
   // recent beats. While the trace prints, the paper runs under a pen that
   // holds still where it will come to rest, so the view starts on the
   // oldest beat and ends at the right end as before. Touching, scrolling or
-  // focusing the strip hands it back to the reader. Under reduced motion nothing prints, so nothing pans.
+  // focusing the strip hands it back to the reader. Under reduced motion
+  // nothing prints, so nothing pans.
   const scroller = strip.parentElement;
   const reveal = strip.querySelector('.strip-reveal');
   const effect = reveal?.getAnimations?.()[0]?.effect;
-  if (
-    scroller &&
-    reveal &&
-    effect &&
-    scroller.scrollWidth > scroller.clientWidth
-  ) {
+  if (scroller && reveal && effect) {
     // The share of the strip's width that the trace prints across.
     const printed = Number(reveal.getAttribute('width'));
     const share = printed / width;
     let frame = 0;
     const ride = () => {
+      const max = scroller.scrollWidth - scroller.clientWidth;
+      if (max <= 0) return;
       const timing = effect.getComputedTiming().progress ?? 1;
       const progress = Math.min(1, timing);
-      const max = scroller.scrollWidth - scroller.clientWidth;
       const left = (1 - progress) * share * strip.clientWidth;
       // RTL: 0 is the right end and -max the left.
       scroller.scrollLeft = -Math.min(max, left);
@@ -261,6 +258,12 @@ function startStrip() {
       scroller.addEventListener(type, stop, { passive: true });
     }
     ride();
+    // Fresh paper prints the same way: back at its left end, then along with
+    // the pen, so a phone never sits on the blank end of it.
+    strip.addEventListener('strip:print', () => {
+      byHand = false;
+      ride();
+    });
   }
 
   // Touch screens: dragging the paper reads it. A reading point crosses the
