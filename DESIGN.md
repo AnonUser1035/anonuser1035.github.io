@@ -7,6 +7,7 @@ colors:
   secondary: '#454a54'
   muted: '#6a6e78'
   rule: '#d8d9de'
+  underline: '#8b8f99'
   navy: '#23406e'
   strip-paper: '#fcf1f2'
   grid-minor: 'rgb(204 70 98 / 0.13)'
@@ -18,6 +19,7 @@ colors:
   secondary-dark: '#c0c3ca'
   muted-dark: '#8a8e97'
   rule-dark: '#30333a'
+  underline-dark: '#5e636d'
   navy-dark: '#a4bae6'
   strip-paper-dark: '#1b1a20'
   grid-minor-dark: 'rgb(236 120 140 / 0.1)'
@@ -80,7 +82,7 @@ spacing:
   gutter-left: 'clamp(22px, 28vw - 112px, 17vw)'
   gutter-right: '22px'
   measure: '35rem'
-  strip-max: '1680px'
+  strip-max: '2560px'
   name-gap: '32px'
   caption-gap: '16px'
   paragraph: '1em'
@@ -121,14 +123,14 @@ components:
 <!-- impeccable:design-map -->
 
 Name: ryanbohluli.com
-Colors: paper #faf8f5, ink #1d2129, secondary #454a54, muted #6a6e78, rule #d8d9de, navy #23406e, strip-paper #fcf1f2, grid-minor rgb(204 70 98 / 0.13), grid-major rgb(204 70 98 / 0.3), marker #c1121f, paper-dark #121419, ink-dark #e7e8ec (+8 more in the frontmatter)
+Colors: paper #faf8f5, ink #1d2129, secondary #454a54, muted #6a6e78, rule #d8d9de, navy #23406e, strip-paper #fcf1f2, grid-minor rgb(204 70 98 / 0.13), grid-major rgb(204 70 98 / 0.3), marker #c1121f, paper-dark #121419, ink-dark #e7e8ec (+12 more in the frontmatter)
 Fonts: Newsreader (display, lead, body, signature, caption, small, year-label, print)
-Spacing: gutter-left clamp(22px, 28vw - 112px, 17vw), gutter-right 22px, measure 35rem, strip-max 1680px, name-gap 32px, caption-gap 16px, paragraph 1em, section 3em, page-top 11vh, page-bottom 12vh
+Spacing: gutter-left clamp(22px, 28vw - 112px, 17vw), gutter-right 22px, measure 35rem, strip-max 2560px, name-gap 32px, caption-gap 16px, paragraph 1em, section 3em, page-top 11vh, page-bottom 12vh
 Radius: none 0px, focus 2px
 North Star: "A letter on ECG letterhead"
 Rules:
 
-- The Crimson Rule. Crimson means "the pen": the pen dot and the held beat's wet pen marks. The shown beat is marked by heavier ink, not color.
+- The Crimson Rule. Crimson means "the pen": the pen dot and wet pen marks. The shown beat is marked by heavier ink, not color.
 - The Ink Trace Rule. The waveform is ink in both themes.
 - The One Family Rule. Hierarchy comes from size, italics and color within Newsreader.
 - The No Headings Rule. The letter has no section headings.
