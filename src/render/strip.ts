@@ -28,7 +28,7 @@ const pct = (mm: number) => `${fixed((mm / STRIP_WIDTH_MM) * 100, 4)}%`;
 const captionText = (m: Milestone) =>
   `<span class="caption-label">${esc(m.label)}.</span> <span class="caption-text">${inline(m.text)}</span>`;
 
-const hintText = `${esc(HINT.text)}<span class="hint-phone"> ${esc(HINT.phone)}</span>`;
+const hintText = `<span class="hint-mouse">${esc(HINT.text)}</span><span class="hint-touch">${esc(HINT.touch)}</span>`;
 
 export function strip() {
   const count = MILESTONES.length;

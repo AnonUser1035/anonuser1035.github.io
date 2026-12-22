@@ -40,7 +40,7 @@ a {
   color: inherit;
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
-  text-decoration-color: var(--color-rule);
+  text-decoration-color: var(--color-underline);
   text-underline-offset: 0.2em;
   transition:
     color 0.15s ease,

@@ -7,6 +7,7 @@ colors:
   secondary: '#454a54'
   muted: '#6a6e78'
   rule: '#d8d9de'
+  underline: '#8b8f99'
   navy: '#23406e'
   strip-paper: '#fcf1f2'
   grid-minor: 'rgb(204 70 98 / 0.13)'
@@ -18,6 +19,7 @@ colors:
   secondary-dark: '#c0c3ca'
   muted-dark: '#8a8e97'
   rule-dark: '#30333a'
+  underline-dark: '#5e636d'
   navy-dark: '#a4bae6'
   strip-paper-dark: '#1b1a20'
   grid-minor-dark: 'rgb(236 120 140 / 0.1)'
@@ -80,7 +82,7 @@ spacing:
   gutter-left: 'clamp(22px, 28vw - 112px, 17vw)'
   gutter-right: '22px'
   measure: '35rem'
-  strip-max: '1680px'
+  strip-max: '2560px'
   name-gap: '32px'
   caption-gap: '16px'
   paragraph: '1em'
@@ -144,7 +146,8 @@ Light by default; dark follows `prefers-color-scheme` only. All colors are token
 - **Ink** (`#1d2129`, dark `#e7e8ec`): text, the name, and the waveform. The trace is always ink, never colored.
 - **Secondary** (`#454a54`, dark `#c0c3ca`): captions, venues, author lists, the footer.
 - **Muted** (`#6a6e78`, dark `#8a8e97`): only the printed strip marks ("II", "25 mm/s"). Darkened from the brief's `#7c808a` so those marks reach 4.6:1 on the strip paper.
-- **Rule** (`#d8d9de`, dark `#30333a`): the resting link underline.
+- **Rule** (`#d8d9de`, dark `#30333a`): the portrait's hairline.
+- **Underline** (`#8b8f99`, dark `#5e636d`): the resting link underline, 3:1 on the paper.
 
 ### Strip
 
@@ -191,18 +194,18 @@ Flat. No shadows, no lifted surfaces, no rounded containers. Separation comes fr
 
 ### Rhythm strip
 
-- **Geometry:** an SVG with `viewBox="0 0 250 30"` in millimeters, aspect ratio 250:30, centered, up to 1680px wide. It spans the page rather than the text column.
+- **Geometry:** an SVG with `viewBox="0 0 250 30"` in millimeters, aspect ratio 250:30, edge to edge up to 2560px wide, then centered. It spans the page rather than the text column.
 - **Paper and grid:** strip paper background, 1 mm minor and 5 mm major grid lines as non-scaling 1px hairlines.
 - **Trace:** ink, 1.4px, round joins and caps, non-scaling. It opens with a calibration pulse, then one beat per milestone (9 to 15 fit; 15 is the maximum). Seeded noise of at most 0.03 mV appears between beats, never on the calibration pulse or within 35 ms of an R peak.
 - **Printed marks:** "II" top left and "25 mm/s" top right, in Muted.
 - **Year labels:** italic navy, centered under the first beat of each year, 4% of the strip height from the bottom so they clear the S waves.
-- **Pen:** a crimson dot at the end of the trace that fades in after printing and pulses slowly.
+- **Pen:** a crimson dot that rides the trace's leading edge while it prints, then rests at its end and pulses slowly.
 - **Selection:** each beat is an invisible button spanning its hit area, and the strip is a horizontal listbox with one tab stop: Tab enters on the oldest beat (or the one focused last), the arrow keys move between beats, and Home and End jump to the ends. Screen readers read each beat once from its label, with its position. Hover (mouse), focus (keyboard) or tap (touch) shows a 2 mm crimson dot with a 2px strip-paper ring on the R peak. The dot is the focus indicator; buttons have no outline. Leaving the strip, tabbing past it or tapping elsewhere clears it.
 
 ### Caption
 
-- Sits 16px below the strip, aligned to the text column.
-- At rest it shows the hint, "Select a beat to explore." On touch phones it adds "Drag back for earlier years."
+- Sits 16px below the strip, under its beat, as far right as the page allows. Where the strip scrolls it's aligned to the text column, as the hint is everywhere.
+- At rest it shows the hint, "Select a beat to explore.", or on touch screens under 1024px, "Drag the strip, or tap a beat."
 - When a beat is selected it shows "Mon YYYY." in upright navy, then the milestone text.
 - Every caption is rendered invisibly in the same grid cell, so the box is always as tall as the longest caption and the letter below never moves.
 
@@ -210,11 +213,11 @@ Flat. No shadows, no lifted surfaces, no rounded containers. Separation comes fr
 
 - **Column:** left gutter `clamp(22px, 28vw - 112px, 17vw)` (22px on phones, matching the right, growing to the 17vw letterhead indent by about 1024px), right gutter 22px, measure 35rem.
 - **Rhythm:** paragraphs 1em apart. The selected-work block gets 3em above and below; its items sit 1em apart, each a linked title with its venue on the next line in small italic Secondary.
-- **Close:** a small portrait beside the signature in italic, with the dateline ("Written in Dallas, TX, November 2026", the month from the build in Dallas time) directly beneath it in small italic Secondary and no gap. The portrait is mounted like a print: 3px of paper inside a 1px Rule hairline. Its frame runs from the top of the R in "Ryan" to the dateline's baseline, computed from Newsreader's metrics (ascent 0.74em, descent 0.26em, italic cap 0.676em); keep those numbers in step if the signature or dateline size changes.
+- **Close:** a small portrait beside the signature in italic, with the dateline ("Written in Dallas, TX, November 2026", the month from the build in Dallas time) directly beneath it in small italic Secondary and no gap. The portrait is mounted like a print: 72 x 90px, with 3px of paper inside a 1px Rule hairline. Its frame stands on the dateline's baseline.
 
 ### Links
 
-- Inherit the text color with a 1px underline in Rule, offset 0.2em.
+- Inherit the text color with a 1px underline in Underline, offset 0.2em.
 - Hover turns both the text and the underline Navy (0.15s, none under reduced motion).
 - Keyboard focus shows a 2px Navy outline, offset 3px, with a 2px radius.
 - Link text is descriptive ("All publications", "résumé (PDF)"), never "here".
@@ -222,12 +225,13 @@ Flat. No shadows, no lifted surfaces, no rounded containers. Separation comes fr
 ### Talks page
 
 - The name links home. An italic Secondary line names the page, followed by a short note pointing to Google Scholar and ORCID.
-- Each entry is a title (linked to the published paper when there is one), then a full Vancouver author list in small Secondary with "Bohluli RS" in weight 500, then the venue in small italic.
+- Each entry is a title (linked to the published paper when there is one), then a full Vancouver author list in small Secondary with "Bohluli RS" in weight 500, then the venue in small italic. The page, like the 404, ends with "Go to the homepage".
 
 ### Phones and resizing
 
 - Nothing jumps as the window resizes. The margin, type sizes and top spacing ease from their phone values at 480px to their desktop values at about 1024px.
-- Under 760px the strip sits in a sideways scroller with `direction: rtl`, so it opens on the most recent beats without script. The scrollbar is hidden. Its minimum width eases from 900px on a 390px phone to the full window at 760px, where it meets the desktop strip.
+- Under 760px the strip sits in a sideways scroller with `direction: rtl`, so it opens on the most recent beats without script. The scrollbar is hidden. Its minimum width eases from 900px in a 390px window to the full window at 760px, where it meets the desktop strip.
+- Touch screens keep the scroller up to 1024px and a taller strip, from 1300px on a 390px phone. Dragging it reads it, beat by beat.
 - The page itself never scrolls sideways.
 
 ### Favicon
@@ -238,7 +242,7 @@ Flat. No shadows, no lifted surfaces, no rounded containers. Separation comes fr
 
 ## 6. Motion
 
-- **Printing:** on load, a clip grows left to right over 3.4 s at a constant speed, so the trace prints like a recorder. The pen appears when it finishes and pulses every 1.6 s.
+- **Printing:** on load, a clip grows left to right over 3.4 s at a constant speed, so the trace prints like a recorder. The pen rides its leading edge, then rests at the end and pulses every 1.6 s.
 - **Reduced motion:** the strip appears fully drawn, the pen does not pulse, and link color changes are instant.
 - Nothing else animates.
 

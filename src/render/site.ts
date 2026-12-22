@@ -27,7 +27,7 @@ export function renderSite({
 }: SiteOptions = {}): Record<string, string> {
   const css = styles(PAGE_STYLES);
   const reload = dev ? RELOAD : '';
-  const homeScript = scripts(['strip', 'marks', 'fidgets']);
+  const homeScript = scripts(['strip', 'marks', 'fidgets', 'pen']);
 
   return {
     'index.html': document({

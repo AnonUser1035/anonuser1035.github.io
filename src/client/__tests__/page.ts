@@ -2,6 +2,8 @@
  * Test helper: loads the built homepage into jsdom and runs the inline script
  * it ships, with stand-ins for the browser APIs jsdom lacks.
  */
+import { afterEach } from 'vitest';
+
 import { renderSite } from '../../render/site.ts';
 
 export interface FakeAnimation {
@@ -24,6 +26,13 @@ export class FakeCSSAnimation {
 }
 
 const html = renderSite()['index.html'];
+
+/** Lets go of the strip, so a shown beat's timers never outlive their test. */
+afterEach(() => {
+  document
+    .querySelector('.strip')
+    ?.dispatchEvent(new CustomEvent('strip:hold', { detail: -1 }));
+});
 
 /** Takes away the listeners the last page's script added to the window. */
 let unload: Array<() => void> = [];
