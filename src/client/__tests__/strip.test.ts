@@ -391,7 +391,8 @@ describe('rhythm strip on a phone', () => {
   // right end is 0 and the left end is -510.
   const setup = (hash = '') => {
     const state = { progress: 0, left: 0, view: 390 };
-    const frames: FrameRequestCallback[] = [];
+    const frames = new Map<number, FrameRequestCallback>();
+    let id = 0;
     loadHome({
       hash,
       before: () => {
@@ -414,9 +415,13 @@ describe('rhythm strip on a phone', () => {
               },
             },
           ] as unknown as Animation[];
-        window.requestAnimationFrame = (callback) => frames.push(callback);
-        window.cancelAnimationFrame = () => {
-          frames.length = 0;
+        window.requestAnimationFrame = (callback) => {
+          id += 1;
+          frames.set(id, callback);
+          return id;
+        };
+        window.cancelAnimationFrame = (which) => {
+          frames.delete(which);
         };
       },
     });
@@ -426,7 +431,9 @@ describe('rhythm strip on a phone', () => {
     /** Advance the print to this share and run the next frame. */
     const print = (progress: number) => {
       state.progress = progress;
-      frames.shift()?.(0);
+      const due = [...frames.values()];
+      frames.clear();
+      for (const frame of due) frame(0);
       return state.left;
     };
     /** Scrolls to here a few pixels at a time; the beats shown on the way. */
@@ -453,21 +460,20 @@ describe('rhythm strip on a phone', () => {
     expect(print(0.75)).toBeCloseTo(-0.25 * printed);
     expect(print(0.9)).toBeCloseTo(-0.1 * printed);
     expect(print(1)).toBe(-0);
-    expect(frames).toHaveLength(0);
+    expect(frames.size).toBe(0);
   });
 
   it('rides to the latest beats whatever the address names', () => {
     const { frames, print } = setup('#rugby');
     expect(print(1)).toBe(-0);
-    expect(frames).toHaveLength(0);
+    expect(frames.size).toBe(0);
   });
 
   it('hands the scroller back as soon as the reader touches it', () => {
-    const { state, frames, print } = setup();
+    const { state, print } = setup();
     print(0.75);
     const left = state.left;
     down();
-    expect(frames).toHaveLength(0);
     expect(print(0.9)).toBe(left);
   });
 
@@ -483,7 +489,7 @@ describe('rhythm strip on a phone', () => {
     scroller().dispatchEvent(new Event('scroll'));
     expect(showsHint()).toBe(true);
     expect(print(1)).toBe(-0);
-    expect(frames).toHaveLength(0);
+    expect(frames.size).toBe(0);
   });
 
   it('reads every beat in turn as the paper is dragged, there and back', () => {

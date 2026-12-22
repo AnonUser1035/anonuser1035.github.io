@@ -199,7 +199,7 @@ Flat. No shadows, no lifted surfaces, no rounded containers. Separation comes fr
 - **Trace:** ink, 1.4px, round joins and caps, non-scaling. It opens with a calibration pulse, then one beat per milestone (9 to 15 fit; 15 is the maximum). Seeded noise of at most 0.03 mV appears between beats, never on the calibration pulse or within 35 ms of an R peak.
 - **Printed marks:** "II" top left and "25 mm/s" top right, in Muted.
 - **Year labels:** italic navy, centered under the first beat of each year, 4% of the strip height from the bottom so they clear the S waves.
-- **Pen:** a crimson dot at the end of the trace that fades in after printing and pulses slowly.
+- **Pen:** a crimson dot that rides the trace's leading edge while it prints, then rests at its end and pulses slowly.
 - **Selection:** each beat is an invisible button spanning its hit area, and the strip is a horizontal listbox with one tab stop: Tab enters on the oldest beat (or the one focused last), the arrow keys move between beats, and Home and End jump to the ends. Screen readers read each beat once from its label, with its position. Hover (mouse), focus (keyboard) or tap (touch) shows a 2 mm crimson dot with a 2px strip-paper ring on the R peak. The dot is the focus indicator; buttons have no outline. Leaving the strip, tabbing past it or tapping elsewhere clears it.
 
 ### Caption
@@ -242,7 +242,7 @@ Flat. No shadows, no lifted surfaces, no rounded containers. Separation comes fr
 
 ## 6. Motion
 
-- **Printing:** on load, a clip grows left to right over 3.4 s at a constant speed, so the trace prints like a recorder. The pen appears when it finishes and pulses every 1.6 s.
+- **Printing:** on load, a clip grows left to right over 3.4 s at a constant speed, so the trace prints like a recorder. The pen rides its leading edge, then rests at the end and pulses every 1.6 s.
 - **Reduced motion:** the strip appears fully drawn, the pen does not pulse, and link color changes are instant.
 - Nothing else animates.
 
