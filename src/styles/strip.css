@@ -197,6 +197,19 @@
   color: var(--color-secondary);
 }
 
+/* The shown caption sits under its beat, its date below the R peak, as far
+   right as the page allows. --beat is the beat's place along the strip, 0 to
+   1 (strip.js); --paper is the strip's width. */
+.caption-current {
+  --paper: min(100vw, var(--strip-max));
+  justify-self: start;
+  translate: clamp(
+    0px,
+    (100vw - var(--paper)) / 2 + var(--beat, 0) * var(--paper) - var(--gutter-left) - 2.25rem,
+    max(0px, 100vw - var(--gutter-left) - var(--gutter-right) - 100%)
+  );
+}
+
 .caption-sizer {
   visibility: hidden;
 }
@@ -236,5 +249,10 @@
   .strip {
     min-width: min(900px, calc(900px - (100vw - 390px) * 0.3784));
     direction: ltr;
+  }
+
+  /* The beats scroll, so their captions stay put. */
+  .caption-current {
+    translate: none;
   }
 }

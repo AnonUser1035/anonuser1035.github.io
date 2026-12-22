@@ -1,25 +1,27 @@
 // @ts-check
 /*
- * Pen doodles. Every click on the strip doodles on the beat it holds, the
- * way a reader scribbles on a printout: something from Ryan's life for that
- * beat (each beat has two or so, in a random order, none twice until they
- * run out; then idle scribbles). It lands where you click: a low click draws
- * low, a high click high. Some doodles belong to the trace (a jay on the R
- * peak, a ball kicked to the next beat's); the rest go wherever there's
- * room near the click, a little different each time (size, tilt, mirrored
- * where that doesn't matter, loops left open, a line gone over twice).
+ * Pen doodles. Resting on a beat doodles on it, once a sheet, and every
+ * click on it draws another, the way a reader scribbles on a printout:
+ * something from Ryan's life for that beat (each beat has two or so, in a
+ * random order, none twice until they run out; then idle scribbles). A click
+ * draws where it lands: low draws low, high draws high. Some doodles belong
+ * to the trace (a jay on the R peak, a ball kicked to the next beat's); the
+ * rest go wherever there's room nearby, a little different each time (size,
+ * tilt, mirrored where that doesn't matter, loops left open, a line gone over
+ * twice).
  *
  * Nothing overlaps: an occupancy map of the actual ink (0.5 mm cells, with
  * a little padding) is checked before a doodle is drawn and filled the
  * moment it is, so rapid clicks can't collide. As the paper fills, doodles
  * shrink to fit, then land further out with an arrow back to their beat;
- * only when nothing fits anywhere does the pen lose it and scrawl all over the paper.
+ * only when nothing fits anywhere does the pen lose it and scrawl all over
+ * the paper.
  *
- * The held beat's fresh marks are in the pen's crimson; once another beat
- * is held, or none, they dry to the reader's navy. They stay until the
- * printout is torn off (fidgets.js), and go with the torn sheet. They're
- * written stroke by stroke at a hand's pace; under reduced motion they
- * appear whole. Hidden from screen readers, like the rest of the drawing.
+ * Fresh marks are in the pen's crimson while their beat is shown or held;
+ * then they dry to the reader's navy. They stay until the printout is torn
+ * off (fidgets.js), and go with the torn sheet. They're written stroke by
+ * stroke at a hand's pace; under reduced motion they appear whole. Hidden
+ * from screen readers, like the rest of the drawing.
  */
 function startMarks() {
   const strip = document.querySelector('.strip');
@@ -1258,10 +1260,34 @@ function startMarks() {
     if (!scribble(i, cx, cy, 'loops')) rave(i, cx, cy);
   };
 
-  // Holding another beat, or none, dries what the last hold wrote.
-  strip.addEventListener('strip:held', () => {
-    for (const el of written()) el.classList.remove('strip-note--wet');
+  // Ink stays wet on the beat that's shown and the one that's held.
+  let shown = -1;
+  let held = -1;
+  const dry = () => {
+    for (const el of written()) {
+      const i = Number(el.getAttribute('data-beat'));
+      if (i !== shown && i !== held) el.classList.remove('strip-note--wet');
+    }
+  };
+  strip.addEventListener('strip:held', (event) => {
+    held = /** @type {CustomEvent<number>} */ (event).detail;
+    dry();
   });
+  // Resting on a beat draws its first doodle; clicks draw the rest. Passing
+  // over it draws nothing.
+  let rest = 0;
+  strip.addEventListener('strip:shown', (event) => {
+    shown = /** @type {CustomEvent<number>} */ (event).detail;
+    dry();
+    clearTimeout(rest);
+    if (shown < 0) return;
+    rest = window.setTimeout(() => {
+      if (!svg.querySelector('.strip-notes')) reset();
+      if (!clicks[shown] && !raving) scatter(shown);
+    }, 600);
+  });
+  /** Doodles at any point of beat i. @param {number} i */
+  const scatter = (i) => mark(i, rnd(geo[i].p, geo[i].t), rnd(4, H - 4));
   // strip.js has already held the clicked beat. A keyboard click (detail 0)
   // has no point on the paper: any point of the beat will do. The paper is
   // measured as it is on screen, so a phone's sideways scroll doesn't matter.
@@ -1270,7 +1296,7 @@ function startMarks() {
     if (i < 0 || !beats[i].classList.contains('strip-beat--held')) return;
     const paper = strip.getBoundingClientRect();
     if (event.detail === 0 || !paper.width) {
-      mark(i, rnd(geo[i].p, geo[i].t), rnd(4, H - 4));
+      scatter(i);
       return;
     }
     mark(

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HINT, MILESTONES } from '../../data/content.ts';
 import { buildStrip, STRIP_WIDTH_MM } from '../../lib/ecg.ts';
@@ -24,10 +24,29 @@ const strip = () => document.querySelector('.strip') as HTMLElement;
 const beatButtons = () => [
   ...document.querySelectorAll<HTMLButtonElement>('.strip-beat'),
 ];
-const pointer = (type: string, target: Element, pointerType = 'mouse') =>
-  target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType }));
+const pointer = (
+  type: string,
+  target: Element,
+  pointerType = 'mouse',
+  [clientX, clientY] = [0, 0],
+) =>
+  target.dispatchEvent(
+    new PointerEvent(type, { bubbles: true, pointerType, clientX, clientY }),
+  );
+/** Moves on to a beat and stays long enough for it to take the caption. */
+const hover = (target: Element) => {
+  pointer('pointerover', target);
+  vi.advanceTimersByTime(120);
+};
 const caption = (i: number) =>
   `${MILESTONES[i].label}. ${plain(MILESTONES[i].text)}`;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('rhythm strip', () => {
   beforeEach(() => {
@@ -57,7 +76,7 @@ describe('rhythm strip', () => {
   });
 
   it.each([
-    ['hover', (el: Element) => pointer('pointerover', el)],
+    ['hover', hover],
     [
       'focus',
       (el: Element) =>
@@ -82,6 +101,45 @@ describe('rhythm strip', () => {
       ).toHaveLength(1);
       expect(trace()).toBe(before);
     });
+  });
+
+  it('sits each caption under its beat', () => {
+    beatButtons().forEach((button, i) => {
+      hover(button);
+      const at = Number(
+        (live() as HTMLElement).style.getPropertyValue('--beat'),
+      );
+      expect(at).toBeCloseTo(geometry.beats[i].x / STRIP_WIDTH_MM, 4);
+    });
+  });
+
+  it('keeps the caption as the pointer passes over other beats', () => {
+    pointer('pointerover', beatButtons()[3]);
+    expect(live()?.textContent).toBe(caption(3)); // the first shows at once
+    for (const i of [4, 5, 6]) {
+      pointer('pointerover', beatButtons()[i]);
+      vi.advanceTimersByTime(60);
+      expect(live()?.textContent).toBe(caption(3));
+    }
+    vi.advanceTimersByTime(60);
+    expect(live()?.textContent).toBe(caption(6));
+  });
+
+  it('keeps the caption for as long as the pointer heads down to it', () => {
+    pointer('pointerover', beatButtons()[12]);
+    pointer('pointermove', beatButtons()[12], 'mouse', [1220, 280]);
+    // Across the next beat, down and to the left.
+    pointer('pointerover', beatButtons()[11]);
+    for (let k = 1; k <= 6; k += 1) {
+      const to: [number, number] = [1220 - k * 20, 280 + k * 10];
+      pointer('pointermove', beatButtons()[11], 'mouse', to);
+      vi.advanceTimersByTime(100);
+    }
+    expect(live()?.textContent).toBe(caption(12));
+    // Turning aside to read that beat, it takes over.
+    pointer('pointermove', beatButtons()[11], 'mouse', [1090, 341]);
+    vi.advanceTimersByTime(120);
+    expect(live()?.textContent).toBe(caption(11));
   });
 
   it('is one tab stop: a listbox whose first beat takes focus', () => {
@@ -221,7 +279,7 @@ describe('holding a beat', () => {
     expect(location.hash).toBe('');
     expect([...held()]).toEqual([beatButtons()[2]]);
     // Hovering another beat previews it; leaving comes back to the held one.
-    pointer('pointerover', beatButtons()[5]);
+    hover(beatButtons()[5]);
     expect(live()?.textContent).toBe(caption(5));
     leave(strip(), null);
     expect(live()?.textContent).toBe(caption(2));

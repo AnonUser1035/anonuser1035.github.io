@@ -1,8 +1,10 @@
 // @ts-check
 /*
  * Rhythm strip selection. Hover, focus or tap shows a beat: it stands out
- * in heavier ink and the caption shows its milestone. Leaving the strip and its
- * caption, tabbing past them, or tapping elsewhere brings back the hint.
+ * in heavier ink and its milestone is captioned underneath. Leaving the strip
+ * and its caption, tabbing past them, or tapping elsewhere brings back the
+ * hint. strip:shown tells other scripts of each change (marks.js doodles on a
+ * beat that's rested on).
  *
  * Clicking a beat (or tapping it, or Enter) holds it: the caption stays
  * while the pointer or focus moves on, so its links can be followed, and
@@ -23,7 +25,7 @@ function startStrip() {
   if (
     !(strip instanceof HTMLElement) ||
     !(box instanceof HTMLElement) ||
-    !current ||
+    !(current instanceof HTMLElement) ||
     !(hint instanceof HTMLElement)
   ) {
     return;
@@ -74,6 +76,17 @@ function startStrip() {
   };
   let shown = -1;
   let held = -1;
+  // The beat the pointer has moved on to, shown once it has stayed a moment.
+  let aim = -1;
+  let swap = 0;
+  const stay = () => {
+    clearTimeout(swap);
+    swap = 0;
+  };
+  const settle = () => {
+    stay();
+    swap = window.setTimeout(() => show(aim), 120);
+  };
 
   /** @param {Element | undefined} beat */
   const armed = (beat) =>
@@ -87,11 +100,13 @@ function startStrip() {
 
   /** @param {number} index Beat to show, or -1 for none (the hint). */
   const show = (index) => {
+    stay();
     if (index === shown) return;
     beats[shown]?.setAttribute('aria-selected', 'false');
     shown = index;
     const beat = beats[index];
     liftTo(beat);
+    strip.dispatchEvent(new CustomEvent('strip:shown', { detail: index }));
     if (!beat) {
       current.textContent = '';
       hint.hidden = false;
@@ -99,6 +114,8 @@ function startStrip() {
     }
     beat.setAttribute('aria-selected', 'true');
     current.innerHTML = sizers[index + 1].innerHTML;
+    // Where the beat is along the strip, 0 to 1: the caption sits under it.
+    current.style.setProperty('--beat', String(Number(beat.dataset.x) / width));
     hint.hidden = true;
   };
   /** Back to the held beat, or the hint. */
@@ -116,11 +133,24 @@ function startStrip() {
   // Touch pointers show on tap (click), so dragging the strip to scroll
   // never changes the caption.
   strip.addEventListener('pointerover', (event) => {
-    const index = indexOf(event.target);
-    if (index >= 0 && event.pointerType !== 'touch') show(index);
+    if (event.pointerType === 'touch') return;
+    stay();
+    aim = indexOf(event.target);
+    if (aim < 0) return;
+    if (shown < 0) show(aim);
+    else settle();
+  });
+  // The way down to a caption can cross other beats, so it keeps until the
+  // pointer has stopped heading down.
+  let from = [0, 0];
+  strip.addEventListener('pointermove', (event) => {
+    const [dx, dy] = [event.clientX - from[0], event.clientY - from[1]];
+    from = [event.clientX, event.clientY];
+    if (swap && dy > 0 && dy * 3 > Math.abs(dx)) settle();
   });
   for (const el of [strip, box]) {
     el.addEventListener('pointerleave', (event) => {
+      stay();
       if (event.pointerType !== 'touch' && !within(event.relatedTarget)) {
         rest();
       }

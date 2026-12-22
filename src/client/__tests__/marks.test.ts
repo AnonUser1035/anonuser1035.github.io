@@ -21,6 +21,9 @@ const click = (target: Element, init: MouseEventInit = {}) =>
   target.dispatchEvent(
     new MouseEvent('click', { bubbles: true, detail: 1, ...init }),
   );
+const hover = (target: Element) =>
+  target.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+const leave = () => $('.strip').dispatchEvent(new PointerEvent('pointerleave'));
 const escape = () =>
   document.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
@@ -160,11 +163,50 @@ describe('pen doodles', () => {
     vi.useRealTimers();
   });
 
-  it('leave the paper alone until a beat is clicked', () => {
+  it('leave the paper alone as the pointer passes over it', () => {
+    vi.useFakeTimers();
     loadHome();
+    for (const i of MILESTONES.keys()) {
+      hover(beat(i));
+      vi.advanceTimersByTime(400);
+    }
+    leave();
+    vi.advanceTimersByTime(2000);
     expect($('.strip-notes')).toBeNull();
-    beat(3).dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
-    expect($('.strip-notes')).toBeNull();
+  });
+
+  it('doodle once on a beat that’s rested on, and leave the rest to clicks', () => {
+    vi.useFakeTimers();
+    loadHome();
+    hover(beat(3));
+    vi.advanceTimersByTime(600);
+    expect(notes()).toHaveLength(1);
+    expect(wet()).toEqual(notes());
+    expect(beat(3).classList).not.toContain('strip-beat--held');
+    // Staying on, or coming back, draws no more; a click does.
+    vi.advanceTimersByTime(5000);
+    leave();
+    expect(wet()).toHaveLength(0);
+    hover(beat(3));
+    vi.advanceTimersByTime(600);
+    expect(notes()).toHaveLength(1);
+    click(beat(3));
+    expect(notes()).toHaveLength(2);
+    // A beat that's clicked first has its doodle already.
+    click(beat(5));
+    vi.advanceTimersByTime(600);
+    expect(notes()).toHaveLength(3);
+  });
+
+  it('stay wet on a held beat while another is hovered', () => {
+    vi.useFakeTimers();
+    loadHome();
+    click(beat(3));
+    hover(beat(5));
+    vi.advanceTimersByTime(120 + 600);
+    expect(wet().map((n) => n.getAttribute('data-beat'))).toEqual(['3', '5']);
+    leave();
+    expect(wet().map((n) => n.getAttribute('data-beat'))).toEqual(['3']);
   });
 
   it('doodle on the held beat with every click, wet in crimson', () => {
