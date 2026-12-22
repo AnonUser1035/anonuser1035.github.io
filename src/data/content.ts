@@ -123,8 +123,8 @@ export const MILESTONES: Milestone[] = [
 /** Shown in the caption until a beat is selected. */
 export const HINT = {
   text: 'Select a beat to explore.',
-  /** Added on phones, where the strip scrolls sideways. */
-  phone: 'Drag back for earlier years.',
+  /** Shown instead on touch screens, where the strip scrolls sideways. */
+  touch: 'Drag the strip, or tap a beat.',
 };
 
 export interface SelectedWork {

@@ -71,7 +71,9 @@ describe('rhythm strip', () => {
 
   it('starts with the hint in the caption and no selection dot', () => {
     expect(showsHint()).toBe(true);
-    expect(hint().textContent).toContain(HINT.text);
+    // Each says what works on its screen; CSS shows one.
+    expect(hint().querySelector('.hint-mouse')?.textContent).toBe(HINT.text);
+    expect(hint().querySelector('.hint-touch')?.textContent).toBe(HINT.touch);
     expect(lifted()).toBeNull();
   });
 
@@ -205,7 +207,7 @@ describe('rhythm strip', () => {
     expect(lifted()).toBeNull();
   });
 
-  it('ignores touch pointers entering a beat, so drag-scrolling keeps the hint', () => {
+  it('ignores touch pointers entering a beat: fingers tap it, or drag the paper', () => {
     pointer('pointerover', beatButtons()[0], 'touch');
     expect(lifted()).toBeNull();
   });
@@ -372,18 +374,30 @@ describe('holding a beat', () => {
 });
 
 describe('rhythm strip on a phone', () => {
+  const scroller = () => document.querySelector('.strip-scroller') as Element;
+  const down = (pointerType = 'touch') =>
+    pointer('pointerdown', scroller(), pointerType);
+  const tap = (i: number) => {
+    pointer('pointerdown', beatButtons()[i], 'touch');
+    beatButtons()[i].dispatchEvent(
+      new MouseEvent('click', { bubbles: true, detail: 1 }),
+    );
+  };
+  /** The shown beat, or -1. */
+  const at = () =>
+    beatButtons().findIndex((b) => b.getAttribute('aria-selected') === 'true');
+
   // A 900 px strip in a 390 px scroller: 510 px of scroll. RTL, so the
   // right end is 0 and the left end is -510.
   const setup = (hash = '') => {
-    const state = { progress: 0, left: 0 };
+    const state = { progress: 0, left: 0, view: 390 };
     const frames: FrameRequestCallback[] = [];
     loadHome({
       hash,
       before: () => {
-        const scroller = document.querySelector('.strip-scroller');
-        Object.defineProperties(scroller, {
+        Object.defineProperties(scroller(), {
           scrollWidth: { value: 900 },
-          clientWidth: { value: 390 },
+          clientWidth: { get: () => state.view },
           scrollLeft: {
             get: () => state.left,
             set: (value: number) => {
@@ -410,40 +424,98 @@ describe('rhythm strip on a phone', () => {
     const printed =
       (Number(reveal?.getAttribute('width')) / STRIP_WIDTH_MM) * 900;
     /** Advance the print to this share and run the next frame. */
-    const at = (progress: number) => {
+    const print = (progress: number) => {
       state.progress = progress;
       frames.shift()?.(0);
       return state.left;
     };
-    return { state, frames, printed, at };
+    /** Scrolls to here a few pixels at a time; the beats shown on the way. */
+    const scrollTo = (left: number) => {
+      const passed: number[] = [];
+      while (state.left !== left) {
+        const step = Math.max(-3, Math.min(3, left - state.left));
+        state.left += step;
+        scroller().dispatchEvent(new Event('scroll'));
+        if (at() >= 0 && at() !== passed.at(-1)) passed.push(at());
+      }
+      return passed;
+    };
+    return { state, frames, printed, print, scrollTo };
   };
+  const NEWEST = MILESTONES.length - 1;
+  const forward = [...MILESTONES.keys()];
+  const back = [...forward].reverse();
 
   it('follows the pen while it prints and rests on the latest beats', () => {
-    const { state, frames, printed, at } = setup();
+    const { state, frames, printed, print } = setup();
     expect(state.left).toBe(-510); // opens on the oldest beats
-    expect(at(0.3)).toBe(-510); // the pen crosses the first screen
-    expect(at(0.75)).toBeCloseTo(-0.25 * printed);
-    expect(at(0.9)).toBeCloseTo(-0.1 * printed);
-    expect(at(1)).toBe(-0);
+    expect(print(0.3)).toBe(-510); // the pen crosses the first screen
+    expect(print(0.75)).toBeCloseTo(-0.25 * printed);
+    expect(print(0.9)).toBeCloseTo(-0.1 * printed);
+    expect(print(1)).toBe(-0);
     expect(frames).toHaveLength(0);
   });
 
   it('rides to the latest beats whatever the address names', () => {
-    const { frames, at } = setup('#rugby');
-    expect(at(1)).toBe(-0);
+    const { frames, print } = setup('#rugby');
+    expect(print(1)).toBe(-0);
     expect(frames).toHaveLength(0);
   });
 
   it('hands the scroller back as soon as the reader touches it', () => {
-    const { state, frames, at } = setup();
-    at(0.75);
+    const { state, frames, print } = setup();
+    print(0.75);
     const left = state.left;
-    document
-      .querySelector('.strip-scroller')
-      ?.dispatchEvent(
-        new PointerEvent('pointerdown', { pointerType: 'touch' }),
-      );
+    down();
     expect(frames).toHaveLength(0);
-    expect(at(0.9)).toBe(left);
+    expect(print(0.9)).toBe(left);
+  });
+
+  it('reads every beat in turn as the paper is dragged, there and back', () => {
+    const { print, scrollTo } = setup();
+    print(1);
+    down();
+    expect(scrollTo(-510)).toEqual(back);
+    expect(live()?.textContent).toBe(caption(0));
+    down();
+    expect(scrollTo(0)).toEqual(forward);
+    // Held, so a tap elsewhere lets go as it does after a tap on a beat.
+    expect(beatButtons()[NEWEST].classList).toContain('strip-beat--held');
+    pointer('pointerdown', document.body, 'touch');
+    pointer('pointerup', document.body, 'touch');
+    expect(showsHint()).toBe(true);
+  });
+
+  it('picks up a drag from the beat that’s showing', () => {
+    const { print, scrollTo } = setup();
+    print(1);
+    tap(10);
+    down();
+    expect(scrollTo(-3)).toEqual([10]);
+    expect(scrollTo(-510)).toEqual(back.slice(back.indexOf(10)));
+    tap(2); // with the paper at its left end
+    down();
+    expect(scrollTo(0)).toEqual(forward.slice(2));
+  });
+
+  it('keeps the caption when anything but a finger moves the paper', () => {
+    const { state, print, scrollTo } = setup();
+    print(0.5);
+    scroller().dispatchEvent(new Event('scroll')); // the print
+    down('mouse');
+    scrollTo(-100);
+    expect(showsHint()).toBe(true);
+    // Focus from the keyboard or a screen reader, which scrolls to the beat.
+    tap(12);
+    beatButtons()[4].dispatchEvent(
+      new FocusEvent('focusin', { bubbles: true }),
+    );
+    scrollTo(-400);
+    expect(at()).toBe(4);
+    // Turning the phone.
+    down();
+    state.view = 844;
+    scrollTo(-56);
+    expect(at()).toBe(4);
   });
 });

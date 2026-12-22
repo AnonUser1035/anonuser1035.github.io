@@ -13,6 +13,8 @@
   position: relative;
   aspect-ratio: 250 / 30;
   background-color: var(--color-strip-paper);
+  /* Every tap doodles, so quick ones mustn't zoom the page. */
+  touch-action: manipulation;
 }
 
 .strip-svg {
@@ -219,21 +221,26 @@
   color: var(--color-navy);
 }
 
-.hint-phone {
+.hint-touch {
   display: none;
 }
 
-@media (hover: none) and (max-width: 759.98px) {
-  .hint-phone {
+@media (pointer: coarse) and (max-width: 1023.98px) {
+  .hint-mouse {
+    display: none;
+  }
+
+  .hint-touch {
     display: inline;
   }
 }
 
-/* Phones: the strip keeps its proportions in a sideways scroller. RTL makes
-   it open at the right end, on the most recent beats, before any script.
-   Its minimum width eases from 900px on a 390px phone to the full window at
-   760px, so it meets the desktop strip without a jump. */
-@media (max-width: 759.98px) {
+/* Narrow windows and touch screens: the strip keeps its proportions in a
+   sideways scroller. RTL makes it open at the right end, on the most recent
+   beats, before any script. Its minimum width eases from 900px in a 390px
+   window to the full window at 760px, so it meets the desktop strip without a
+   jump. */
+@media (max-width: 759.98px), (pointer: coarse) and (max-width: 1023.98px) {
   .strip-scroller {
     overflow-x: auto;
     overflow-y: hidden;
@@ -254,5 +261,14 @@
   /* The beats scroll, so their captions stay put. */
   .caption-current {
     translate: none;
+  }
+}
+
+/* Under a finger the strip is taller, so a beat is easy to hit and a doodle
+   big enough to read. It eases from 1300px on a 390px phone to the full window
+   at 1024px. */
+@media (pointer: coarse) and (max-width: 1023.98px) {
+  .strip {
+    min-width: min(1300px, calc(1300px - (100vw - 390px) * 0.4353));
   }
 }

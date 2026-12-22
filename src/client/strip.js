@@ -76,6 +76,8 @@ function startStrip() {
   };
   let shown = -1;
   let held = -1;
+  /** Whether a finger is moving the paper, on a touch screen. */
+  let byHand = false;
   // The beat the pointer has moved on to, shown once it has stayed a moment.
   let aim = -1;
   let swap = 0;
@@ -130,8 +132,7 @@ function startStrip() {
     strip.dispatchEvent(new CustomEvent('strip:held', { detail: index }));
   };
 
-  // Touch pointers show on tap (click), so dragging the strip to scroll
-  // never changes the caption.
+  // Fingers tap a beat (click) or drag the paper (below) instead.
   strip.addEventListener('pointerover', (event) => {
     if (event.pointerType === 'touch') return;
     stay();
@@ -142,10 +143,10 @@ function startStrip() {
   });
   // The way down to a caption can cross other beats, so it keeps until the
   // pointer has stopped heading down.
-  let from = [0, 0];
+  let was = [0, 0];
   strip.addEventListener('pointermove', (event) => {
-    const [dx, dy] = [event.clientX - from[0], event.clientY - from[1]];
-    from = [event.clientX, event.clientY];
+    const [dx, dy] = [event.clientX - was[0], event.clientY - was[1]];
+    was = [event.clientX, event.clientY];
     if (swap && dy > 0 && dy * 3 > Math.abs(dx)) settle();
   });
   for (const el of [strip, box]) {
@@ -162,6 +163,7 @@ function startStrip() {
   strip.addEventListener('focusin', (event) => {
     const index = indexOf(event.target);
     if (index < 0) return;
+    byHand = false; // the browser scrolls a focused beat into view
     // Roving tab stop: Tab comes back to the beat focused last.
     for (const beat of beats) beat.setAttribute('tabindex', '-1');
     beats[index].setAttribute('tabindex', '0');
@@ -259,6 +261,55 @@ function startStrip() {
       scroller.addEventListener(type, stop, { passive: true });
     }
     ride();
+  }
+
+  // Touch screens: dragging the paper reads it. A reading point crosses the
+  // screen as the paper goes by, from the last beat at the right end to the
+  // first at the left, and the beat under it is shown and held, so one pass
+  // reads them all. Each drag picks up from the beat that's showing.
+  if (scroller) {
+    const peaks = beats.map((beat) => Number(beat.dataset.x));
+    const starts = beats.map(
+      (beat) => (parseFloat(beat.style.left) / 100) * width,
+    );
+    const first = peaks[0];
+    const last = peaks[peaks.length - 1];
+    /** How far along the paper is: 0 at its left end, 1 at its right. */
+    const along = () => {
+      const max = scroller.scrollWidth - scroller.clientWidth;
+      const at = max > 0 ? 1 + scroller.scrollLeft / max : 1;
+      return Math.max(0, Math.min(1, at));
+    };
+    // As the drag began: how far along the paper was, the reading point (mm),
+    // and the scroller's width (turning the phone moves the paper too).
+    let from = 1;
+    let mm = last;
+    let view = 0;
+    scroller.addEventListener(
+      'pointerdown',
+      (event) => {
+        byHand = event.pointerType === 'touch';
+        from = along();
+        mm = peaks[shown] ?? first + from * (last - first);
+        view = scroller.clientWidth;
+      },
+      { passive: true },
+    );
+    scroller.addEventListener(
+      'scroll',
+      () => {
+        if (!byHand || scroller.clientWidth !== view) return;
+        const at = along();
+        let point = mm;
+        if (at < from) point = first + (at / from) * (mm - first);
+        if (at > from) point += ((at - from) / (1 - from)) * (last - mm);
+        const index = starts.findLastIndex((start) => start <= point);
+        if (index === shown || !armed(beats[index])) return;
+        show(index);
+        hold(index);
+      },
+      { passive: true },
+    );
   }
 }
 startStrip();
